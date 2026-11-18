@@ -51,3 +51,26 @@ keep the contact segment exact. sfagen "pipeline v1" therefore keeps exact IK on
 blends the transit in joint space (no planner; collisions are judged by the unchanged mesh-clearance gate). This is
 standard practice, not a novelty claim. Joint-space transit avoids Cartesian-path singularities by construction
 (RoboTwin start pose all-zero, near-singular; R01).
+
+## R08 (2026-11-19): self-collision safety of generated trajectories, any embodiment
+Question: how do demo generators and motion-planning stacks keep generated robot paths free of self/body collision,
+and which pair-exclusion and between-frame rules are standard?
+- MimicGen (arXiv 2310.17596) checks task success only; SkillMimicGen and MoMaGen (arXiv 2510.18316, Table: Succ/Kin/C-Free)
+  add kinematic feasibility and collision-free execution, verified by simulator rollout. DexMimicGen keeps rollouts
+  that pass collision predicates in MuJoCo/digital twins. DemoGen (arXiv 2502.16932) adapts MimicGen-style action
+  generation with TAMP; no self-collision certificate found in its description (not verified in the method section).
+  sfagen has no simulator for real data, so collision must be decided geometrically from URDF meshes.
+- MoveIt Setup Assistant disables pairs that are adjacent in the kinematic graph (incl. across zero-shape links),
+  always/never in collision, or in collision at the default pose. "Never in collision" is sampled and only
+  probabilistic. sfagen keeps the deterministic adjacency exclusion only, and adds one deterministic rule: pairs whose
+  relative kinematic path is only one gripper's finger joints (mechanically limited) are skipped.
+- Between-frame validity: conservative advancement (Mirtich 1996; articulated CA, ACM TOG 2007 doi 10.1145/1276377.1276396)
+  validates joint-space linear motion from static distance queries plus a motion bound; plain sampling gives no formal
+  guarantee (Vahrenkamp et al., KIT). sfagen's `swept.py` certificate is of this type: per-joint lever-arm bound on
+  point displacement, midpoint distance query, bisection to depth 8, reject on exhaustion.
+- Consequence: the R08 rules (adjacency + gripper exclusion, absolute 20 mm free / 2 mm neighbour margins, swept
+  certificate on state and command, copied real rows trusted because the source demos are assumed collision-free)
+  are standard components; no novelty is claimed for them. Model-space clearance is not physical clearance.
+Sources: https://arxiv.org/abs/2310.17596 , https://arxiv.org/pdf/2510.18316 , https://arxiv.org/abs/2502.16932 ,
+https://moveit.picknik.ai/main/doc/examples/setup_assistant/setup_assistant_tutorial.html ,
+https://doi.org/10.1145/1276377.1276396 , https://h2t.iar.kit.edu/pdf/Vahrenkamp2011.pdf

@@ -47,7 +47,7 @@ def run_episode(ctx, rec, checker, log=print):
               'source_state_sha256':hashlib.sha256(rec.state.astype(np.float32).tobytes()).hexdigest(),
               'source_action_sha256':hashlib.sha256(rec.action.astype(np.float32).tobytes()).hexdigest(),
               'replay_envelope':checker.env,'code_sha256':code,'camera_calibration':ctx.calib,'lag':rec.lag,
-              'reconstruction_sha256':hashlib.sha256((ctx.cache_dir/f'recon_ep{rec.e}.npz').read_bytes()).hexdigest()}
+              'attachment_validity':getattr(checker,'attachment_validity',None),'reconstruction_sha256':hashlib.sha256((ctx.cache_dir/f'recon_ep{rec.e}.npz').read_bytes()).hexdigest()}
     mp=out/'generation_manifest.json';mp.write_text(json.dumps(manifest,indent=1))
     il = ctx.cfg.get("variations", {}).get("interaction_location", {})
     names = [o["name"] for o in rec.objects]
@@ -70,19 +70,40 @@ def run_episode(ctx, rec, checker, log=print):
             return plan.f1_plan(rec, names.index(obj), d, ab, mode)
         return plan.f2_plan(rec, d, il.get("d_interact_m", 0.20), il.get("ramp_frames", 45), mode)
 
+    bound = (checker.clearance.fixed_pivot_bound()
+             if pa.get("clearance_repair") and checker.cfg.get("body_clearance_m") is not None else None)
+    start = checker.swept_robot.start_failure(rec.state[0]) if getattr(checker, "swept_settings", None) is not None else None
     for key, fam, obj, d in variation_list(ctx.cfg, rec):
+        # The four planners preserve the first state, including fixed-duration handover timing.
+        if start and fam in ("interaction_timing", "interaction_location", "object_workspace", "object_position"):
+            checks[key] = {"pass": False, "family": fam, "shift_m": d.tolist(),
+                           "swept_clearance": {"pass_": False, "failure": start}}
+            continue
+        # Every nonidentity variation edits at least one frame. This witness applies at all poses.
+        if bound and bound["upper_bound_m"] + 1e-9 < checker.cfg["body_clearance_m"]:
+            checks[key] = {"pass": False, "family": fam, "shift_m": d.tolist(),
+                           "error": "absolute body margin exceeds a fixed-pivot upper bound",
+                           "clearance_bound": bound, "body_clearance_m": checker.cfg["body_clearance_m"]}
+            continue
         mode = "cartesian" if bs == "joint_fallback" else bs
-        c = plan_one(fam, obj, d, mode)
+        repair_failures = {}
+        def attempt(mode):
+            try:
+                return plan_one(fam, obj, d, mode)
+            except plan.ClearanceFailure as exc:
+                repair_failures[mode] = str(exc)
+                return None
+        c = attempt(mode)
         if fam == "interaction_timing":
             d = np.zeros(3)
         ck = checker.check(rec, c) if c is not None else None
         if bs == "joint_fallback" and fam != "interaction_timing" and not (ck or {}).get("pass", False):
-            cj = plan_one(fam, obj, d, "joint")
+            cj = attempt("joint")
             ckj = checker.check(rec, cj) if cj is not None else None
             if ckj is not None and ckj["pass"]:
                 c, ck, mode = cj, ckj, "joint"
         if c is None:
-            checks[key] = {"pass": False, "family": fam, "error": "no valid schedule (see plan.py rules)"}; log(rec.e, key, "NO SCHEDULE"); continue
+            checks[key] = {"pass": False, "family": fam, "error": repair_failures or "no valid schedule (see plan.py rules)"}; log(rec.e, key, "NO SCHEDULE"); continue
         if key.startswith(f"{obj}_target_"):
             c["marks"]["target_xy_m"] = (np.asarray(rec.objects[names.index(obj)]["table"])[:2, 3] + d[:2]).tolist()
         ck.update({"family": fam, "object": obj, "shift_m": d.tolist(), "marks": c["marks"], "lead": c["lead"], "t_rejoin": c["t_rejoin"]})

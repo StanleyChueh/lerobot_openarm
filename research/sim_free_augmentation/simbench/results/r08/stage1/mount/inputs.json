@@ -1,0 +1,37 @@
+{
+  "source": "cebdee98115ab6827a4ec2655335c536b5dd085b",
+  "weights": {
+    "small": "ee5bba1d82bb8749febdf90f45e84b687142ba03",
+    "large": "665f8e2ad61cf5f53d65644ff27c8ee525124610"
+  },
+  "sha256": {
+    "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/configs/r06/openarm_F.yaml": "6aea7cb2f58427eddd5efe25e6e695b9adaa98987effa0d492b5696de264c157",
+    "/home/stanley/Stanley_ws/lerobot_openarm/model/openarm_description.urdf": "7b3bcad456fbe188af102a32b3b91e177e5c53e2242247e992d79c167e6c205d",
+    "/home/stanley/Stanley_ws/lerobot_openarm/artifacts/sam_mount_ablation_20261111/locked_plan.json": "9b5e47419567e9252c4f3529f2e660b534493fe8587b01200d3985d8a51d7045",
+    "/home/stanley/Stanley_ws/lerobot_openarm/artifacts/sam_mount_ablation_20261111/mount_export.json": "730621e330b779cc28e939c830fa19a88c58138c31d2ee37dc4935f3bdac28a9",
+    "/home/stanley/Stanley_ws/lerobot_openarm/artifacts/sam_mount_ablation_20261111/model/bar.stl": "bee8effa92217ed5c0c5f55cd0f10540bea060235090aaf7d8af405e84017aca",
+    "/home/stanley/Stanley_ws/lerobot_openarm/artifacts/sam_mount_ablation_20261111/model/cable.stl": "efab3ffeca2b83a696bdc1dcf5da9dc6c1f2ba759a4dffaae847131003d6be17",
+    "/home/stanley/Stanley_ws/lerobot_openarm/artifacts/sam_mount_ablation_20261111/model/housing.stl": "fce39aad9c41e7139a73fdf488743599e1901466d7dc319bc88a2634cb734638",
+    "/home/stanley/Stanley_ws/lerobot_openarm/artifacts/sam_mount_ablation_20261111/model/housing_front.stl": "ba51534eb46117b715fa0f9188a80cbc58fc40907e8c7ddc1e2ce9b938e3b4b4",
+    "/home/stanley/Stanley_ws/lerobot_openarm/artifacts/sam_mount_ablation_20261111/model/openarm_with_mount_visuals.urdf": "905c119b7eb8323b74d7649f650eab71bf0d04b024b680b573a7be9806ea148e",
+    "/home/stanley/Stanley_ws/lerobot_openarm/artifacts/sam_mount_ablation_20261111/model/plug.stl": "7032d58595f8a7ffc9ca9c9c533437f20fa8c7a0034f91952bda6809094a9155",
+    "/home/stanley/Stanley_ws/lerobot_openarm/artifacts/sam_mount_ablation_20261111/model/ring_left.stl": "4a2f4f5ca6a9df48398f42239ee913903447113c1cd015f894ab485ac431c6b6",
+    "/home/stanley/Stanley_ws/lerobot_openarm/artifacts/sam_mount_ablation_20261111/model/ring_right.stl": "69cd21238ecf693e0973e675bfb565f1b1787b84461405a24b1a8001873ec942",
+    "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r06/F/openarm/calibration.json": "b93d59b3afe1642ef8e8076d6fbdd22b9f1ed6d265e44ee5ae3f7b6c3e3a2772",
+    "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r06/F/openarm/table_height.json": "c730dc1393a3fa41601e519bc85fc37ff20e80d70ca1128444c735c98694a990",
+    "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r06/F/openarm/cache/recon_ep0.npz": "ce94c27976b3b1887a35386ba1f17e1e44c558e8cbfeb43fe4b5bff5f1a29a19",
+    "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r06/F/openarm/cache/recon_ep1.npz": "c6bad599829ffe939e29e42ba632a65f1324b9e674ecc085e60c3a1e6a57299a",
+    "/home/stanley/.cache/huggingface/lerobot/hub/datasets--ethanCSL--openarm_pringles_lerobot_real_10_v00/snapshots/cebdee98115ab6827a4ec2655335c536b5dd085b/data/chunk-000/file-000.parquet": "f8190732b61e8cc0678fda1bb3d81f482fb76cfdee294cede6b99f817a4de234",
+    "/home/stanley/.cache/huggingface/lerobot/hub/datasets--ethanCSL--openarm_pringles_lerobot_real_10_v00/snapshots/cebdee98115ab6827a4ec2655335c536b5dd085b/videos/observation.images.body_cam/chunk-000/file-000.mp4": "44ba7ce5325b2c1f549f4fdac546bfbe18295c7197bc62070a30bd6ce642f3a3",
+    "/home/stanley/.cache/huggingface/hub/models--facebook--sam2.1-hiera-small/snapshots/ee5bba1d82bb8749febdf90f45e84b687142ba03/config.json": "97ff9f65b76d107acda4247885f0a5555d0048850ae3c5f97183df289aaecde9",
+    "/home/stanley/.cache/huggingface/hub/models--facebook--sam2.1-hiera-small/snapshots/ee5bba1d82bb8749febdf90f45e84b687142ba03/model.safetensors": "0a4067b11ce1e23d5229203f11c718a823060d15a4b23fa2372a7d4b77cbbc60",
+    "/home/stanley/.cache/huggingface/hub/models--facebook--sam2.1-hiera-small/snapshots/ee5bba1d82bb8749febdf90f45e84b687142ba03/preprocessor_config.json": "6ebf229ee259368ce4a8d4f2fe893a72b053023710853e257253939e601f583d",
+    "/home/stanley/.cache/huggingface/hub/models--facebook--sam2.1-hiera-small/snapshots/ee5bba1d82bb8749febdf90f45e84b687142ba03/processor_config.json": "f8a68e865cfad115c1c2763f3d93eca7b1c622da06da2a9273eb437fb2389b6d",
+    "/home/stanley/.cache/huggingface/hub/models--facebook--sam2.1-hiera-small/snapshots/ee5bba1d82bb8749febdf90f45e84b687142ba03/video_preprocessor_config.json": "9fccfe5f464ec38c2f236d0e6a68e95511c80c22132fc2fa4b9f7b65f24fad95",
+    "/home/stanley/.cache/huggingface/hub/models--facebook--sam2.1-hiera-large/snapshots/665f8e2ad61cf5f53d65644ff27c8ee525124610/config.json": "00446988cf4d617118d2d347eabe2c46aebed744628facdd540508be30b69ec3",
+    "/home/stanley/.cache/huggingface/hub/models--facebook--sam2.1-hiera-large/snapshots/665f8e2ad61cf5f53d65644ff27c8ee525124610/model.safetensors": "dc407dce21301fd94abb395c5099b4f2c455fdc8a8f261ac3d0ea6d4cd197230",
+    "/home/stanley/.cache/huggingface/hub/models--facebook--sam2.1-hiera-large/snapshots/665f8e2ad61cf5f53d65644ff27c8ee525124610/preprocessor_config.json": "6ebf229ee259368ce4a8d4f2fe893a72b053023710853e257253939e601f583d",
+    "/home/stanley/.cache/huggingface/hub/models--facebook--sam2.1-hiera-large/snapshots/665f8e2ad61cf5f53d65644ff27c8ee525124610/processor_config.json": "f8a68e865cfad115c1c2763f3d93eca7b1c622da06da2a9273eb437fb2389b6d",
+    "/home/stanley/.cache/huggingface/hub/models--facebook--sam2.1-hiera-large/snapshots/665f8e2ad61cf5f53d65644ff27c8ee525124610/video_preprocessor_config.json": "9fccfe5f464ec38c2f236d0e6a68e95511c80c22132fc2fa4b9f7b65f24fad95"
+  }
+}

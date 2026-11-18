@@ -1,0 +1,1136 @@
+{
+ "episodes": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9
+ ],
+ "rows_state_plus_action": 19118,
+ "policy": {
+  "free_m": 0.02,
+  "two_edge_m": 0.002,
+  "skip_gripper_internal": true,
+  "holder_hand": true,
+  "sources_collision_free": true,
+  "validate_attachments": true
+ },
+ "sources_collision_free": true,
+ "attachments": {
+  "openarm_left_camera_mount_v1_ring_right": {
+   "min_m": 0.014776641798601874,
+   "episode": 3,
+   "frame": 285,
+   "pair": [
+    "openarm_left_camera_mount_v1_ring_right",
+    "openarm_right_camera_mount_v1_ring_right"
+   ],
+   "gated": true
+  },
+  "openarm_left_camera_mount_v1_ring_left": {
+   "min_m": 0.025204370284909662,
+   "episode": 1,
+   "frame": 808,
+   "pair": [
+    "openarm_left_link5_0",
+    "openarm_left_camera_mount_v1_ring_left"
+   ],
+   "gated": true
+  },
+  "openarm_left_camera_mount_v1_housing": {
+   "min_m": 0.0,
+   "episode": 0,
+   "frame": 303,
+   "pair": [
+    "openarm_left_camera_mount_v1_housing",
+    "openarm_right_camera_mount_v1_housing"
+   ],
+   "gated": true
+  },
+  "openarm_left_camera_mount_v1_housing_front": {
+   "min_m": 0.0,
+   "episode": 0,
+   "frame": 303,
+   "pair": [
+    "openarm_left_camera_mount_v1_housing_front",
+    "openarm_right_camera_mount_v1_housing"
+   ],
+   "gated": true
+  },
+  "openarm_left_camera_mount_v1_bar": {
+   "min_m": 0.0,
+   "episode": 9,
+   "frame": 916,
+   "pair": [
+    "openarm_right_right_finger_0",
+    "openarm_left_camera_mount_v1_bar"
+   ],
+   "gated": true
+  },
+  "openarm_left_camera_mount_v1_plug": {
+   "min_m": 0.0,
+   "episode": 0,
+   "frame": 963,
+   "pair": [
+    "openarm_right_right_finger_0",
+    "openarm_left_camera_mount_v1_plug"
+   ],
+   "gated": true
+  },
+  "openarm_left_camera_mount_v1_cable": {
+   "min_m": 0.0,
+   "episode": 0,
+   "frame": 31,
+   "pair": [
+    "openarm_left_link5_0",
+    "openarm_left_camera_mount_v1_cable"
+   ],
+   "gated": true
+  },
+  "openarm_right_camera_mount_v1_ring_right": {
+   "min_m": 0.0,
+   "episode": 6,
+   "frame": 687,
+   "pair": [
+    "openarm_body_link0_0",
+    "openarm_right_camera_mount_v1_ring_right"
+   ],
+   "gated": true
+  },
+  "openarm_right_camera_mount_v1_ring_left": {
+   "min_m": 0.018960649220161913,
+   "episode": 6,
+   "frame": 520,
+   "pair": [
+    "openarm_right_link5_0",
+    "openarm_right_camera_mount_v1_ring_left"
+   ],
+   "gated": true
+  },
+  "openarm_right_camera_mount_v1_housing": {
+   "min_m": 0.0,
+   "episode": 0,
+   "frame": 303,
+   "pair": [
+    "openarm_left_camera_mount_v1_housing",
+    "openarm_right_camera_mount_v1_housing"
+   ],
+   "gated": true
+  },
+  "openarm_right_camera_mount_v1_housing_front": {
+   "min_m": 0.0,
+   "episode": 0,
+   "frame": 317,
+   "pair": [
+    "openarm_left_camera_mount_v1_housing",
+    "openarm_right_camera_mount_v1_housing_front"
+   ],
+   "gated": true
+  },
+  "openarm_right_camera_mount_v1_bar": {
+   "min_m": 0.0,
+   "episode": 2,
+   "frame": 286,
+   "pair": [
+    "openarm_left_left_finger_0",
+    "openarm_right_camera_mount_v1_bar"
+   ],
+   "gated": true
+  },
+  "openarm_right_camera_mount_v1_plug": {
+   "min_m": 0.0063748114234077665,
+   "episode": 3,
+   "frame": 309,
+   "pair": [
+    "openarm_left_right_finger_0",
+    "openarm_right_camera_mount_v1_plug"
+   ],
+   "gated": true
+  },
+  "openarm_right_camera_mount_v1_cable": {
+   "min_m": 0.0,
+   "episode": 3,
+   "frame": 390,
+   "pair": [
+    "openarm_body_link0_0",
+    "openarm_right_camera_mount_v1_cable"
+   ],
+   "gated": true
+  }
+ },
+ "invalid_gated_attachments": [
+  "openarm_left_camera_mount_v1_bar",
+  "openarm_left_camera_mount_v1_cable",
+  "openarm_left_camera_mount_v1_housing",
+  "openarm_left_camera_mount_v1_housing_front",
+  "openarm_left_camera_mount_v1_plug",
+  "openarm_right_camera_mount_v1_bar",
+  "openarm_right_camera_mount_v1_cable",
+  "openarm_right_camera_mount_v1_housing",
+  "openarm_right_camera_mount_v1_housing_front",
+  "openarm_right_camera_mount_v1_ring_right"
+ ],
+ "ungated_attachments": [],
+ "pairs_below_margin": {
+  "openarm_left_link4_0 | openarm_left_camera_mount_v1_cable": {
+   "margin_m": 0.02,
+   "rows": 5639,
+   "min_m": 0.0,
+   "episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_link5_0 | openarm_left_camera_mount_v1_cable": {
+   "margin_m": 0.002,
+   "rows": 18401,
+   "min_m": 0.0,
+   "episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_right_right_finger_0 | openarm_left_camera_mount_v1_housing": {
+   "margin_m": 0.02,
+   "rows": 1121,
+   "min_m": 0.0,
+   "episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_right_right_finger_0 | openarm_left_camera_mount_v1_housing_front": {
+   "margin_m": 0.02,
+   "rows": 1108,
+   "min_m": 0.0,
+   "episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_left_finger_0 | openarm_right_right_finger_0": {
+   "margin_m": 0.02,
+   "rows": 1085,
+   "min_m": 0.0,
+   "episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_right_right_finger_0 | openarm_left_camera_mount_v1_plug": {
+   "margin_m": 0.02,
+   "rows": 1205,
+   "min_m": 0.0,
+   "episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_right_right_finger_0 | openarm_left_camera_mount_v1_cable": {
+   "margin_m": 0.02,
+   "rows": 1064,
+   "min_m": 0.0,
+   "episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_right_finger_0 | openarm_right_left_finger_0": {
+   "margin_m": 0.02,
+   "rows": 1152,
+   "min_m": 0.0,
+   "episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_housing | openarm_right_camera_mount_v1_housing": {
+   "margin_m": 0.02,
+   "rows": 1380,
+   "min_m": 0.0,
+   "episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_housing | openarm_right_camera_mount_v1_housing_front": {
+   "margin_m": 0.02,
+   "rows": 1368,
+   "min_m": 0.0,
+   "episodes": [
+    0,
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_housing_front | openarm_right_camera_mount_v1_housing": {
+   "margin_m": 0.02,
+   "rows": 1372,
+   "min_m": 0.0,
+   "episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_housing_front | openarm_right_camera_mount_v1_housing_front": {
+   "margin_m": 0.02,
+   "rows": 1361,
+   "min_m": 0.0,
+   "episodes": [
+    0,
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_left_finger_0 | openarm_right_left_finger_0": {
+   "margin_m": 0.02,
+   "rows": 1045,
+   "min_m": 0.0,
+   "episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_housing | openarm_right_camera_mount_v1_bar": {
+   "margin_m": 0.02,
+   "rows": 695,
+   "min_m": 0.0,
+   "episodes": [
+    0,
+    2,
+    3,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_housing_front | openarm_right_camera_mount_v1_bar": {
+   "margin_m": 0.02,
+   "rows": 676,
+   "min_m": 0.0,
+   "episodes": [
+    0,
+    2,
+    3,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_left_finger_0 | openarm_right_camera_mount_v1_housing": {
+   "margin_m": 0.02,
+   "rows": 243,
+   "min_m": 0.0,
+   "episodes": [
+    0,
+    2,
+    3,
+    4,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_left_finger_0 | openarm_right_camera_mount_v1_housing_front": {
+   "margin_m": 0.02,
+   "rows": 241,
+   "min_m": 0.0,
+   "episodes": [
+    0,
+    2,
+    3,
+    4,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_right_right_finger_0 | openarm_left_camera_mount_v1_bar": {
+   "margin_m": 0.02,
+   "rows": 423,
+   "min_m": 0.0,
+   "episodes": [
+    0,
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_left_finger_0 | openarm_right_camera_mount_v1_bar": {
+   "margin_m": 0.02,
+   "rows": 27,
+   "min_m": 0.0,
+   "episodes": [
+    2
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_body_link0_0 | openarm_right_camera_mount_v1_cable": {
+   "margin_m": 0.02,
+   "rows": 410,
+   "min_m": 0.0,
+   "episodes": [
+    3,
+    6
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_body_link0_0 | openarm_right_right_finger_0": {
+   "margin_m": 0.02,
+   "rows": 161,
+   "min_m": 0.0,
+   "episodes": [
+    3,
+    6
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_body_link0_0 | openarm_right_camera_mount_v1_ring_right": {
+   "margin_m": 0.02,
+   "rows": 162,
+   "min_m": 0.0,
+   "episodes": [
+    3,
+    6
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_body_link0_0 | openarm_right_camera_mount_v1_bar": {
+   "margin_m": 0.02,
+   "rows": 168,
+   "min_m": 0.0,
+   "episodes": [
+    3,
+    6
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_body_link0_0 | openarm_right_camera_mount_v1_housing": {
+   "margin_m": 0.02,
+   "rows": 146,
+   "min_m": 0.0,
+   "episodes": [
+    3,
+    6
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_body_link0_0 | openarm_right_camera_mount_v1_housing_front": {
+   "margin_m": 0.02,
+   "rows": 146,
+   "min_m": 0.0,
+   "episodes": [
+    3,
+    6
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_right_finger_0 | openarm_right_right_finger_0": {
+   "margin_m": 0.02,
+   "rows": 108,
+   "min_m": 0.0,
+   "episodes": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_right_link4_0 | openarm_right_camera_mount_v1_cable": {
+   "margin_m": 0.02,
+   "rows": 3634,
+   "min_m": 0.0034778995690002896,
+   "episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_housing | openarm_right_camera_mount_v1_ring_right": {
+   "margin_m": 0.02,
+   "rows": 451,
+   "min_m": 0.004718925997142571,
+   "episodes": [
+    0,
+    2,
+    3,
+    5,
+    6,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_housing_front | openarm_right_camera_mount_v1_ring_right": {
+   "margin_m": 0.02,
+   "rows": 417,
+   "min_m": 0.00486749171777196,
+   "episodes": [
+    0,
+    2,
+    3,
+    5,
+    6,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_right_finger_0 | openarm_right_camera_mount_v1_housing": {
+   "margin_m": 0.02,
+   "rows": 247,
+   "min_m": 0.004873778830724657,
+   "episodes": [
+    0,
+    2,
+    3,
+    8
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_right_finger_0 | openarm_right_camera_mount_v1_housing_front": {
+   "margin_m": 0.02,
+   "rows": 243,
+   "min_m": 0.004893334517806995,
+   "episodes": [
+    0,
+    2,
+    3,
+    8
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_right_finger_0 | openarm_right_camera_mount_v1_plug": {
+   "margin_m": 0.02,
+   "rows": 64,
+   "min_m": 0.005082933992378726,
+   "episodes": [
+    2,
+    3
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_bar | openarm_right_camera_mount_v1_housing": {
+   "margin_m": 0.02,
+   "rows": 306,
+   "min_m": 0.006417527738236988,
+   "episodes": [
+    0,
+    1,
+    3,
+    6,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_bar | openarm_right_camera_mount_v1_housing_front": {
+   "margin_m": 0.02,
+   "rows": 291,
+   "min_m": 0.006581024548098148,
+   "episodes": [
+    0,
+    1,
+    3,
+    6,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_right_hand_0 | openarm_left_camera_mount_v1_cable": {
+   "margin_m": 0.02,
+   "rows": 99,
+   "min_m": 0.006676296387027482,
+   "episodes": [
+    0,
+    1,
+    2,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_bar | openarm_right_camera_mount_v1_bar": {
+   "margin_m": 0.02,
+   "rows": 137,
+   "min_m": 0.006721734483964975,
+   "episodes": [
+    0,
+    3,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_body_link0_0 | openarm_left_camera_mount_v1_cable": {
+   "margin_m": 0.02,
+   "rows": 56,
+   "min_m": 0.007275707077965388,
+   "episodes": [
+    3
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_right_hand_0 | openarm_left_camera_mount_v1_housing": {
+   "margin_m": 0.02,
+   "rows": 22,
+   "min_m": 0.008193900354115128,
+   "episodes": [
+    5,
+    8
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_right_finger_0 | openarm_right_camera_mount_v1_cable": {
+   "margin_m": 0.02,
+   "rows": 34,
+   "min_m": 0.008698287670961029,
+   "episodes": [
+    2,
+    3
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_right_hand_0 | openarm_left_camera_mount_v1_housing_front": {
+   "margin_m": 0.02,
+   "rows": 19,
+   "min_m": 0.008992147494875704,
+   "episodes": [
+    5,
+    8
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_left_finger_0 | openarm_right_camera_mount_v1_ring_right": {
+   "margin_m": 0.02,
+   "rows": 16,
+   "min_m": 0.009191402310108832,
+   "episodes": [
+    2
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_plug | openarm_right_camera_mount_v1_housing": {
+   "margin_m": 0.02,
+   "rows": 118,
+   "min_m": 0.009876903453716269,
+   "episodes": [
+    6,
+    7,
+    8
+   ],
+   "streams": [
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_bar | openarm_right_camera_mount_v1_ring_right": {
+   "margin_m": 0.02,
+   "rows": 99,
+   "min_m": 0.010019103362512745,
+   "episodes": [
+    0,
+    3,
+    8
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_plug | openarm_right_camera_mount_v1_housing_front": {
+   "margin_m": 0.02,
+   "rows": 111,
+   "min_m": 0.010167482092037891,
+   "episodes": [
+    6,
+    7,
+    8
+   ],
+   "streams": [
+    "state"
+   ]
+  },
+  "openarm_body_link0_0 | openarm_right_hand_0": {
+   "margin_m": 0.02,
+   "rows": 156,
+   "min_m": 0.011098758733259417,
+   "episodes": [
+    3,
+    6
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_cable | openarm_right_camera_mount_v1_housing": {
+   "margin_m": 0.02,
+   "rows": 77,
+   "min_m": 0.01258599644727319,
+   "episodes": [
+    7,
+    8
+   ],
+   "streams": [
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_cable | openarm_right_camera_mount_v1_housing_front": {
+   "margin_m": 0.02,
+   "rows": 72,
+   "min_m": 0.01279007887213305,
+   "episodes": [
+    7,
+    8
+   ],
+   "streams": [
+    "state"
+   ]
+  },
+  "openarm_right_link0_0 | openarm_right_link3_0": {
+   "margin_m": 0.02,
+   "rows": 40,
+   "min_m": 0.01391852983850929,
+   "episodes": [
+    7
+   ],
+   "streams": [
+    "state"
+   ]
+  },
+  "openarm_right_link3_0 | openarm_right_camera_mount_v1_cable": {
+   "margin_m": 0.02,
+   "rows": 30,
+   "min_m": 0.014323456544110024,
+   "episodes": [
+    6
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_right_link2_0 | openarm_right_camera_mount_v1_cable": {
+   "margin_m": 0.02,
+   "rows": 28,
+   "min_m": 0.01464610904460484,
+   "episodes": [
+    6
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_ring_right | openarm_right_camera_mount_v1_ring_right": {
+   "margin_m": 0.02,
+   "rows": 52,
+   "min_m": 0.014776641798601874,
+   "episodes": [
+    3
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_right_hand_0 | openarm_left_camera_mount_v1_plug": {
+   "margin_m": 0.02,
+   "rows": 28,
+   "min_m": 0.014778015612449699,
+   "episodes": [
+    1,
+    2,
+    8
+   ],
+   "streams": [
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_ring_right | openarm_right_camera_mount_v1_bar": {
+   "margin_m": 0.02,
+   "rows": 50,
+   "min_m": 0.014855867755933642,
+   "episodes": [
+    3
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_right_link1_0 | openarm_right_camera_mount_v1_cable": {
+   "margin_m": 0.02,
+   "rows": 43,
+   "min_m": 0.015052399307990488,
+   "episodes": [
+    3
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "openarm_right_left_finger_0 | openarm_left_camera_mount_v1_cable": {
+   "margin_m": 0.02,
+   "rows": 7,
+   "min_m": 0.015083257120306063,
+   "episodes": [
+    8
+   ],
+   "streams": [
+    "state"
+   ]
+  },
+  "openarm_body_link0_0 | openarm_right_link7_0": {
+   "margin_m": 0.02,
+   "rows": 18,
+   "min_m": 0.015566559133269608,
+   "episodes": [
+    6
+   ],
+   "streams": [
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_plug | openarm_right_camera_mount_v1_bar": {
+   "margin_m": 0.02,
+   "rows": 8,
+   "min_m": 0.016268332232440518,
+   "episodes": [
+    3,
+    7
+   ],
+   "streams": [
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_ring_right | openarm_right_camera_mount_v1_housing": {
+   "margin_m": 0.02,
+   "rows": 32,
+   "min_m": 0.01660829201201155,
+   "episodes": [
+    3
+   ],
+   "streams": [
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_ring_right | openarm_right_camera_mount_v1_housing_front": {
+   "margin_m": 0.02,
+   "rows": 32,
+   "min_m": 0.0168992424648672,
+   "episodes": [
+    3
+   ],
+   "streams": [
+    "state"
+   ]
+  },
+  "openarm_right_hand_0 | openarm_left_camera_mount_v1_bar": {
+   "margin_m": 0.02,
+   "rows": 5,
+   "min_m": 0.01879261970110698,
+   "episodes": [
+    8
+   ],
+   "streams": [
+    "state"
+   ]
+  },
+  "openarm_right_link0_0 | openarm_right_camera_mount_v1_cable": {
+   "margin_m": 0.02,
+   "rows": 3,
+   "min_m": 0.019805850359699267,
+   "episodes": [
+    3
+   ],
+   "streams": [
+    "state"
+   ]
+  },
+  "openarm_left_left_finger_0 | openarm_right_camera_mount_v1_plug": {
+   "margin_m": 0.02,
+   "rows": 1,
+   "min_m": 0.019893853320698728,
+   "episodes": [
+    7
+   ],
+   "streams": [
+    "state"
+   ]
+  },
+  "openarm_left_camera_mount_v1_cable | openarm_right_camera_mount_v1_bar": {
+   "margin_m": 0.02,
+   "rows": 1,
+   "min_m": 0.019956554672094933,
+   "episodes": [
+    7
+   ],
+   "streams": [
+    "state"
+   ]
+  }
+ },
+ "generation_allowed": false
+}

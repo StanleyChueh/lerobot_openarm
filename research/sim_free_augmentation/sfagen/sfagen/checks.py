@@ -40,9 +40,40 @@ def pregrasp_guard_end(rec,c,k):
 class Checker:
     def __init__(self, ctx):
         self.ctx, self.robot = ctx, ctx.robot; self.cfg = {**DEFAULTS, **ctx.cfg.get("checks", {})}
-        r = self.robot; cm = r.col; self.cm = cm
+        r = self.robot
+        self.clearance = None
+        mode = self.cfg.get("collision_pairs")
+        if mode not in (None, "urdf_adjacent"):
+            raise ValueError(f"Unknown collision_pairs setting: {mode}")
+        if mode == "urdf_adjacent":
+            from .clearance import Clearance
+            self.clearance = Clearance(r)
+        margin = self.cfg.get("body_clearance_m")
+        if margin is not None:
+            if (not self.clearance or not len(self.clearance.groups["body"]) or
+                    not np.isfinite(margin) or margin <= 0):
+                raise ValueError("body_clearance_m requires a positive margin and nonadjacent body meshes")
+        self.swept_settings = self.cfg.get("swept_clearance")
+        if self.swept_settings is not None and (mode != "urdf_adjacent" or margin is not None):
+            raise ValueError("swept_clearance requires urdf_adjacent and replaces body_clearance_m")
+        self.swept_rec = None
+        if self.swept_settings is not None:
+            from .swept import SweptClearance
+            self.swept_robot = SweptClearance(r, self.swept_settings)
+            if self.swept_settings.get("validate_attachments"):
+                from .preflight import attachment_contacts, invalid_gated
+                self.attachment_validity = attachment_contacts(r, [(e, ctx.src.arrays(e)[0]) for e in ctx.episodes()],
+                                                               self.swept_settings)
+                bad = invalid_gated(self.attachment_validity)
+                if bad:
+                    raise ValueError("Collision attachments touch robot geometry in recorded source states "
+                                     f"(model error); fix them or set gate: false: {bad}")
+        if ctx.cfg.get("plan", {}).get("clearance_repair") and margin is None and self.swept_settings is None:
+            raise ValueError("clearance_repair requires body_clearance_m")
+        cm = self.clearance.cm if self.clearance else r.col
+        self.cm = cm
         side = r.col_arm; skip = set(ctx.cfg.get("checks", {}).get("skip_collision_links", []))
-        for i in range(len(side)):
+        for i in range(0 if self.clearance else len(side)):
             for j in range(i + 1, len(side)):
                 a, b = side[i], side[j]
                 if a == b or {a, b} == {"B"}:
@@ -109,7 +140,7 @@ class Checker:
         """Reject only a necessary condition before expensive mesh checks. Never return a passing verdict here."""
         cfg=self.cfg;r=self.robot;S,A=c['state'],c['action'];S0,A0=c.get('ref_state',rec.state),c.get('ref_action',rec.action)
         idx=[j for arm in r.arms for j in r.sidx[arm]]
-        lo=np.concatenate([r.lo[arm] for arm in r.arms]);hi=np.concatenate([r.hi[arm] for arm in r.arms])
+        lo=np.concatenate([r.lo[arm] - getattr(r, 'joint_offsets', {}).get(arm, 0) for arm in r.arms]);hi=np.concatenate([r.hi[arm] - getattr(r, 'joint_offsets', {}).get(arm, 0) for arm in r.arms])
         lim=int(sum(((X[:,idx]<np.minimum(lo,Y[:,idx].min(0))-1e-6)|(X[:,idx]>np.maximum(hi,Y[:,idx].max(0))+1e-6)).sum() for X,Y in ((S,rec.state),(A,rec.action))))
         v,a=self.kin(A);vr=float((v/np.maximum(self.env['speed'],1e-9)).max());ar=float((a/np.maximum(self.env['accel'],1e-9)).max())
         hold=c['w']>=.999;err=c['ik_err'];failed=[]
@@ -130,6 +161,17 @@ class Checker:
         if self.cfg.get('fast_reject',False):
             failure=self.quick_failure(rec,c)
             if failure:return failure
+        if self.swept_settings is not None:
+            if self.swept_rec is not rec:
+                from .swept import SweptClearance
+                self.swept = SweptClearance(self.robot, self.swept_settings, rec.objects)
+                self.swept_rec = rec
+            result = self.swept.check(rec, c)
+            if not result["pass_"]:
+                return {"pass": False, "swept_clearance": result}
+            verdict = self._check_all(rec, c)
+            verdict["swept_clearance"] = result
+            return verdict
         return self._check_all(rec,c)
 
     def _check_all(self, rec, c):
@@ -140,7 +182,7 @@ class Checker:
             S0, A0 = c["ref_state"], c["ref_action"]
         label_err=nominal_action_error(rec,c)
         idx = [i for s in r.arms for i in r.sidx[s]]
-        lo = np.concatenate([r.lo[s] for s in r.arms]); hi = np.concatenate([r.hi[s] for s in r.arms])
+        lo = np.concatenate([r.lo[s] - getattr(r, 'joint_offsets', {}).get(s, 0) for s in r.arms]); hi = np.concatenate([r.hi[s] - getattr(r, 'joint_offsets', {}).get(s, 0) for s in r.arms])
         lim = int(sum(((X[:, idx] < np.minimum(lo, Y[:, idx].min(0)) - 1e-6) | (X[:, idx] > np.maximum(hi, Y[:, idx].max(0)) + 1e-6)).sum()
                       for X, Y in ((S, rec.state), (A, rec.action))))
         v, a = self.kin(A); ed = c["edited"]
@@ -181,10 +223,15 @@ class Checker:
         ck["pass"] = bool(ck["finite_arrays"] and label_err<=2e-6 and ck["ik_pos_err_mm_max"] <= cfg["ik_pos_mm"] and ck["ik_rot_err_deg_max"] <= cfg["ik_rot_deg"]
                           and ck["ik_pos_err_mm_max_blend"] <= cfg["ik_blend_pos_mm"] and ck["ik_rot_err_deg_max_blend"] <= cfg["ik_blend_rot_deg"] and lim == 0
                           and ck["speed_ratio_to_real_max"] <= cfg["speed_ratio"] and ck["accel_ratio_to_real_max"] <= cfg["accel_ratio"]
-                          and ck["min_mesh_distance_mm"] >= min(ck["source_min_mesh_distance_same_frames_mm"], 1000 * cfg["clearance_floor_m"]) - 1.0
+                          and (self.swept_settings is not None or
+                               ck["min_mesh_distance_mm"] >= min(ck["source_min_mesh_distance_same_frames_mm"], 1000 * cfg["clearance_floor_m"]) - 1.0)
                           and ck.get("min_hand_distance_mm", np.inf) >= ck.get("source_min_hand_distance_same_frames_mm", 0) - 1000 * cfg["hand_tol_m"]
                           and ck["lowest_arm_z_m"] >= env["min_z_m"] - cfg["table_tol_m"] and ck["start_state_err_rad"] <= cfg["start_tol_rad"]
                           and ck["untouched_bit_identical"] and ck["identical_after_rejoin"] and ok_obj and ck["timing_ok"])
+        if cfg.get("body_clearance_m") is not None:
+            result = self.clearance.body_gate(S, A, S0, A0, ed, cfg["body_clearance_m"], tau, c["lead"])
+            ck.update(body_clearance=result, body_clearance_m=cfg["body_clearance_m"])
+            ck["pass"] &= result["pass"]
         return ck
 
     def timing_similarity(self, rec, c):

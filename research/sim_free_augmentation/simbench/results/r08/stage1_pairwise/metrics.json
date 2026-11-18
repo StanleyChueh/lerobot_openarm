@@ -1,0 +1,242 @@
+{
+  "gate": "FAIL",
+  "base_git_sha": "14be040df69ce4d143c03f500c8098aba4d57847",
+  "source_revision": "cebdee98115ab6827a4ec2655335c536b5dd085b",
+  "attempts": 516,
+  "by_family": {
+    "object_workspace": 416,
+    "interaction_location": 80,
+    "interaction_timing": 20
+  },
+  "selected": 0,
+  "optimized": 0,
+  "rendered": 0,
+  "rear_left_gate": 7.76,
+  "rear_left_counts": [
+    0,
+    0,
+    0
+  ],
+  "v04_rear_left_counts": [
+    8,
+    8,
+    13
+  ],
+  "first_state_rejections": [
+    {
+      "episode": 0,
+      "rejected": 55,
+      "stream": "state",
+      "frame": 0,
+      "reason": "fixed_start_below_margin",
+      "pair": [
+        "openarm_right_link4_0",
+        "openarm_right_camera_mount_v1_cable"
+      ],
+      "margin_m": 0.02,
+      "sample_clearance_m": 0.011720398878343195
+    },
+    {
+      "episode": 1,
+      "rejected": 39,
+      "stream": "state",
+      "frame": 0,
+      "reason": "fixed_start_below_margin",
+      "pair": [
+        "openarm_right_link4_0",
+        "openarm_right_camera_mount_v1_cable"
+      ],
+      "margin_m": 0.02,
+      "sample_clearance_m": 0.011655646660968522
+    },
+    {
+      "episode": 2,
+      "rejected": 60,
+      "stream": "state",
+      "frame": 0,
+      "reason": "fixed_start_below_margin",
+      "pair": [
+        "openarm_right_link4_0",
+        "openarm_right_camera_mount_v1_cable"
+      ],
+      "margin_m": 0.02,
+      "sample_clearance_m": 0.01169893819692859
+    },
+    {
+      "episode": 3,
+      "rejected": 62,
+      "stream": "state",
+      "frame": 0,
+      "reason": "fixed_start_below_margin",
+      "pair": [
+        "openarm_right_link4_0",
+        "openarm_right_camera_mount_v1_cable"
+      ],
+      "margin_m": 0.02,
+      "sample_clearance_m": 0.011651770399033711
+    },
+    {
+      "episode": 4,
+      "rejected": 42,
+      "stream": "state",
+      "frame": 0,
+      "reason": "fixed_start_below_margin",
+      "pair": [
+        "openarm_right_link4_0",
+        "openarm_right_camera_mount_v1_cable"
+      ],
+      "margin_m": 0.02,
+      "sample_clearance_m": 0.011651770399033631
+    },
+    {
+      "episode": 5,
+      "rejected": 38,
+      "stream": "state",
+      "frame": 0,
+      "reason": "fixed_start_below_margin",
+      "pair": [
+        "openarm_right_link4_0",
+        "openarm_right_camera_mount_v1_cable"
+      ],
+      "margin_m": 0.02,
+      "sample_clearance_m": 0.01162758625478358
+    },
+    {
+      "episode": 6,
+      "rejected": 44,
+      "stream": "state",
+      "frame": 0,
+      "reason": "fixed_start_below_margin",
+      "pair": [
+        "openarm_right_link4_0",
+        "openarm_right_camera_mount_v1_cable"
+      ],
+      "margin_m": 0.02,
+      "sample_clearance_m": 0.011700142024123195
+    },
+    {
+      "episode": 7,
+      "rejected": 61,
+      "stream": "state",
+      "frame": 0,
+      "reason": "fixed_start_below_margin",
+      "pair": [
+        "openarm_right_link4_0",
+        "openarm_right_camera_mount_v1_cable"
+      ],
+      "margin_m": 0.02,
+      "sample_clearance_m": 0.011675955634268646
+    },
+    {
+      "episode": 8,
+      "rejected": 56,
+      "stream": "state",
+      "frame": 0,
+      "reason": "fixed_start_below_margin",
+      "pair": [
+        "openarm_right_link4_0",
+        "openarm_right_camera_mount_v1_cable"
+      ],
+      "margin_m": 0.02,
+      "sample_clearance_m": 0.011679847805196965
+    },
+    {
+      "episode": 9,
+      "rejected": 59,
+      "stream": "state",
+      "frame": 0,
+      "reason": "fixed_start_below_margin",
+      "pair": [
+        "openarm_right_link4_0",
+        "openarm_right_camera_mount_v1_cable"
+      ],
+      "margin_m": 0.02,
+      "sample_clearance_m": 0.01167205688448258
+    }
+  ],
+  "geometry_hashes": {
+    "/home/stanley/Stanley_ws/lerobot_openarm/artifacts/sam_mount_ablation_20261111/model/bar.stl": "bee8effa92217ed5c0c5f55cd0f10540bea060235090aaf7d8af405e84017aca",
+    "/home/stanley/Stanley_ws/lerobot_openarm/artifacts/sam_mount_ablation_20261111/model/cable.stl": "efab3ffeca2b83a696bdc1dcf5da9dc6c1f2ba759a4dffaae847131003d6be17",
+    "/home/stanley/Stanley_ws/lerobot_openarm/artifacts/sam_mount_ablation_20261111/model/housing.stl": "fce39aad9c41e7139a73fdf488743599e1901466d7dc319bc88a2634cb734638",
+    "/home/stanley/Stanley_ws/lerobot_openarm/artifacts/sam_mount_ablation_20261111/model/housing_front.stl": "ba51534eb46117b715fa0f9188a80cbc58fc40907e8c7ddc1e2ce9b938e3b4b4",
+    "/home/stanley/Stanley_ws/lerobot_openarm/artifacts/sam_mount_ablation_20261111/model/plug.stl": "7032d58595f8a7ffc9ca9c9c533437f20fa8c7a0034f91952bda6809094a9155",
+    "/home/stanley/Stanley_ws/lerobot_openarm/artifacts/sam_mount_ablation_20261111/model/ring_left.stl": "4a2f4f5ca6a9df48398f42239ee913903447113c1cd015f894ab485ac431c6b6",
+    "/home/stanley/Stanley_ws/lerobot_openarm/artifacts/sam_mount_ablation_20261111/model/ring_right.stl": "69cd21238ecf693e0973e675bfb565f1b1787b84461405a24b1a8001873ec942",
+    "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/body_link0_symp.stl": "6c18bbf7e86b03e3faf802e61e8eb438b38dcbcf146d97cffe6e808c65e9a72a",
+    "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/finger.stl": "8e96e1314618cf434908f70df78f68dd2b049c03538964e8d41fc99abe41564d",
+    "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/hand.stl": "8e5d373ebbd3fd001b506058644062ad71a68f1ced5ca5d5ed0f6de20137956b",
+    "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link0_symp.stl": "baf52578e1d9e6225f3818cae82b6074a0b948d3cef8e9a3e6dfafca78507590",
+    "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link1_symp.stl": "066113d13d5cc85098609003bc7ebb73c570015350877f5ed7162ef1b6601852",
+    "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link2_symp.stl": "382ab32e4ae0880e8a1512e7a6ca6ce1f478a6c125db4efa977429ffb1d6b02a",
+    "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link3_symp.stl": "00c908cefab152c00416a570a48bf9aafed1549085f19ff2d882dc3f355d9f59",
+    "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link4_symp.stl": "b54883b8c7c96268a68a5879f95998a53ad0b0c4fe74325fad63a6caef669c73",
+    "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link5_symp.stl": "678a2802906eff7b45a836d2f34a2d8e51def50b6599376968f888e05c72739e",
+    "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link6_symp.stl": "95529bec23733476dfdbbb266c7db0d25a473a568de73c8337a82440fe4a9ac3",
+    "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link7_symp.stl": "434f207f21f75f5f0bd604e390b8e5bc7b62b619265222846770e06b3f9b5cfb",
+    "/home/stanley/Stanley_ws/lerobot_openarm/model/openarm_description.urdf": "7b3bcad456fbe188af102a32b3b91e177e5c53e2242247e992d79c167e6c205d",
+    "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/configs/r08/openarm_pairwise.yaml": "90e529703a57608f5cf380a06147261fb1d7eb293ca0218f40835cba4cc9d444"
+  },
+  "run_evidence_sha256": {
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep0/checks.json": "2cf75a4921a7517a6a7e1874730530d264f8eb34f1fb6ef566717f2ebc8e9a3f",
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep0/generation_manifest.json": "0df3a519312fa270d8684d5ad83bc97559ff6571c8a1d083fdf7713ccfe4d88d",
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep1/checks.json": "b848d3bfa41f41a827aeb687f1fa4e18153f273f773034f2106fe32db4a45548",
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep1/generation_manifest.json": "1166ce95448f8f3486dc6fade04180e1f8a277d73de0666721cb39a6e417859b",
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep2/checks.json": "d853dc3e53bc8dfa2419c78254fd68a6e028df688b3a51da7b9fcb6c53225cdb",
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep2/generation_manifest.json": "e6c5d94f43d3b334472948a01c1f6860e293d2db7ffeb78baca44e434779ce4a",
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep3/checks.json": "e9599ea9512979852ebe5d1e96fa1629a055ecf3ef902005a53f0dde0adf4186",
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep3/generation_manifest.json": "8753097894293774796a32e4b02268e88297dcba57770bc37684fe290f88cd33",
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep4/checks.json": "61ad7f9a9ca753c8dbd17bf40268eec6bf58c9101397f230dbd05c0859e49402",
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep4/generation_manifest.json": "047e23a3f2c3327de64cfa531d7099aef18ea8e5964bf58df96fa2096f5a3e5f",
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep5/checks.json": "c10298bf451ebcf44b0e4e53ebfefec5b2205a6e270b8dcdcca73eb9f4ba3e53",
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep5/generation_manifest.json": "bab140b87a7922e9dd65bd677eda7a2d7c0bce8975b06a53ba3d156db4dfe4b8",
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep6/checks.json": "d4013730fa718ba55a722527d28ff4f8f86aa2ce6b35b1b6679cf1e3bae3aa63",
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep6/generation_manifest.json": "9742bea84e9bd4a9768ca28c17114644a1fee640eeb08b3c1efa974804be65a8",
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep7/checks.json": "8c0227e569f46be0e2c18d0f0a69a6e4661ca15fb698b31c575811d6e5533b1b",
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep7/generation_manifest.json": "33a163d3b0092461f004affe662d97aaf2801af5d63592bcada65cdad5cdea9c",
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep8/checks.json": "657f70428540e7b921c55b45171592b45df17488377af625c79d11756d86f8d5",
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep8/generation_manifest.json": "d80449af1e621dd32598d28c06a33a8dff7f39e6a20c47fbe5895f20055a3e3d",
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep9/checks.json": "4a320babb04f0c4dbfc96ef694faf4dd322bdbb718f60528423ce3af28e3be56",
+    "artifacts/simbench_runs/r08_stage1_pairwise/all/candidates/ep9/generation_manifest.json": "f8bdbc963e0de356bb5c5b385aaf6c55bf6a87ad064a19392448bb024335ca9b"
+  },
+  "code_sha256": {
+    "generate.py": "d542765c5fc35466d49395e59d24c7e7eae5651d7e6b40835af6923e4485a4a7",
+    "data.py": "e66b17925266a5946946e62bb5f3ba7e12ea5f59fc34cb0497600e3458ef3083",
+    "workspace_plan.py": "15d770ea40bd0f4c28d93903e16a32230e6228244bca4bd5182bd64ef3746642",
+    "wrist.py": "ed2eefc5ac258868fa292ff407c8d277322350382be1da2342e2d39258f9a80b",
+    "calibrate.py": "7d387a6146bd462271f7d6355baa68f837f49c1526619fafcbfeaf9dd5314499",
+    "robot.py": "481171653c1f8af98ab7fa566dfcd175b9ac819e1fa55c1e8f74e39ae5641483",
+    "distortion.py": "15eaf6258dd9f13747881563d291f26d669ed3cc550bc719d1cace4c07023217",
+    "verify.py": "08145425119e183c159390acc7b309387009f7caf49999639092ee8458e2fcdc",
+    "compare_video.py": "203b263669b2f53d3eec7acbd94d12c884c6728b8eb2843a6a7915353cf24e4b",
+    "swept.py": "620b1bf622262329cfce834baf7a1ac30327d7307fd38414097e7b037eb7a109",
+    "why.py": "e46124d5c422f5cb2924d53f1d0e833e634fad42e576ae49a283f9d22f2b9a9a",
+    "timing.py": "2cead4545c2d260e42938cd0035499e4adb48950c4157c0032f408f2cb513e20",
+    "segment.py": "7f0877713d317b3b0387d6f523cc621c872f19ec2e0f8dc149fa17690fb642ac",
+    "checks.py": "ee37196a83de1b0b8321b0f5c519464470fed0cbd70aa8dfbedff020d9293f8a",
+    "build.py": "ea39019bb96effccc0fe17b008ccfaaa103770e89016dfd1d997fc033aa62b79",
+    "__init__.py": "45958242be26abf721dd965f3e400243274270f59e59141c7af34e2f17d2fe11",
+    "render_stage.py": "45f933722fd79ba4df46480786da8e2d9f2f32db65204d6706ba575aac94770f",
+    "cli.py": "5acc2edddb0fb05fd8e33dc2187ce8f39079037547c5b993155008c7ae70b220",
+    "target_plan.py": "32e9ad40641212109222c3862232f11b813efcf772fd17f7b077401be7901211",
+    "bench.py": "f162069ef92bb12ca7341dfefe88df1d018a4d6a8164bd85d45bd5a218a1512e",
+    "mesh.py": "bba0beaee2a92f9266a8640957187cc8e794f53720d5a8665f8b638a8ad42af9",
+    "camera.py": "1f8ccd256a8095bf4123cc89172ecc0d9149de33107b37e1cc566a77d4a05e60",
+    "plan.py": "b12c2e497459188fe688f6259359f49077eb3e271a092b4ea7526c94d1483964",
+    "joint_calibration.py": "995280aecfa175aa8cbbc78f11433284309a1ae1704e641babecb5cc11efd49f",
+    "recon.py": "60bffbd90993c09bca43430e372414754ccb5f8927cd552078bab57ac0622188",
+    "render.py": "ee2771fc0d3fc797f85f444f7620a19853ae389f7e236a7bcf0eced429c7e5be",
+    "clearance.py": "e5379e3c2322be93b8ab2a2129ac205b99f83e37c450a8409286fa9d282e0488",
+    "__main__.py": "cf7390a2508a0fcad4777a4a629fc5212ab655cb45845975995f835676a834e3",
+    "handover_timing.py": "f6b51bde5c1ca5d07cdf3f12829ecc0c838500e9e05ec384c44ff604af845352",
+    "context.py": "be0c53056499b445773bbafeed19e61bbe366ccf95ce422581e7f9499d6b4a2e"
+  },
+  "flags_off": {
+    "episode": 5,
+    "candidates": 28,
+    "candidate_mismatch": [],
+    "body_files": 4,
+    "body_identical": 4,
+    "body_mismatch": [],
+    "pass": true
+  }
+}

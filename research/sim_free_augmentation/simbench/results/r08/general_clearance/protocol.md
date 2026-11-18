@@ -1,0 +1,38 @@
+# R08 general collision-safe generation — protocol (frozen 2026-11-19, before any generation)
+
+Goal (user): sfagen yields self-collision-free synthetic episodes for any task and embodiment from URDF + config only.
+OpenArm Pringles (motivating rear-left body hit of the v04-trained policy) is one test case. Design agreed with the user
+in an interview on 2026-11-19 (plan: `~/.claude/plans/pasted-content-id-4a71-audit-stanley-glittery-lecun.md`).
+
+## Rules (`checks.swept_clearance`, identical for every robot; flags default off)
+- Gate = the robot's own URDF collision meshes. A `collision_attachments` add-on is gated only if it never touches robot
+  geometry (<= 0 mm) in any recorded source state (`validate_attachments`; the run refuses otherwise). Attachments placed by
+  one shared transform are one assembly: the OpenArm wrist mount (14 parts) touched robot geometry in the Pringles and
+  wipe preflights (cable through link 5, housing vs other gripper / other housing, ring vs body) and is `gate: false` for
+  OpenArm. Physical mount and cable clearance are therefore not certified.
+- Margins `free_m` 0.020 m (body, other arm, nonadjacent links), `two_edge_m` 0.002 m (local mechanical neighbours).
+  Never loosened after results.
+- `sources_collision_free`: source demos are assumed correct. Robot-robot pairs are exempt on rows bit-identical (float32)
+  to the source row at an integer source time, and on intervals between two consecutive copied source rows, per stream
+  (state, command). Retimed/interpolated rows are edited. Every edited row and every interval with an edited end must hold
+  a swept-clearance certificate (linear joint interpolation, bisection to depth 8, reject on exhaustion).
+- `skip_gripper_internal`: skip pairs with no relative joint or moved only by one gripper's finger joints.
+- `holder_hand`: the carried object is always checked; within +/-15 source frames of each hold it may touch the holder's
+  hand assembly (geometry rigid to its TCP + fingers). Object vs body, other arm and upstream links: 0.020 m.
+- `plan.clearance_repair`: edited frames are pushed out of margin (null-space on contact frames) or the candidate is
+  rejected; never clipped. All other existing gates unchanged.
+
+## Pass/fail and reported numbers
+- PASS = 0 accepted (selected) synthetic episodes without a certificate, re-verified on the exported dataset arrays.
+- Reported, not gated: candidates/yield per family and per source, rejection reasons, repair activity, usable-target map
+  (a target is unusable only if every source fails), rear-left density within 4 cm of the 3 frozen eval starts vs v04
+  [8, 8, 13], body clearance of the selected set vs v04 (35/100 modeled contact, rear-left 11/13).
+- Selection: unchanged R04 Amendment 1 N=100 balanced selector; shortfall reported, never padded.
+
+## Runs
+1. OpenArm Pringles -> local `ethanCSL/openarm_pringles_lerobot_real_and_sim_10_3cam_v05` (100 synthetic + 10 real),
+   work dir `artifacts/simbench_runs/r08_general_v05/`, R04 proposals, existing R04 reconstruction cache. No Hub push
+   until the user has checked it.
+2. Transfer cases (same rules, config only): OpenArm wipe-board, RoboTwin Aloha handover_block / place_empty_cup /
+   stack_blocks_two. LIBERO Franka is blocked: no local LIBERO demos with joint states (LeRobot LIBERO stores EEF state).
+Model-space clearance is not physical clearance; near-body trajectories are not hardware-validated.

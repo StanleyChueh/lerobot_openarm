@@ -121,6 +121,9 @@ def refine(ctx, device="cuda:0", log=print):
     """R06 (`sfagen calibrate CONFIG --refine`, after `calibrate`): rounds of [reconstruct `refine_episodes` (a count of the first
     source episodes, or a list of ids) with the current camera -> contour ICP on the even ones]; adopted if the mean contour distance on the odd
     (held-out) ones drops. Needs the R06 mask flags. Clears cache/ and candidates/ (they depend on the camera)."""
+    if ctx.cfg.get('calibration', {}).get('fit_joint_offsets'):
+        from . import joint_calibration
+        return joint_calibration.run(ctx, device, log)
     import pinocchio as pin, shutil
     from .recon import Recon
     cs = ctx.cfg.get("calibration", {}); n = cs.get("refine_episodes", 4); eps = list(n) if isinstance(n, (list, tuple)) else ctx.episodes()[:n]; fit_e, val_e = eps[0::2], eps[1::2] or eps[0::2]

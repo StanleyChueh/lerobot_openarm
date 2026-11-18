@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OpenArm Stage 1 clearance</title><style>body{font:17px/1.55 system-ui,sans-serif;color:#183141;max-width:1000px;margin:3rem auto;padding:0 1.25rem}h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.1;color:#102c39}h2{margin-top:2rem}img{max-width:100%;height:auto}a{color:#086183}table{display:block;overflow:auto;border-collapse:collapse}th,td{text-align:left;border-bottom:1px solid #c6d2d7;padding:.55rem}tr:nth-child(even){background:#f2f6f7}</style><main><h1>Stage 1 failed the OpenArm clearance gate</h1>
+<p>The pipeline rejected all <strong>516 variations from 10 Pringles demonstrations</strong> before IK. The N=100 selector returned <strong>0 episodes</strong>. Rear-left coverage was <strong>0.0 episodes within 4 cm per evaluation start</strong>; the required mean was 7.76. The three counts were 0, 0 and 0, compared with 8, 8 and 13 for v04. There is no new trajectory on which to claim clearance or policy performance.</p>
+<h2>Why every candidate failed</h2>
+<p>The preregistered uniform margin was <strong>177 mm</strong> (20 mm base + 27.81 mm held-out image-plane discrepancy + 129 mm omitted mount allowance, rounded upward). The mesh distance between the body column and the first left arm link can never exceed <strong>88.93 mm</strong>. One vertex of each mesh lies within 65.74 mm and 23.19 mm of the same fixed shoulder pivot. The moving vertex stays on that sphere at every joint angle. The triangle inequality bounds their separation, and the minimum between the meshes can only be smaller. This makes the uniform margin infeasible even with perfect IK.</p>
+<h2>Calibration and mount checks</h2>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th style="text-align:right">Original</th>
+<th style="text-align:right">Candidate</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Modeled contact in all 2,575 real state frames</td>
+<td style="text-align:right">14 frames in demos 5 and 8</td>
+<td style="text-align:right">1 frame in demo 8</td>
+<td>Real-demo invariant failed</td>
+</tr>
+<tr>
+<td>Right-arm contour distance, 5 held-out demos / 60 frames</td>
+<td style="text-align:right">17.395 px</td>
+<td style="text-align:right">16.504 px</td>
+<td>Gain 0.891 px, required &gt;1 px</td>
+</tr>
+<tr>
+<td>Left-arm control, same frames</td>
+<td style="text-align:right">15.333 px</td>
+<td style="text-align:right">15.336 px</td>
+<td>Offsets fixed at zero</td>
+</tr>
+<tr>
+<td>Visible mount-interior recall, 46 labelled arm-frames</td>
+<td style="text-align:right">79.0%</td>
+<td style="text-align:right">76.0%</td>
+<td>Mount gate failed</td>
+</tr>
+<tr>
+<td>Full-arm IoU, 48 arm-frames</td>
+<td style="text-align:right">75.8%</td>
+<td style="text-align:right">57.2%</td>
+<td>Mount gate failed</td>
+</tr>
+</tbody>
+</table>
+<p>The mount experiment used 24 paired RGB frames from two demos. Its model-assisted reference outlines await user review. FK matched exactly for 52 original model frames at 50 recorded poses. Adding 14 visual meshes left all 23 collision geometries unchanged. The 129 mm allowance covers the omitted authored mount, including its rigid cable. The single-camera residual is a transverse proxy. Physical depth error and the real cable's shape are unknown.</p>
+<p>The mixed export stores the ten real episodes first. Their state and action hashes match source demos 0–9 in order. Joining the archived distance measurements by mixed episode index corrects the previously reported identities from 0 and 1 to <strong>5 and 8</strong>. The archived synthetic count remains <strong>34/100</strong> at 0.0 mm to the recorded precision. The independent review reproduced all 110 archived rounded distances at their numeric mixed indices. That v04 series samples every third state and omits right link 1. The Stage 1 invariant uses every frame of the original source arrays and the current nonadjacent pair rules.</p>
+<h2>Checks and next dependency</h2>
+<p>All <strong>76 tests passed</strong>, including the 69 existing tests. The flags-off guard matched <strong>28/28 candidate files</strong> and <strong>4/4 body arrays</strong> for source demo 5. The initial ten-source run took 31.1 minutes, including 31.0 minutes of fresh reconstruction.</p>
+<p>The independent read-only Astra review reproduced the <strong>NO-GO</strong> and found two implementation defects. The repair direction reversed for negative signed distances, and timing edits could change commanded actions before the corresponding state edit window. Both were corrected and covered by regression tests. A third regression checks that the margin survives float32 serialization. The final replay reused identical reconstruction inputs and reproduced all <strong>516 rejection records byte for byte</strong>, including all 20 timing variations. The signed-distance and timing corrections were exercised in fixtures. Every OpenArm variation was rejected before IK, leaving no repaired OpenArm trajectory for evaluation.</p>
+<p>Stage 2 needs a model that clears all ten recorded demos and a physically justified margin that is feasible for the pairs it covers. A follow-up could measure right-wrist alignment independently and represent the mount in collision geometry so its allowance applies where it protrudes. Any revised pair or margin rule needs a new protocol and another Stage 1 evaluation. <strong>v04 near-body trajectories remain unsuitable for hardware replay.</strong></p>
+<h2>Visual evidence</h2>
+<p><img src="same_frame.png" alt="Original and candidate geometry at the remaining real-demo contact" /></p>
+<p><img src="clearance_histogram.png" alt="Archived v04 clearance by table region" /></p>
+<p><img src="rear_left_paths.png" alt="Rear-left v04 trajectory" /></p>
+<p><img src="mount/paired_masks.jpg" alt="Wrist-mount mask comparison" /></p>
+<p><a href="../stage1_protocol.md">Protocol</a> · <a href="stage1_metrics.json">Metrics</a> · <a href="reproduce.md">Exact commands</a> · <a href="upper_bound.json">Geometric bound</a> · <a href="model_after/model_check.json">Model check</a> · <a href="selection.json">Selector</a> · <a href="guard_result.json">Regression guard</a> · <a href="independent_review.md">Independent review of the initial run</a></p>
+</main></html>

@@ -80,7 +80,7 @@ def estimate_table(ctx, device):
 
 
 def main():
-    ap = argparse.ArgumentParser(prog="sfagen"); ap.add_argument("cmd", choices=["calibrate", "table", "generate", "render", "build", "verify", "video", "bench", "run"])
+    ap = argparse.ArgumentParser(prog="sfagen"); ap.add_argument("cmd", choices=["calibrate", "table", "generate", "render", "build", "verify", "video", "bench", "run", "preflight"])
     ap.add_argument("config"); ap.add_argument("--episodes"); ap.add_argument("--device", default="cuda:0"); ap.add_argument("--work-dir")
     ap.add_argument("--search", action="store_true"); ap.add_argument("--refine", action="store_true"); ap.add_argument("--repo-id"); ap.add_argument("--mixed-repo-id")
     ap.add_argument("--compare", default="camera"); ap.add_argument("--speed", type=int, default=1); ap.add_argument("--keys")
@@ -91,6 +91,9 @@ def main():
         if a.refine:
             prof.stage("calibrate refine (arm-mask contours)", lambda: calibrate.refine(ctx, a.device)); return
         prof.stage("calibrate", lambda: calibrate.run(ctx, a.device, a.search)); return
+    if a.cmd == "preflight":
+        from . import preflight
+        prof.stage("preflight (all source episodes, CPU)", lambda: preflight.run(ctx)); return
     if a.cmd == "table":
         prof.stage("table height (all source episodes)", lambda: estimate_table(ctx, a.device)); return
     if a.cmd in ("generate", "run"):

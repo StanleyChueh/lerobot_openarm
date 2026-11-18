@@ -1,0 +1,72 @@
+{
+ "episodes": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9
+ ],
+ "rows_state_plus_action": 6280,
+ "policy": {
+  "free_m": 0.02,
+  "two_edge_m": 0.002,
+  "skip_gripper_internal": true,
+  "holder_hand": true,
+  "sources_collision_free": true,
+  "validate_attachments": true
+ },
+ "sources_collision_free": true,
+ "attachments": {},
+ "invalid_gated_attachments": [],
+ "ungated_attachments": [],
+ "pairs_below_margin": {
+  "fl_link2_0 | fl_link5_0": {
+   "margin_m": 0.02,
+   "rows": 2767,
+   "min_m": 0.011680929606757548,
+   "episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  },
+  "fr_link2_0 | fr_link5_0": {
+   "margin_m": 0.02,
+   "rows": 3261,
+   "min_m": 0.011681122356177468,
+   "episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "streams": [
+    "action",
+    "state"
+   ]
+  }
+ },
+ "generation_allowed": true
+}

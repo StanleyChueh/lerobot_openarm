@@ -1,0 +1,1352 @@
+{
+  "source": {
+    "repo_id": "ethanCSL/openarm_pringles_lerobot_real_10_v00",
+    "revision": "cebdee98115ab6827a4ec2655335c536b5dd085b",
+    "root": "/home/stanley/.cache/huggingface/lerobot/hub/datasets--ethanCSL--openarm_pringles_lerobot_real_10_v00/snapshots/cebdee98115ab6827a4ec2655335c536b5dd085b",
+    "body_camera": "observation.images.body_cam",
+    "wrist_cameras": [
+      "observation.images.wrist_cam",
+      "observation.images.right_wrist_cam"
+    ],
+    "wrist_camera_arms": {
+      "observation.images.wrist_cam": "L",
+      "observation.images.right_wrist_cam": "R"
+    },
+    "episodes": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "wrist_camera_lags": {
+      "observation.images.wrist_cam": -0.25,
+      "observation.images.right_wrist_cam": -1.0
+    }
+  },
+  "groups": [
+    "body",
+    "inter",
+    "self"
+  ],
+  "pairs": [
+    [
+      "openarm_body_link0_0",
+      "openarm_left_link1_0"
+    ],
+    [
+      "openarm_body_link0_0",
+      "openarm_left_link2_0"
+    ],
+    [
+      "openarm_body_link0_0",
+      "openarm_left_link3_0"
+    ],
+    [
+      "openarm_body_link0_0",
+      "openarm_left_link4_0"
+    ],
+    [
+      "openarm_body_link0_0",
+      "openarm_left_link5_0"
+    ],
+    [
+      "openarm_body_link0_0",
+      "openarm_left_link6_0"
+    ],
+    [
+      "openarm_body_link0_0",
+      "openarm_left_link7_0"
+    ],
+    [
+      "openarm_body_link0_0",
+      "openarm_left_hand_0"
+    ],
+    [
+      "openarm_body_link0_0",
+      "openarm_left_right_finger_0"
+    ],
+    [
+      "openarm_body_link0_0",
+      "openarm_left_left_finger_0"
+    ],
+    [
+      "openarm_body_link0_0",
+      "openarm_right_link1_0"
+    ],
+    [
+      "openarm_body_link0_0",
+      "openarm_right_link2_0"
+    ],
+    [
+      "openarm_body_link0_0",
+      "openarm_right_link3_0"
+    ],
+    [
+      "openarm_body_link0_0",
+      "openarm_right_link4_0"
+    ],
+    [
+      "openarm_body_link0_0",
+      "openarm_right_link5_0"
+    ],
+    [
+      "openarm_body_link0_0",
+      "openarm_right_link6_0"
+    ],
+    [
+      "openarm_body_link0_0",
+      "openarm_right_link7_0"
+    ],
+    [
+      "openarm_body_link0_0",
+      "openarm_right_hand_0"
+    ],
+    [
+      "openarm_body_link0_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_body_link0_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_left_link0_0",
+      "openarm_left_link2_0"
+    ],
+    [
+      "openarm_left_link0_0",
+      "openarm_left_link3_0"
+    ],
+    [
+      "openarm_left_link0_0",
+      "openarm_left_link4_0"
+    ],
+    [
+      "openarm_left_link0_0",
+      "openarm_left_link5_0"
+    ],
+    [
+      "openarm_left_link0_0",
+      "openarm_left_link6_0"
+    ],
+    [
+      "openarm_left_link0_0",
+      "openarm_left_link7_0"
+    ],
+    [
+      "openarm_left_link0_0",
+      "openarm_left_hand_0"
+    ],
+    [
+      "openarm_left_link0_0",
+      "openarm_left_right_finger_0"
+    ],
+    [
+      "openarm_left_link0_0",
+      "openarm_left_left_finger_0"
+    ],
+    [
+      "openarm_left_link0_0",
+      "openarm_right_link1_0"
+    ],
+    [
+      "openarm_left_link0_0",
+      "openarm_right_link2_0"
+    ],
+    [
+      "openarm_left_link0_0",
+      "openarm_right_link3_0"
+    ],
+    [
+      "openarm_left_link0_0",
+      "openarm_right_link4_0"
+    ],
+    [
+      "openarm_left_link0_0",
+      "openarm_right_link5_0"
+    ],
+    [
+      "openarm_left_link0_0",
+      "openarm_right_link6_0"
+    ],
+    [
+      "openarm_left_link0_0",
+      "openarm_right_link7_0"
+    ],
+    [
+      "openarm_left_link0_0",
+      "openarm_right_hand_0"
+    ],
+    [
+      "openarm_left_link0_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_left_link0_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_left_link1_0",
+      "openarm_left_link3_0"
+    ],
+    [
+      "openarm_left_link1_0",
+      "openarm_left_link4_0"
+    ],
+    [
+      "openarm_left_link1_0",
+      "openarm_left_link5_0"
+    ],
+    [
+      "openarm_left_link1_0",
+      "openarm_left_link6_0"
+    ],
+    [
+      "openarm_left_link1_0",
+      "openarm_left_link7_0"
+    ],
+    [
+      "openarm_left_link1_0",
+      "openarm_left_hand_0"
+    ],
+    [
+      "openarm_left_link1_0",
+      "openarm_left_right_finger_0"
+    ],
+    [
+      "openarm_left_link1_0",
+      "openarm_left_left_finger_0"
+    ],
+    [
+      "openarm_left_link1_0",
+      "openarm_right_link0_0"
+    ],
+    [
+      "openarm_left_link1_0",
+      "openarm_right_link1_0"
+    ],
+    [
+      "openarm_left_link1_0",
+      "openarm_right_link2_0"
+    ],
+    [
+      "openarm_left_link1_0",
+      "openarm_right_link3_0"
+    ],
+    [
+      "openarm_left_link1_0",
+      "openarm_right_link4_0"
+    ],
+    [
+      "openarm_left_link1_0",
+      "openarm_right_link5_0"
+    ],
+    [
+      "openarm_left_link1_0",
+      "openarm_right_link6_0"
+    ],
+    [
+      "openarm_left_link1_0",
+      "openarm_right_link7_0"
+    ],
+    [
+      "openarm_left_link1_0",
+      "openarm_right_hand_0"
+    ],
+    [
+      "openarm_left_link1_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_left_link1_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_left_link2_0",
+      "openarm_left_link4_0"
+    ],
+    [
+      "openarm_left_link2_0",
+      "openarm_left_link5_0"
+    ],
+    [
+      "openarm_left_link2_0",
+      "openarm_left_link6_0"
+    ],
+    [
+      "openarm_left_link2_0",
+      "openarm_left_link7_0"
+    ],
+    [
+      "openarm_left_link2_0",
+      "openarm_left_hand_0"
+    ],
+    [
+      "openarm_left_link2_0",
+      "openarm_left_right_finger_0"
+    ],
+    [
+      "openarm_left_link2_0",
+      "openarm_left_left_finger_0"
+    ],
+    [
+      "openarm_left_link2_0",
+      "openarm_right_link0_0"
+    ],
+    [
+      "openarm_left_link2_0",
+      "openarm_right_link1_0"
+    ],
+    [
+      "openarm_left_link2_0",
+      "openarm_right_link2_0"
+    ],
+    [
+      "openarm_left_link2_0",
+      "openarm_right_link3_0"
+    ],
+    [
+      "openarm_left_link2_0",
+      "openarm_right_link4_0"
+    ],
+    [
+      "openarm_left_link2_0",
+      "openarm_right_link5_0"
+    ],
+    [
+      "openarm_left_link2_0",
+      "openarm_right_link6_0"
+    ],
+    [
+      "openarm_left_link2_0",
+      "openarm_right_link7_0"
+    ],
+    [
+      "openarm_left_link2_0",
+      "openarm_right_hand_0"
+    ],
+    [
+      "openarm_left_link2_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_left_link2_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_left_link3_0",
+      "openarm_left_link5_0"
+    ],
+    [
+      "openarm_left_link3_0",
+      "openarm_left_link6_0"
+    ],
+    [
+      "openarm_left_link3_0",
+      "openarm_left_link7_0"
+    ],
+    [
+      "openarm_left_link3_0",
+      "openarm_left_hand_0"
+    ],
+    [
+      "openarm_left_link3_0",
+      "openarm_left_right_finger_0"
+    ],
+    [
+      "openarm_left_link3_0",
+      "openarm_left_left_finger_0"
+    ],
+    [
+      "openarm_left_link3_0",
+      "openarm_right_link0_0"
+    ],
+    [
+      "openarm_left_link3_0",
+      "openarm_right_link1_0"
+    ],
+    [
+      "openarm_left_link3_0",
+      "openarm_right_link2_0"
+    ],
+    [
+      "openarm_left_link3_0",
+      "openarm_right_link3_0"
+    ],
+    [
+      "openarm_left_link3_0",
+      "openarm_right_link4_0"
+    ],
+    [
+      "openarm_left_link3_0",
+      "openarm_right_link5_0"
+    ],
+    [
+      "openarm_left_link3_0",
+      "openarm_right_link6_0"
+    ],
+    [
+      "openarm_left_link3_0",
+      "openarm_right_link7_0"
+    ],
+    [
+      "openarm_left_link3_0",
+      "openarm_right_hand_0"
+    ],
+    [
+      "openarm_left_link3_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_left_link3_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_left_link4_0",
+      "openarm_left_link6_0"
+    ],
+    [
+      "openarm_left_link4_0",
+      "openarm_left_link7_0"
+    ],
+    [
+      "openarm_left_link4_0",
+      "openarm_left_hand_0"
+    ],
+    [
+      "openarm_left_link4_0",
+      "openarm_left_right_finger_0"
+    ],
+    [
+      "openarm_left_link4_0",
+      "openarm_left_left_finger_0"
+    ],
+    [
+      "openarm_left_link4_0",
+      "openarm_right_link0_0"
+    ],
+    [
+      "openarm_left_link4_0",
+      "openarm_right_link1_0"
+    ],
+    [
+      "openarm_left_link4_0",
+      "openarm_right_link2_0"
+    ],
+    [
+      "openarm_left_link4_0",
+      "openarm_right_link3_0"
+    ],
+    [
+      "openarm_left_link4_0",
+      "openarm_right_link4_0"
+    ],
+    [
+      "openarm_left_link4_0",
+      "openarm_right_link5_0"
+    ],
+    [
+      "openarm_left_link4_0",
+      "openarm_right_link6_0"
+    ],
+    [
+      "openarm_left_link4_0",
+      "openarm_right_link7_0"
+    ],
+    [
+      "openarm_left_link4_0",
+      "openarm_right_hand_0"
+    ],
+    [
+      "openarm_left_link4_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_left_link4_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_left_link5_0",
+      "openarm_left_link7_0"
+    ],
+    [
+      "openarm_left_link5_0",
+      "openarm_left_hand_0"
+    ],
+    [
+      "openarm_left_link5_0",
+      "openarm_left_right_finger_0"
+    ],
+    [
+      "openarm_left_link5_0",
+      "openarm_left_left_finger_0"
+    ],
+    [
+      "openarm_left_link5_0",
+      "openarm_right_link0_0"
+    ],
+    [
+      "openarm_left_link5_0",
+      "openarm_right_link1_0"
+    ],
+    [
+      "openarm_left_link5_0",
+      "openarm_right_link2_0"
+    ],
+    [
+      "openarm_left_link5_0",
+      "openarm_right_link3_0"
+    ],
+    [
+      "openarm_left_link5_0",
+      "openarm_right_link4_0"
+    ],
+    [
+      "openarm_left_link5_0",
+      "openarm_right_link5_0"
+    ],
+    [
+      "openarm_left_link5_0",
+      "openarm_right_link6_0"
+    ],
+    [
+      "openarm_left_link5_0",
+      "openarm_right_link7_0"
+    ],
+    [
+      "openarm_left_link5_0",
+      "openarm_right_hand_0"
+    ],
+    [
+      "openarm_left_link5_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_left_link5_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_left_link6_0",
+      "openarm_left_hand_0"
+    ],
+    [
+      "openarm_left_link6_0",
+      "openarm_left_right_finger_0"
+    ],
+    [
+      "openarm_left_link6_0",
+      "openarm_left_left_finger_0"
+    ],
+    [
+      "openarm_left_link6_0",
+      "openarm_right_link0_0"
+    ],
+    [
+      "openarm_left_link6_0",
+      "openarm_right_link1_0"
+    ],
+    [
+      "openarm_left_link6_0",
+      "openarm_right_link2_0"
+    ],
+    [
+      "openarm_left_link6_0",
+      "openarm_right_link3_0"
+    ],
+    [
+      "openarm_left_link6_0",
+      "openarm_right_link4_0"
+    ],
+    [
+      "openarm_left_link6_0",
+      "openarm_right_link5_0"
+    ],
+    [
+      "openarm_left_link6_0",
+      "openarm_right_link6_0"
+    ],
+    [
+      "openarm_left_link6_0",
+      "openarm_right_link7_0"
+    ],
+    [
+      "openarm_left_link6_0",
+      "openarm_right_hand_0"
+    ],
+    [
+      "openarm_left_link6_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_left_link6_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_left_link7_0",
+      "openarm_left_right_finger_0"
+    ],
+    [
+      "openarm_left_link7_0",
+      "openarm_left_left_finger_0"
+    ],
+    [
+      "openarm_left_link7_0",
+      "openarm_right_link0_0"
+    ],
+    [
+      "openarm_left_link7_0",
+      "openarm_right_link1_0"
+    ],
+    [
+      "openarm_left_link7_0",
+      "openarm_right_link2_0"
+    ],
+    [
+      "openarm_left_link7_0",
+      "openarm_right_link3_0"
+    ],
+    [
+      "openarm_left_link7_0",
+      "openarm_right_link4_0"
+    ],
+    [
+      "openarm_left_link7_0",
+      "openarm_right_link5_0"
+    ],
+    [
+      "openarm_left_link7_0",
+      "openarm_right_link6_0"
+    ],
+    [
+      "openarm_left_link7_0",
+      "openarm_right_link7_0"
+    ],
+    [
+      "openarm_left_link7_0",
+      "openarm_right_hand_0"
+    ],
+    [
+      "openarm_left_link7_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_left_link7_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_left_hand_0",
+      "openarm_right_link0_0"
+    ],
+    [
+      "openarm_left_hand_0",
+      "openarm_right_link1_0"
+    ],
+    [
+      "openarm_left_hand_0",
+      "openarm_right_link2_0"
+    ],
+    [
+      "openarm_left_hand_0",
+      "openarm_right_link3_0"
+    ],
+    [
+      "openarm_left_hand_0",
+      "openarm_right_link4_0"
+    ],
+    [
+      "openarm_left_hand_0",
+      "openarm_right_link5_0"
+    ],
+    [
+      "openarm_left_hand_0",
+      "openarm_right_link6_0"
+    ],
+    [
+      "openarm_left_hand_0",
+      "openarm_right_link7_0"
+    ],
+    [
+      "openarm_left_hand_0",
+      "openarm_right_hand_0"
+    ],
+    [
+      "openarm_left_hand_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_left_hand_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_left_right_finger_0",
+      "openarm_left_left_finger_0"
+    ],
+    [
+      "openarm_left_right_finger_0",
+      "openarm_right_link0_0"
+    ],
+    [
+      "openarm_left_right_finger_0",
+      "openarm_right_link1_0"
+    ],
+    [
+      "openarm_left_right_finger_0",
+      "openarm_right_link2_0"
+    ],
+    [
+      "openarm_left_right_finger_0",
+      "openarm_right_link3_0"
+    ],
+    [
+      "openarm_left_right_finger_0",
+      "openarm_right_link4_0"
+    ],
+    [
+      "openarm_left_right_finger_0",
+      "openarm_right_link5_0"
+    ],
+    [
+      "openarm_left_right_finger_0",
+      "openarm_right_link6_0"
+    ],
+    [
+      "openarm_left_right_finger_0",
+      "openarm_right_link7_0"
+    ],
+    [
+      "openarm_left_right_finger_0",
+      "openarm_right_hand_0"
+    ],
+    [
+      "openarm_left_right_finger_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_left_right_finger_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_left_left_finger_0",
+      "openarm_right_link0_0"
+    ],
+    [
+      "openarm_left_left_finger_0",
+      "openarm_right_link1_0"
+    ],
+    [
+      "openarm_left_left_finger_0",
+      "openarm_right_link2_0"
+    ],
+    [
+      "openarm_left_left_finger_0",
+      "openarm_right_link3_0"
+    ],
+    [
+      "openarm_left_left_finger_0",
+      "openarm_right_link4_0"
+    ],
+    [
+      "openarm_left_left_finger_0",
+      "openarm_right_link5_0"
+    ],
+    [
+      "openarm_left_left_finger_0",
+      "openarm_right_link6_0"
+    ],
+    [
+      "openarm_left_left_finger_0",
+      "openarm_right_link7_0"
+    ],
+    [
+      "openarm_left_left_finger_0",
+      "openarm_right_hand_0"
+    ],
+    [
+      "openarm_left_left_finger_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_left_left_finger_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_right_link0_0",
+      "openarm_right_link2_0"
+    ],
+    [
+      "openarm_right_link0_0",
+      "openarm_right_link3_0"
+    ],
+    [
+      "openarm_right_link0_0",
+      "openarm_right_link4_0"
+    ],
+    [
+      "openarm_right_link0_0",
+      "openarm_right_link5_0"
+    ],
+    [
+      "openarm_right_link0_0",
+      "openarm_right_link6_0"
+    ],
+    [
+      "openarm_right_link0_0",
+      "openarm_right_link7_0"
+    ],
+    [
+      "openarm_right_link0_0",
+      "openarm_right_hand_0"
+    ],
+    [
+      "openarm_right_link0_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_right_link0_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_right_link1_0",
+      "openarm_right_link3_0"
+    ],
+    [
+      "openarm_right_link1_0",
+      "openarm_right_link4_0"
+    ],
+    [
+      "openarm_right_link1_0",
+      "openarm_right_link5_0"
+    ],
+    [
+      "openarm_right_link1_0",
+      "openarm_right_link6_0"
+    ],
+    [
+      "openarm_right_link1_0",
+      "openarm_right_link7_0"
+    ],
+    [
+      "openarm_right_link1_0",
+      "openarm_right_hand_0"
+    ],
+    [
+      "openarm_right_link1_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_right_link1_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_right_link2_0",
+      "openarm_right_link4_0"
+    ],
+    [
+      "openarm_right_link2_0",
+      "openarm_right_link5_0"
+    ],
+    [
+      "openarm_right_link2_0",
+      "openarm_right_link6_0"
+    ],
+    [
+      "openarm_right_link2_0",
+      "openarm_right_link7_0"
+    ],
+    [
+      "openarm_right_link2_0",
+      "openarm_right_hand_0"
+    ],
+    [
+      "openarm_right_link2_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_right_link2_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_right_link3_0",
+      "openarm_right_link5_0"
+    ],
+    [
+      "openarm_right_link3_0",
+      "openarm_right_link6_0"
+    ],
+    [
+      "openarm_right_link3_0",
+      "openarm_right_link7_0"
+    ],
+    [
+      "openarm_right_link3_0",
+      "openarm_right_hand_0"
+    ],
+    [
+      "openarm_right_link3_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_right_link3_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_right_link4_0",
+      "openarm_right_link6_0"
+    ],
+    [
+      "openarm_right_link4_0",
+      "openarm_right_link7_0"
+    ],
+    [
+      "openarm_right_link4_0",
+      "openarm_right_hand_0"
+    ],
+    [
+      "openarm_right_link4_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_right_link4_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_right_link5_0",
+      "openarm_right_link7_0"
+    ],
+    [
+      "openarm_right_link5_0",
+      "openarm_right_hand_0"
+    ],
+    [
+      "openarm_right_link5_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_right_link5_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_right_link6_0",
+      "openarm_right_hand_0"
+    ],
+    [
+      "openarm_right_link6_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_right_link6_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_right_link7_0",
+      "openarm_right_right_finger_0"
+    ],
+    [
+      "openarm_right_link7_0",
+      "openarm_right_left_finger_0"
+    ],
+    [
+      "openarm_right_right_finger_0",
+      "openarm_right_left_finger_0"
+    ]
+  ],
+  "episodes": {
+    "0": {
+      "frames": 273,
+      "groups": {
+        "body": {
+          "min_m": 0.010851168579493635,
+          "frame": 1,
+          "pair": [
+            "openarm_right_link0_0",
+            "openarm_right_link2_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 2,
+          "lag_frames": -0.5
+        },
+        "inter": {
+          "min_m": 0.02748816679431524,
+          "frame": 174,
+          "pair": [
+            "openarm_left_left_finger_0",
+            "openarm_right_link7_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 174,
+          "lag_frames": -0.5
+        },
+        "self": {
+          "min_m": 0.0060989999999995215,
+          "frame": 243,
+          "pair": [
+            "openarm_left_link7_0",
+            "openarm_left_left_finger_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 244,
+          "lag_frames": -0.5
+        }
+      },
+      "collision_frames": 0
+    },
+    "1": {
+      "frames": 263,
+      "groups": {
+        "body": {
+          "min_m": 0.010771953993928822,
+          "frame": 90,
+          "pair": [
+            "openarm_right_link0_0",
+            "openarm_right_link2_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 90,
+          "lag_frames": -0.5
+        },
+        "inter": {
+          "min_m": 0.026489592910883528,
+          "frame": 185,
+          "pair": [
+            "openarm_left_left_finger_0",
+            "openarm_right_hand_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 186,
+          "lag_frames": -0.5
+        },
+        "self": {
+          "min_m": 0.006099000765378088,
+          "frame": 261,
+          "pair": [
+            "openarm_left_link7_0",
+            "openarm_left_right_finger_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 262,
+          "lag_frames": -0.5
+        }
+      },
+      "collision_frames": 0
+    },
+    "2": {
+      "frames": 280,
+      "groups": {
+        "body": {
+          "min_m": 0.010797762180477975,
+          "frame": 79,
+          "pair": [
+            "openarm_right_link0_0",
+            "openarm_right_link2_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 80,
+          "lag_frames": -1.25
+        },
+        "inter": {
+          "min_m": 0.029740738135538326,
+          "frame": 187,
+          "pair": [
+            "openarm_left_left_finger_0",
+            "openarm_right_right_finger_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 188,
+          "lag_frames": -1.25
+        },
+        "self": {
+          "min_m": 0.006099062295834655,
+          "frame": 277,
+          "pair": [
+            "openarm_left_link7_0",
+            "openarm_left_right_finger_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 278,
+          "lag_frames": -1.25
+        }
+      },
+      "collision_frames": 0
+    },
+    "3": {
+      "frames": 250,
+      "groups": {
+        "body": {
+          "min_m": 0.010797687062655582,
+          "frame": 42,
+          "pair": [
+            "openarm_right_link0_0",
+            "openarm_right_link2_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 42,
+          "lag_frames": -0.5
+        },
+        "inter": {
+          "min_m": 0.03392341254031382,
+          "frame": 177,
+          "pair": [
+            "openarm_left_left_finger_0",
+            "openarm_right_right_finger_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 178,
+          "lag_frames": -0.5
+        },
+        "self": {
+          "min_m": 0.0060989999999997435,
+          "frame": 194,
+          "pair": [
+            "openarm_left_link7_0",
+            "openarm_left_left_finger_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 194,
+          "lag_frames": -0.5
+        }
+      },
+      "collision_frames": 0
+    },
+    "4": {
+      "frames": 250,
+      "groups": {
+        "body": {
+          "min_m": 0.010685242413249384,
+          "frame": 91,
+          "pair": [
+            "openarm_right_link0_0",
+            "openarm_right_link2_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 92,
+          "lag_frames": -1.25
+        },
+        "inter": {
+          "min_m": 0.04014883587355403,
+          "frame": 180,
+          "pair": [
+            "openarm_left_left_finger_0",
+            "openarm_right_right_finger_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 181,
+          "lag_frames": -1.25
+        },
+        "self": {
+          "min_m": 0.0061325202359232165,
+          "frame": 249,
+          "pair": [
+            "openarm_left_link7_0",
+            "openarm_left_right_finger_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 249,
+          "lag_frames": -1.25
+        }
+      },
+      "collision_frames": 0
+    },
+    "5": {
+      "frames": 255,
+      "groups": {
+        "body": {
+          "min_m": 0.0,
+          "frame": 195,
+          "pair": [
+            "openarm_body_link0_0",
+            "openarm_right_hand_0"
+          ],
+          "contact_frames": 3,
+          "rgb_frame": 196,
+          "lag_frames": -0.75
+        },
+        "inter": {
+          "min_m": 0.03149158339549531,
+          "frame": 184,
+          "pair": [
+            "openarm_left_left_finger_0",
+            "openarm_right_hand_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 185,
+          "lag_frames": -0.75
+        },
+        "self": {
+          "min_m": 0.0060989999999996325,
+          "frame": 203,
+          "pair": [
+            "openarm_left_link7_0",
+            "openarm_left_right_finger_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 204,
+          "lag_frames": -0.75
+        }
+      },
+      "collision_frames": 3
+    },
+    "6": {
+      "frames": 241,
+      "groups": {
+        "body": {
+          "min_m": 0.010641022712767283,
+          "frame": 92,
+          "pair": [
+            "openarm_right_link0_0",
+            "openarm_right_link2_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 93,
+          "lag_frames": -1.0
+        },
+        "inter": {
+          "min_m": 0.04271250868105756,
+          "frame": 157,
+          "pair": [
+            "openarm_left_left_finger_0",
+            "openarm_right_right_finger_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 158,
+          "lag_frames": -1.0
+        },
+        "self": {
+          "min_m": 0.0060989999999995215,
+          "frame": 222,
+          "pair": [
+            "openarm_left_link7_0",
+            "openarm_left_left_finger_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 223,
+          "lag_frames": -1.0
+        }
+      },
+      "collision_frames": 0
+    },
+    "7": {
+      "frames": 261,
+      "groups": {
+        "body": {
+          "min_m": 0.010797705905321052,
+          "frame": 69,
+          "pair": [
+            "openarm_right_link0_0",
+            "openarm_right_link2_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 70,
+          "lag_frames": -0.75
+        },
+        "inter": {
+          "min_m": 0.04916209061476618,
+          "frame": 191,
+          "pair": [
+            "openarm_left_left_finger_0",
+            "openarm_right_right_finger_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 192,
+          "lag_frames": -0.75
+        },
+        "self": {
+          "min_m": 0.006099019216689835,
+          "frame": 225,
+          "pair": [
+            "openarm_left_link7_0",
+            "openarm_left_right_finger_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 226,
+          "lag_frames": -0.75
+        }
+      },
+      "collision_frames": 0
+    },
+    "8": {
+      "frames": 249,
+      "groups": {
+        "body": {
+          "min_m": 0.0,
+          "frame": 63,
+          "pair": [
+            "openarm_body_link0_0",
+            "openarm_right_right_finger_0"
+          ],
+          "contact_frames": 11,
+          "rgb_frame": 64,
+          "lag_frames": -0.5
+        },
+        "inter": {
+          "min_m": 0.04019258501187086,
+          "frame": 178,
+          "pair": [
+            "openarm_left_left_finger_0",
+            "openarm_right_hand_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 178,
+          "lag_frames": -0.5
+        },
+        "self": {
+          "min_m": 0.006099129995559204,
+          "frame": 240,
+          "pair": [
+            "openarm_left_link7_0",
+            "openarm_left_right_finger_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 240,
+          "lag_frames": -0.5
+        }
+      },
+      "collision_frames": 11
+    },
+    "9": {
+      "frames": 253,
+      "groups": {
+        "body": {
+          "min_m": 0.010797842702356779,
+          "frame": 151,
+          "pair": [
+            "openarm_left_link0_0",
+            "openarm_left_link2_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 152,
+          "lag_frames": -1.0
+        },
+        "inter": {
+          "min_m": 0.043841763150847604,
+          "frame": 180,
+          "pair": [
+            "openarm_left_left_finger_0",
+            "openarm_right_hand_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 181,
+          "lag_frames": -1.0
+        },
+        "self": {
+          "min_m": 0.006219624960002901,
+          "frame": 249,
+          "pair": [
+            "openarm_left_link7_0",
+            "openarm_left_right_finger_0"
+          ],
+          "contact_frames": 0,
+          "rgb_frame": 250,
+          "lag_frames": -1.0
+        }
+      },
+      "collision_frames": 0
+    }
+  },
+  "invariant": false
+}

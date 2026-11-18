@@ -1,0 +1,27 @@
+{
+  "fk_max_abs": 0.0,
+  "poses": 50,
+  "original_frames": 52,
+  "collision_objects": 23,
+  "visual_parts_added": 14,
+  "geometry": {
+    "R": {
+      "extent_axes_m": [
+        0.11189766228199005,
+        0.1595844179391861,
+        0.2458881139755249
+      ],
+      "diameter_m": 0.2664824587869632,
+      "extra_clearance_upper_bound_m": 0.12877526735634798
+    },
+    "L": {
+      "extent_axes_m": [
+        0.11189766228199005,
+        0.1595844179391861,
+        0.2458881139755249
+      ],
+      "diameter_m": 0.2664824587869632,
+      "extra_clearance_upper_bound_m": 0.11227972896187939
+    }
+  }
+}

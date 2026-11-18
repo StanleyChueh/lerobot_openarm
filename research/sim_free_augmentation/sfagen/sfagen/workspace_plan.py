@@ -11,7 +11,7 @@ execution or physical contact evidence. Source-to-output exposure times are hand
 """
 from __future__ import annotations
 import cv2, numpy as np
-from .plan import ik, joint_blend_ik, smoothstep, action_lead, _attach, state_bounds
+from .plan import clearance_repair, ik, joint_blend_ik, smoothstep, action_lead, _attach, state_bounds
 from .recon import interp_rows
 from .timing import replay_reference
 
@@ -224,11 +224,13 @@ def _native_spatial(rec,k,d,m,action_bounds=False,margin=0.0,blend_space='cartes
         res=joint_blend_ik(r,arm,P,W,field,sp[arm],sp,lo,hi,exact_from=m['t_grasp']-15)  # F1 convention: exact from grasp-15
         if res is not None:
             q[arm]=res[0]
+            clearance_repair(rec, q, [arm], act, W >= .999)
             return {**m,'transit_lift_m':lift,'blend_space':'joint','exact_from':int(np.flatnonzero(res[1])[0])},q,field
     for i in np.flatnonzero(act):
         target=P[i].copy();target[:3,3]+=field[i]
         q0=q[arm][i-1]+sp[arm][i]-sp[arm][i-1] if i>0 and act[i-1] else sp[arm][i]
         q[arm][i]=ik(r,arm,target,q0,{a:sp[a][i] for a in rec.arms},lo[i],hi[i])
+    clearance_repair(rec, q, [arm], act, W >= .999)
     m={**m,'transit_lift_m':lift}
     return m,q,field
 
@@ -260,7 +262,10 @@ def f1w_plan(rec, k, d, s=1.0, approach_margin=0.10, spatial=None, clock='local'
         corr = qa[idx] - q[a][idx]; corr[np.abs(corr) < 1e-12] = 0.0
         An[:, cols] += corr
         if a == arm:
-            Sn[:, cols] = qn[a]
+            if a in getattr(robot, "joint_offsets", {}):
+                Sn[:, cols] += qn[a] - q[a]
+            else:
+                Sn[:, cols] = qn[a]
     # object tracks in output time
     objs = []
     for j, oo in enumerate(rec.objects):
@@ -298,7 +303,7 @@ def plan_with_time_scale(rec, k, d, checker, scales=(1.0, 1.25, 1.5, 1.75, 2.0, 
     for scale,clock in trials:
         tau,_=_clock(m,rec.T,scale,clock,rec.ctx.src.fps)
         Sw,Aref=replay_reference(rec,tau,lead);future=np.minimum(np.arange(len(tau))+lead,len(tau)-1)
-        dq=interp_rows(spatial[1][arm],tau)-Sw[:,rec.robot.sidx[arm]]
+        dq=interp_rows(spatial[1][arm],tau)-rec.robot.split(Sw)[arm]
         A=Aref.copy();A[:,rec.robot.sidx[arm]]+=dq[future]
         v,a=checker.kin(A);chosen=(scale,clock)
         if (v/np.maximum(env['speed'],1e-9)).max()<=cfg['speed_ratio'] and (a/np.maximum(env['accel'],1e-9)).max()<=cfg['accel_ratio']:break

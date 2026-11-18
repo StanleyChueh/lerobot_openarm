@@ -1,0 +1,824 @@
+{
+  "adopt": false,
+  "evaluated_frames": 24,
+  "arm_frames": 48,
+  "visible_mount_arm_frames": 46,
+  "label_pixels": 29158,
+  "per_episode": {
+    "stock": {
+      "mount_recall": [
+        0.7339380648784908,
+        0.8463455969930674
+      ],
+      "arm_iou": [
+        0.7543603053733742,
+        0.7621365840467842
+      ],
+      "arm_precision": [
+        0.8750695876300534,
+        0.8747919929933315
+      ]
+    },
+    "mount": {
+      "mount_recall": [
+        0.8270353078494309,
+        0.6938004592252426
+      ],
+      "arm_iou": [
+        0.629678216806522,
+        0.5144198915406585
+      ],
+      "arm_precision": [
+        0.7090068870391204,
+        0.6091485152986787
+      ]
+    }
+  },
+  "equal_episode": {
+    "stock": {
+      "mount_recall": 0.790141830935779,
+      "arm_iou": 0.7582484447100792,
+      "arm_precision": 0.8749307903116925
+    },
+    "mount": {
+      "mount_recall": 0.7604178835373367,
+      "arm_iou": 0.5720490541735903,
+      "arm_precision": 0.6590777011688995
+    }
+  },
+  "delta": {
+    "mount_recall": -0.029723947398442307,
+    "arm_iou": -0.18619939053648893,
+    "arm_precision": -0.215853089142793
+  },
+  "rows": [
+    {
+      "ep": 0,
+      "frame": 45,
+      "arm": "R",
+      "labelled_mount_pixels": 0,
+      "stock": {
+        "mount_recall": null,
+        "arm_iou": 0.7658929124110183,
+        "arm_precision": 0.821416716457545
+      },
+      "mount": {
+        "mount_recall": null,
+        "arm_iou": 0.45087344572431154,
+        "arm_precision": 0.48103686823471964
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 45,
+      "arm": "L",
+      "labelled_mount_pixels": 680,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7991780342777195,
+        "arm_precision": 0.9014815253200765
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7427459646425826,
+        "arm_precision": 0.8188366139994704
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 65,
+      "arm": "R",
+      "labelled_mount_pixels": 636,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.8848757459695378,
+        "arm_precision": 0.8977093028509465
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.5193888588426177,
+        "arm_precision": 0.5335722421312887
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 65,
+      "arm": "L",
+      "labelled_mount_pixels": 662,
+      "stock": {
+        "mount_recall": 0.9833836858006042,
+        "arm_iou": 0.7756740142267498,
+        "arm_precision": 0.9114417798324184
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7864133080422339,
+        "arm_precision": 0.871155491093012
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 70,
+      "arm": "R",
+      "labelled_mount_pixels": 631,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.827319763088025,
+        "arm_precision": 0.8554484020836266
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.4900271328265777,
+        "arm_precision": 0.506953223767383
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 70,
+      "arm": "L",
+      "labelled_mount_pixels": 676,
+      "stock": {
+        "mount_recall": 0.9985207100591716,
+        "arm_iou": 0.7868392701403971,
+        "arm_precision": 0.9288035689053069
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7821459997011605,
+        "arm_precision": 0.899167843646219
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 90,
+      "arm": "R",
+      "labelled_mount_pixels": 472,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7267052650624208,
+        "arm_precision": 0.8365094241382901
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.4838907866604409,
+        "arm_precision": 0.6166807604372201
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 90,
+      "arm": "L",
+      "labelled_mount_pixels": 617,
+      "stock": {
+        "mount_recall": 0.0,
+        "arm_iou": 0.6368413526846357,
+        "arm_precision": 0.8811890982836227
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.6828508005478676,
+        "arm_precision": 0.7780229241780121
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 96,
+      "arm": "R",
+      "labelled_mount_pixels": 535,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.6467195163330146,
+        "arm_precision": 0.8525190094742406
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.41019297377535874,
+        "arm_precision": 0.5877765173000568
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 96,
+      "arm": "L",
+      "labelled_mount_pixels": 610,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7311531297227006,
+        "arm_precision": 0.8593646728354263
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.6986553963643484,
+        "arm_precision": 0.7928703703703703
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 116,
+      "arm": "R",
+      "labelled_mount_pixels": 596,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.8214008214008214,
+        "arm_precision": 0.8804021296213675
+      },
+      "mount": {
+        "mount_recall": 0.02181208053691275,
+        "arm_iou": 0.3772740967345709,
+        "arm_precision": 0.593842337577062
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 116,
+      "arm": "L",
+      "labelled_mount_pixels": 610,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.731534913089997,
+        "arm_precision": 0.8588579312617121
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.6958189739254828,
+        "arm_precision": 0.7903103709311128
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 121,
+      "arm": "R",
+      "labelled_mount_pixels": 639,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7371168698366567,
+        "arm_precision": 0.8149470427228371
+      },
+      "mount": {
+        "mount_recall": 0.0,
+        "arm_iou": 0.3362425034419994,
+        "arm_precision": 0.5474336081455872
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 121,
+      "arm": "L",
+      "labelled_mount_pixels": 602,
+      "stock": {
+        "mount_recall": 0.8986710963455149,
+        "arm_iou": 0.7067774376912986,
+        "arm_precision": 0.8613633456963806
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7009198681686261,
+        "arm_precision": 0.8055895821947496
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 141,
+      "arm": "R",
+      "labelled_mount_pixels": 509,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.8139188009313155,
+        "arm_precision": 0.8776823192499313
+      },
+      "mount": {
+        "mount_recall": 0.0,
+        "arm_iou": 0.4219281030108659,
+        "arm_precision": 0.5030963728204104
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 141,
+      "arm": "L",
+      "labelled_mount_pixels": 766,
+      "stock": {
+        "mount_recall": 0.0,
+        "arm_iou": 0.6624080613599046,
+        "arm_precision": 0.8992091844523832
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.8614819615467704,
+        "arm_precision": 0.885980893134859
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 147,
+      "arm": "R",
+      "labelled_mount_pixels": 472,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.8482619572116641,
+        "arm_precision": 0.8740093867815649
+      },
+      "mount": {
+        "mount_recall": 0.0,
+        "arm_iou": 0.4454844732704403,
+        "arm_precision": 0.5132610603187183
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 147,
+      "arm": "L",
+      "labelled_mount_pixels": 800,
+      "stock": {
+        "mount_recall": 0.0,
+        "arm_iou": 0.5772905585906476,
+        "arm_precision": 0.8486767619586754
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.8123156509506738,
+        "arm_precision": 0.8403830806065443
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 167,
+      "arm": "R",
+      "labelled_mount_pixels": 456,
+      "stock": {
+        "mount_recall": 0.0,
+        "arm_iou": 0.6908580820675584,
+        "arm_precision": 0.8841299775150504
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.798057782320977,
+        "arm_precision": 0.8537757568780937
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 167,
+      "arm": "L",
+      "labelled_mount_pixels": 848,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.8557306973016298,
+        "arm_precision": 0.8806103512268885
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.6617352520407305,
+        "arm_precision": 0.6660850119436867
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 172,
+      "arm": "R",
+      "labelled_mount_pixels": 429,
+      "stock": {
+        "mount_recall": 0.0,
+        "arm_iou": 0.7658323193696043,
+        "arm_precision": 0.9347595473833098
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.8435256802626454,
+        "arm_precision": 0.9026706761544645
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 172,
+      "arm": "L",
+      "labelled_mount_pixels": 771,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.8240275705549835,
+        "arm_precision": 0.8847698555956679
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.6578330479309714,
+        "arm_precision": 0.691301081468281
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 192,
+      "arm": "R",
+      "labelled_mount_pixels": 532,
+      "stock": {
+        "mount_recall": 0.0,
+        "arm_iou": 0.6935084541062801,
+        "arm_precision": 0.8996514041753163
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.8017059394077709,
+        "arm_precision": 0.8620816589465935
+      }
+    },
+    {
+      "ep": 0,
+      "frame": 192,
+      "arm": "L",
+      "labelled_mount_pixels": 823,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7947817815323988,
+        "arm_precision": 0.8567173652986988
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.6507692032165052,
+        "arm_precision": 0.674280942660976
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 35,
+      "arm": "R",
+      "labelled_mount_pixels": 0,
+      "stock": {
+        "mount_recall": null,
+        "arm_iou": 0.6419223342630337,
+        "arm_precision": 0.8386433710174718
+      },
+      "mount": {
+        "mount_recall": null,
+        "arm_iou": 0.35345728013369543,
+        "arm_precision": 0.4200804409354983
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 35,
+      "arm": "L",
+      "labelled_mount_pixels": 666,
+      "stock": {
+        "mount_recall": 0.990990990990991,
+        "arm_iou": 0.8041995780797724,
+        "arm_precision": 0.9112235254877981
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.730930852605344,
+        "arm_precision": 0.7994516379542609
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 55,
+      "arm": "R",
+      "labelled_mount_pixels": 587,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.8956815180711106,
+        "arm_precision": 0.9253233629749393
+      },
+      "mount": {
+        "mount_recall": 0.9574105621805792,
+        "arm_iou": 0.20068518456319484,
+        "arm_precision": 0.3560998867632159
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 55,
+      "arm": "L",
+      "labelled_mount_pixels": 676,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7857309434968017,
+        "arm_precision": 0.9012208869103345
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7371357718536887,
+        "arm_precision": 0.8122125958013995
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 60,
+      "arm": "R",
+      "labelled_mount_pixels": 532,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7978357684194077,
+        "arm_precision": 0.8238070267435763
+      },
+      "mount": {
+        "mount_recall": 0.0,
+        "arm_iou": 0.026283316880552812,
+        "arm_precision": 0.07077587639142714
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 60,
+      "arm": "L",
+      "labelled_mount_pixels": 694,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7944873244514363,
+        "arm_precision": 0.8812826059295076
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7043954480796586,
+        "arm_precision": 0.7580173588256004
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 80,
+      "arm": "R",
+      "labelled_mount_pixels": 520,
+      "stock": {
+        "mount_recall": 0.925,
+        "arm_iou": 0.8305950139768384,
+        "arm_precision": 0.9041202223119198
+      },
+      "mount": {
+        "mount_recall": 0.0,
+        "arm_iou": 0.3412279061067988,
+        "arm_precision": 0.574674174115053
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 80,
+      "arm": "L",
+      "labelled_mount_pixels": 658,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7735463840988087,
+        "arm_precision": 0.9084694039315155
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7164375283275419,
+        "arm_precision": 0.8042364832779323
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 86,
+      "arm": "R",
+      "labelled_mount_pixels": 506,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.8403293102965472,
+        "arm_precision": 0.8944826969507288
+      },
+      "mount": {
+        "mount_recall": 0.0,
+        "arm_iou": 0.3195087301223592,
+        "arm_precision": 0.5486523706472556
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 86,
+      "arm": "L",
+      "labelled_mount_pixels": 658,
+      "stock": {
+        "mount_recall": 0.8677811550151976,
+        "arm_iou": 0.7687142113482561,
+        "arm_precision": 0.9097088176105795
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7087504776461597,
+        "arm_precision": 0.7918103889894471
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 106,
+      "arm": "R",
+      "labelled_mount_pixels": 450,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.8660394782407942,
+        "arm_precision": 0.8818171133051246
+      },
+      "mount": {
+        "mount_recall": 0.0,
+        "arm_iou": 0.32433726861275414,
+        "arm_precision": 0.5489401369918534
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 106,
+      "arm": "L",
+      "labelled_mount_pixels": 650,
+      "stock": {
+        "mount_recall": 0.5784615384615385,
+        "arm_iou": 0.7718221972936969,
+        "arm_precision": 0.9153345666950755
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7127923267593491,
+        "arm_precision": 0.7945153761669412
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 111,
+      "arm": "R",
+      "labelled_mount_pixels": 514,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.8775510204081632,
+        "arm_precision": 0.9087489925673861
+      },
+      "mount": {
+        "mount_recall": 0.0,
+        "arm_iou": 0.2250578633207455,
+        "arm_precision": 0.386183110367893
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 111,
+      "arm": "L",
+      "labelled_mount_pixels": 726,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7918403711672942,
+        "arm_precision": 0.9210629228422823
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7155055049129868,
+        "arm_precision": 0.7995072425424962
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 131,
+      "arm": "R",
+      "labelled_mount_pixels": 646,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.6802591311951035,
+        "arm_precision": 0.9287535948776385
+      },
+      "mount": {
+        "mount_recall": 0.0,
+        "arm_iou": 0.10039736571539723,
+        "arm_precision": 0.2293676993397664
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 131,
+      "arm": "L",
+      "labelled_mount_pixels": 805,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.8201063223846592,
+        "arm_precision": 0.8563809750391562
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7868179186568244,
+        "arm_precision": 0.815393268960345
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 137,
+      "arm": "R",
+      "labelled_mount_pixels": 620,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.6859948047373751,
+        "arm_precision": 0.8916165951359084
+      },
+      "mount": {
+        "mount_recall": 0.0,
+        "arm_iou": 0.07840063925256623,
+        "arm_precision": 0.1787666433076384
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 137,
+      "arm": "L",
+      "labelled_mount_pixels": 820,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7659605399792315,
+        "arm_precision": 0.8102686908188149
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.5856432125088842,
+        "arm_precision": 0.6090570128611553
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 157,
+      "arm": "R",
+      "labelled_mount_pixels": 569,
+      "stock": {
+        "mount_recall": 0.08787346221441125,
+        "arm_iou": 0.71341788006889,
+        "arm_precision": 0.9132927122584783
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.728531408253421,
+        "arm_precision": 0.7862666434095006
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 157,
+      "arm": "L",
+      "labelled_mount_pixels": 886,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7124877880581576,
+        "arm_precision": 0.7786221189474345
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.5586581946772989,
+        "arm_precision": 0.5746478465016521
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 162,
+      "arm": "R",
+      "labelled_mount_pixels": 505,
+      "stock": {
+        "mount_recall": 0.015841584158415842,
+        "arm_iou": 0.6336477011850841,
+        "arm_precision": 0.853281530684714
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7299539710926735,
+        "arm_precision": 0.8221231632821528
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 162,
+      "arm": "L",
+      "labelled_mount_pixels": 830,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7348695669582974,
+        "arm_precision": 0.7682776231240974
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.5805817250525931,
+        "arm_precision": 0.5876861353290641
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 182,
+      "arm": "R",
+      "labelled_mount_pixels": 510,
+      "stock": {
+        "mount_recall": 0.0,
+        "arm_iou": 0.6310918795995073,
+        "arm_precision": 0.9383835063166299
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.7856193390831246,
+        "arm_precision": 0.9270445757642081
+      }
+    },
+    {
+      "ep": 1,
+      "frame": 182,
+      "arm": "L",
+      "labelled_mount_pixels": 758,
+      "stock": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.6731469493445541,
+        "arm_precision": 0.730884969358842
+      },
+      "mount": {
+        "mount_recall": 1.0,
+        "arm_iou": 0.5949681627581923,
+        "arm_precision": 0.6240542986425339
+      }
+    }
+  ]
+}

@@ -55,6 +55,23 @@ class Robot:
             self.col = pin.buildGeomFromUrdf(self.m, urdf, pin.GeometryType.COLLISION, package_dirs=pdirs)
         except Exception:
             self.col = self.vis
+        # Attachments marked `gate: false` stay loaded for diagnostics but are excluded from clearance gates.
+        self.attachments = [item["name"] for item in cfg.get("collision_attachments", [])]
+        self.ungated = {item["name"] for item in cfg.get("collision_attachments", []) if item.get("gate", True) is False}
+        if cfg.get("collision_attachments"):
+            import coal
+            loader = coal.MeshLoader()
+            for item in cfg["collision_attachments"]:
+                frame_id = self.m.getFrameId(item["link"], pin.BODY)
+                if frame_id >= self.m.nframes:
+                    raise ValueError(f"Unknown collision attachment link {item['link']}")
+                frame = self.m.frames[frame_id]
+                scale = np.asarray(item.get("scale", [1, 1, 1]), float)
+                transform = pin.SE3(pin.rpy.rpyToMatrix(np.asarray(item["rpy"], float)), np.asarray(item["xyz"], float))
+                path = rp(item["mesh"])
+                obj = pin.GeometryObject(item["name"], frame.parentJoint, frame_id,
+                                         frame.placement * transform, loader.load(path, scale), path, scale)
+                self.col.addGeometryObject(obj)
         self.arms = list(cfg["arms"])
         A = cfg["arms"]
         jid = lambda n: self.m.getJointId(n)  # noqa: E731
@@ -64,6 +81,13 @@ class Robot:
         self.qidx = {s: [self.m.idx_qs[jid(n)] for n in A[s]["joints"]] for s in self.arms}
         self.vidx = {s: [self.m.idx_vs[jid(n)] for n in A[s]["joints"]] for s in self.arms}
         self.sidx = {s: list(A[s]["state_indices"]) for s in self.arms}
+        self.joint_offsets = {}
+        for s, arm in A.items():
+            if "joint_offsets" in arm:
+                offsets = np.asarray(arm["joint_offsets"], dtype=float)
+                if offsets.shape != (len(self.sidx[s]),) or not np.isfinite(offsets).all():
+                    raise ValueError(f"{s}: expected one finite joint offset per configured joint")
+                self.joint_offsets[s] = offsets
         self.tcp = {s: self.m.getFrameId(A[s]["tcp_frame"]) for s in self.arms}
         self.grip = {s: A[s].get("gripper") for s in self.arms}
         self.fidx = {s: [self.m.idx_qs[jid(n)] for n in (self.grip[s] or {}).get("finger_joints", [])] for s in self.arms}
@@ -96,6 +120,8 @@ class Robot:
         x = np.atleast_2d(np.asarray(x, float)); out = {}
         for s in self.arms:
             out[s] = x[:, self.sidx[s]]
+            if s in self.joint_offsets:
+                out[s] += self.joint_offsets[s]
             g = self.grip[s]
             if g:
                 out["g" + s] = np.clip((x[:, g["state_index"]] - g.get("closed_raw", 0.0)) / (g["open_raw"] - g.get("closed_raw", 0.0)), 0, 1)
