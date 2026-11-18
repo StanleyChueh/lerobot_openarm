@@ -16,7 +16,7 @@ sys.path.insert(0, str(SF))
 RUNS = WT / "artifacts/simbench_runs"; V3 = Path.home() / "Stanley_ws/lerobot_openarm/artifacts/sfagen_v03r2_run/loose_copied"
 CFG = SB / "configs/r08/general/openarm_pringles.yaml"
 VERSIONS = {"v03": (V3, None), "v04": (RUNS / "r04_openarm/all", RUNS / "r04_openarm/selection.json"),
-            "v05": (RUNS / "r08_general_v05/all", RUNS / "r08_general_v05/selection.json")}
+            "v05": (RUNS / "r08_general_v05b/all", RUNS / "r08_general_v05b/selection.json")}
 cfg = yaml.safe_load(CFG.read_text())
 SRC = {int(k): np.array(v) for k, v in cfg["variations"]["object_targets"]["source_positions_xy_m"].items()}
 EVAL = np.array(json.loads((SF / "results/v02/planned_targets.json").read_text())["eval_xy_m"])
@@ -113,7 +113,7 @@ def main():
                           sources_used=len({r["source"] for r in R}), distortion_p95=float(np.percentile(dist, 95)) if dist else None)
     (out / "summary.json").write_text(json.dumps(summary, indent=1))
     lat = np.array(cfg["variations"]["object_targets"]["positions_xy_m"])
-    fig, ax = plt.subplots(2, len(versions), figsize=(5.4 * len(versions), 10), squeeze=False)
+    fig, ax = plt.subplots(2, len(versions), figsize=(5.6 * len(versions), 12.5), squeeze=False)
     vmax = max(density(np.vstack([src, [r["pos"] for r in res if r["version"] == v]]), lat).max() for v in versions)
     for j, v in enumerate(versions):
         R = [r for r in res if r["version"] == v]; P = np.array([r["pos"] for r in R]); ok = np.array([r["certified"] for r in R])
@@ -124,14 +124,16 @@ def main():
         a.scatter(P[~ok, 1] + jit[~ok, 1], P[~ok, 0] + jit[~ok, 0], s=22, c="#e63946", marker="x", label=f"synthetic, fails R08 ({(~ok).sum()})")
         a.scatter(src[:, 1], src[:, 0], s=170, marker="*", c="gold", edgecolors="k", label="10 real source demos", zorder=5)
         a.scatter(EVAL[:20, 1], EVAL[:20, 0], s=40, facecolors="none", edgecolors="#555", label="eval starts")
-        a.scatter(REAR_LEFT[:, 1], REAR_LEFT[:, 0], s=900, facecolors="none", edgecolors="#7b2cbf", linewidths=2, label="rear-left (4 cm)")
+        for i, (px, py) in enumerate(REAR_LEFT):
+            a.add_patch(plt.Circle((py, px), .04, fill=False, ec="#7b2cbf", lw=2, label="rear-left eval starts, 4 cm" if i == 0 else None))
+        a.set_aspect("equal")
         a.set_title(f"{v}: {len(R)} synthetic + 10 real"); a.invert_xaxis(); a.set_xlabel("robot y (m)  (left ->)"); a.set_ylabel("robot x (m)  (rear = small x)")
-        a.legend(fontsize=7, loc="upper right")
+        a.legend(fontsize=7, loc="upper center", bbox_to_anchor=(.5, -.12), ncol=2)
         b = ax[1, j]
         dd = density(np.vstack([src, P]), lat)
         sc = b.scatter(lat[:, 1], lat[:, 0], c=dd, s=150, marker="s", cmap="viridis", vmin=0, vmax=vmax)
         b.scatter(src[:, 1], src[:, 0], s=120, marker="*", c="gold", edgecolors="k")
-        b.set_title(f"{v}: training episodes within 4 cm"); b.invert_xaxis(); b.set_xlabel("robot y (m)"); b.set_ylabel("robot x (m)")
+        b.set_title(f"{v}: training episodes within 4 cm"); b.invert_xaxis(); b.set_aspect("equal"); b.set_xlabel("robot y (m)"); b.set_ylabel("robot x (m)")
         fig.colorbar(sc, ax=b)
     fig.tight_layout(); fig.savefig(out / "distribution.png", dpi=110); plt.close(fig)
     fig, ax = plt.subplots(1, len(versions), figsize=(6.4 * len(versions), 5.6), squeeze=False)

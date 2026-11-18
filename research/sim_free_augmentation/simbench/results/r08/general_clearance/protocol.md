@@ -47,3 +47,11 @@ within the free margin of that object in the source demo (assumed correct), then
 self and inter-arm margins and every other rule are unchanged. CPU re-check of the 19 demo-0 cases: 8 pass, 11 still
 fail (edited handover 19.7-20.2 mm to the other arm's link 7; edited approach closer than the source).
 Attempt 2 runs in `artifacts/simbench_runs/r08_general_v05b/`.
+
+## Amendment 2 (2026-11-19, after attempt 2 demo 0 = 8/55; before any rendering or selection)
+Projected yield (~8 per source demo) falls short of the requested N=100. More proposals, no rule change: a second episode
+group `extra` (`configs/r08/general/openarm_pringles_extra.yaml`) with 72 targets on the R04 lattice offset by 1.5 cm in
+x and y (inside the same bounds), object_workspace only. Same code, rules, margins, sources and selector; the N=100
+balanced selector pools both groups (it already supports several groups). Per-group exports are merged with
+`simbench/tools/package_task.py` (the RoboTwin recipe: synthetic merge, then real + synthetic with `is_synthetic`).
+The attempt-2 driver was detached after starting `generate` so selection waits for both groups.
