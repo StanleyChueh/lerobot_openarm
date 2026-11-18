@@ -144,6 +144,7 @@ checks:
     holder_hand: true
     sources_collision_free: true
     validate_attachments: true
+    approach_window: true
 calibration:
   search_deg: 15
   search_m: 0.15

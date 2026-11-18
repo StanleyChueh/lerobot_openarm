@@ -9,7 +9,8 @@ from pathlib import Path
 import yaml
 
 POLICY = dict(free_m=0.02, two_edge_m=0.002, skip_gripper_internal=True, holder_hand=True,
-              sources_collision_free=True, validate_attachments=True)
+              sources_collision_free=True, validate_attachments=True,
+              approach_window=True)  # Amendment 1 (2026-11-19)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("base"); ap.add_argument("out"); ap.add_argument("work_dir")

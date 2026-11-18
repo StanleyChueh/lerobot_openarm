@@ -66,6 +66,9 @@ class SweptClearance:
         robot_pairs = len(g.pairs)
         # Source demos are certified collision-free: bit-identical copied rows keep their recorded robot-robot clearance.
         self.sources_free = bool(config.get("sources_collision_free"))
+        # Amendment 1: the intended-contact window starts where the source hand first came within margin of the object.
+        self.approach_window = bool(config.get("approach_window"))
+        self._windows = (None, {})
         robot_count = g.cm.ngeoms
         self.objects = objects
         self.payload_center = []
@@ -240,6 +243,7 @@ class SweptClearance:
                     if (q[:, k] < self.r.m.lowerPositionLimit[k] - 1e-8).any() or (q[:, k] > self.r.m.upperPositionLimit[k] + 1e-8).any():
                         return dict(pass_=False, reason="prismatic_limit", joint=self.r.m.names[j])
         tau = candidate.get("tau", np.arange(len(state)))
+        windows = self.contact_windows(rec) if self.approach_window else {}
         driven = poses.copy()
         allowances = []
         r = self.r
@@ -247,7 +251,8 @@ class SweptClearance:
             allowed = set()
             for k, obj in enumerate(self.objects):
                 holder = rec.holder_at(k, src)
-                for hand, lo, hi in obj["holder"]:
+                for h, (hand, lo, hi) in enumerate(obj["holder"]):
+                    lo, hi = windows.get((k, h), (lo, hi))
                     if hand in self.finger and lo - 15 <= src <= hi + 15:
                         node = self.geometry.cm.ngeoms - len(self.objects) + k
                         allowed.update((i, node) for i in self.finger[hand])
@@ -263,6 +268,33 @@ class SweptClearance:
                     self._check(action, driven, allowances, "action", copied.get("action")))
         return dict(pass_=not bool(rejected), failure=rejected, pairs=len(self.all_pairs),
                     intervals_per_stream=len(state) - 1, copied_intervals={k: int(v.sum()) for k, v in copied.items()})
+
+    def contact_windows(self, rec):
+        """Per (object, hold): the source frames, contiguous with the hold, where the holder hand is within margin."""
+        if self._windows[0] is rec:
+            return self._windows[1]
+        g = self.geometry
+        n0 = g.cm.ngeoms - len(self.objects)
+        Q = self._configurations(rec.state)
+        T = len(Q)
+        out = {}
+        for k, obj in enumerate(self.objects):
+            for h, (hand, lo, hi) in enumerate(obj["holder"]):
+                if hand not in self.finger:
+                    continue
+                idx = np.array([p for p, (i, j) in enumerate(g.pairs) if j == n0 + k and i in self.finger[hand]], int)
+                near = np.zeros(T, bool)
+                for t in range(T):
+                    bounds = self._pose_bounds(Q[t], [rec.obj_pose(x, t) for x in range(len(self.objects))])
+                    near[t] = len(idx) > 0 and g.nearest(bounds, idx, self.margins)[0] < 0
+                a, z = int(lo), min(int(hi), T - 1)
+                while a > 0 and near[a - 1]:
+                    a -= 1
+                while z < T - 1 and near[z + 1]:
+                    z += 1
+                out[(k, h)] = (a, max(z, int(hi)))
+        self._windows = (rec, out)
+        return out
 
     @staticmethod
     def copied_intervals(rec, candidate, tau):

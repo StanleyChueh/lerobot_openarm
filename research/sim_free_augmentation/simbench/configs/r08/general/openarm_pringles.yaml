@@ -381,6 +381,7 @@ checks:
     holder_hand: true
     sources_collision_free: true
     validate_attachments: true
+    approach_window: true
 calibration:
   search_deg: 15
   search_m: 0.15
@@ -647,7 +648,7 @@ video_encoding:
   crf: 12
   preset: fast
   g: 2
-work_dir: /home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r08_general_v05/all
+work_dir: /home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r08_general_v05b/all
 plan:
   blend_space: joint_fallback
   action_aware_bounds: true

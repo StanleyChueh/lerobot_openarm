@@ -36,3 +36,14 @@ in an interview on 2026-11-19 (plan: `~/.claude/plans/pasted-content-id-4a71-aud
 2. Transfer cases (same rules, config only): OpenArm wipe-board, RoboTwin Aloha handover_block / place_empty_cup /
    stack_blocks_two. LIBERO Franka is blocked: no local LIBERO demos with joint states (LeRobot LIBERO stores EEF state).
 Model-space clearance is not physical clearance; near-body trajectories are not hardware-validated.
+
+## Amendment 1 (2026-11-19, after attempt 1 demo 0; before any selection or rendering)
+Attempt 1 (`artifacts/simbench_runs/r08_general_v05/`, code 2cd1782) was stopped after demo 0 (0/55 passing) and the
+start of demo 1; its outputs are kept. 19/55 demo-0 rejections were the grasping hand approaching the can (e.g. right
+finger 18.6 mm at frame 80, grasp hold from frame 100): the +/-15-frame window around the hold did not cover the approach,
+so the rule rejected every normal grasp approach. Change (`approach_window: true`, task-agnostic): for each hold, the
+intended-contact window extends back (and forward) over the contiguous source frames in which that holder hand assembly is
+within the free margin of that object in the source demo (assumed correct), then +/-15 frames as before. Robot body,
+self and inter-arm margins and every other rule are unchanged. CPU re-check of the 19 demo-0 cases: 8 pass, 11 still
+fail (edited handover 19.7-20.2 mm to the other arm's link 7; edited approach closer than the source).
+Attempt 2 runs in `artifacts/simbench_runs/r08_general_v05b/`.

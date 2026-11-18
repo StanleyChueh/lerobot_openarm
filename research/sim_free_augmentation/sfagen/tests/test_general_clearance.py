@@ -104,6 +104,25 @@ class GeneralClearanceTests(unittest.TestCase):
         self.assertFalse(r["pass_"])
         self.assertEqual(r["failure"]["pair"], ["body_0", "object:can"])
 
+    def test_approach_window_follows_source_approach(self):
+        """The hand reaches 1 cm from the can at frame 33 and grasps at 60; ±15 around the hold alone misses 33-44."""
+        T = 70
+        x = np.maximum(.5 - .005 * np.arange(T), .33)
+        src = np.stack([x, np.ones(T)], 1)
+        obj = dict(proxy="cylinder", dims=[.01, .02], name="can", holder=[("table", 0, 60), ("arm", 60, T)])
+        pose = np.eye(4); pose[:3, 3] = [.3, 0., -.01]
+        rec = SimpleNamespace(state=src, action=src, holder_at=lambda k, t: "arm" if t >= 60 else "table",
+                              obj_pose=lambda k, t: pose)
+        c = dict(state=src, action=src, objects=np.tile(pose, (1, T, 1, 1)))
+        hold_only = SweptClearance(self.r, RULES, [obj]).check(rec, c)
+        self.assertEqual(hold_only["failure"]["pair"], ["hand_0", "object:can"])
+        self.assertLess(hold_only["failure"]["interval"][0], 45)
+        gate = SweptClearance(self.r, {**RULES, "approach_window": True}, [obj])
+        self.assertTrue(gate.check(rec, c)["pass_"])
+        self.assertEqual(gate.contact_windows(rec)[(0, 1)], (33, 70))
+        body = c["objects"].copy(); body[0, :, :3, 3] = [0., .025, -.01]  # the object next to the body still fails
+        self.assertFalse(gate.check(rec, {**c, "objects": body})["pass_"])
+
     def test_start_short_circuit_respects_certified_sources(self):
         self.assertIsNotNone(SweptClearance(self.r, {**RULES, "sources_collision_free": False}).start_failure([.021, 1.]))
         self.assertIsNone(SweptClearance(self.r, RULES).start_failure([.021, 1.]))
