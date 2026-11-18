@@ -32,11 +32,13 @@ def episodes(name):
     else:
         if not sel.exists():
             return []
-        rows = [dict(source=r["source"], key=r["key"], family=r["family"], pos=r.get("pos")) for r in json.loads(sel.read_text())["selection"]]
+        rows = [dict(source=r["source"], key=r["key"], family=r["family"], pos=r.get("pos"), dir=str(sel.parent / r.get("group", "all")))
+                for r in json.loads(sel.read_text())["selection"]]
     for r in rows:
         if r.get("pos") is None:
             r["pos"] = (SRC[r["source"]] + (np.array(r["shift"]) if r["family"] == "object_workspace" else 0)).tolist()
-        r["version"], r["npz"], r["body"] = name, str(run / f"candidates/ep{r['source']}/{r['key']}.npz"), str(run / f"body/{r['source']}_{r['key']}")
+        d = Path(r.pop("dir", run))  # multi-group runs (v05: all + extra) keep candidates per group
+        r["version"], r["npz"], r["body"] = name, str(d / f"candidates/ep{r['source']}/{r['key']}.npz"), str(d / f"body/{r['source']}_{r['key']}")
     return rows
 
 
@@ -64,11 +66,12 @@ def check_source(job):
         d = np.minimum(body.series(z["state"].astype(np.float32))[0][:, 0], body.series(z["action"].astype(np.float32))[0][:, 0])
         edited = np.asarray(z["edited"], bool) if "edited" in z.files else np.ones(len(d), bool)
         js = Path(r["body"] + ".json")
-        out.append({**{k: r[k] for k in ("version", "source", "key", "family", "pos")}, "certified": bool(v.get("pass_")),
+        out.append({**{k: r[k] for k in ("version", "source", "key", "family", "pos", "body")}, "certified": bool(v.get("pass_")),
                     "fail_pair": f.get("pair"), "fail_stream": f.get("stream"), "fail_interval": f.get("interval"),
                     "fail_clearance_mm": None if not f else 1000 * f.get("sample_clearance_m", float("nan")),
                     "body_min_mm": float(1000 * d.min()), "body_min_edited_mm": float(1000 * d[edited].min()) if edited.any() else None,
-                    "body_min_frame": int(d.argmin()), "distortion": score_file(js) if js.exists() else None})
+                    "body_min_frame": int(d.argmin()),
+                    "body_min_edited_frame": int(np.flatnonzero(edited)[d[edited].argmin()]) if edited.any() else None, "distortion": score_file(js) if js.exists() else None})
     return out
 
 
@@ -139,12 +142,13 @@ def main():
     fig, ax = plt.subplots(1, len(versions), figsize=(6.4 * len(versions), 5.6), squeeze=False)
     for j, v in enumerate(versions):
         R = [r for r in res if r["version"] == v]
-        r = min(R, key=lambda r: (np.min(np.linalg.norm(REAR_LEFT - r["pos"], axis=1)), r["body_min_mm"]))
-        run = VERSIONS[v][0]
-        frames = np.load(run / f"body/{r['source']}_{r['key']}.npy", mmap_mode="r")
-        ax[0, j].imshow(frames[min(r["body_min_frame"], len(frames) - 1)]); ax[0, j].axis("off")
-        ax[0, j].set_title(f"{v}: target {np.round(r['pos'], 3).tolist()} (src {r['source']})\nframe {r['body_min_frame']}: modeled right-hand-to-body "
-                           f"{r['body_min_mm']:.1f} mm; R08 {'certified' if r['certified'] else 'FAILS'}", fontsize=9,
+        R = [r for r in R if r["body_min_edited_frame"] is not None]
+        r = min(R, key=lambda r: (round(float(np.min(np.linalg.norm(REAR_LEFT - r["pos"], axis=1))), 2), r["body_min_edited_mm"]))
+        frames = np.load(r["body"] + ".npy", mmap_mode="r")
+        ax[0, j].imshow(frames[min(r["body_min_edited_frame"], len(frames) - 1)]); ax[0, j].axis("off")
+        ax[0, j].set_title(f"{v}: synthetic target nearest rear-left {np.round(r['pos'], 3).tolist()} (src {r['source']})\n"
+                           f"closest generated frame {r['body_min_edited_frame']}: modeled arm-to-body {r['body_min_edited_mm']:.1f} mm; "
+                           f"R08 {'certified' if r['certified'] else 'FAILS'}", fontsize=9,
                            color="#2a9d8f" if r["certified"] else "#e63946")
     fig.tight_layout(); fig.savefig(out / "rear_left_side_by_side.png", dpi=100); plt.close(fig)
     print(json.dumps(summary, indent=1))

@@ -1,0 +1,87 @@
+{
+ "v03": {
+  "synthetic": 138,
+  "certified": 46,
+  "uncertified_by_pair": {
+   "body": 34,
+   "object": 48,
+   "inter-arm": 9,
+   "self": 1
+  },
+  "body_contact_0mm": 23,
+  "body_below_20mm": 57,
+  "body_contact_0mm_edited_rows": 19,
+  "rear_left_counts": [
+   3,
+   3,
+   6
+  ],
+  "rear_left_synthetic": 6,
+  "rear_left_synthetic_certified": 0,
+  "regions": {
+   "front-right": 22.0,
+   "rear-right": 4.5,
+   "rear-left": 4.0,
+   "front-left": 22.8,
+   "middle": 24.25
+  },
+  "cells_3cm": 40,
+  "sources_used": 10,
+  "distortion_p95": 2.313686484891439
+ },
+ "v04": {
+  "synthetic": 100,
+  "certified": 28,
+  "uncertified_by_pair": {
+   "object": 34,
+   "body": 36,
+   "inter-arm": 1,
+   "self": 1
+  },
+  "body_contact_0mm": 35,
+  "body_below_20mm": 58,
+  "body_contact_0mm_edited_rows": 30,
+  "rear_left_counts": [
+   8,
+   8,
+   13
+  ],
+  "rear_left_synthetic": 13,
+  "rear_left_synthetic_certified": 0,
+  "regions": {
+   "front-right": 16.0,
+   "rear-right": 10.25,
+   "rear-left": 9.666666666666666,
+   "front-left": 11.6,
+   "middle": 13.25
+  },
+  "cells_3cm": 52,
+  "sources_used": 10,
+  "distortion_p95": 5.615801001747915
+ },
+ "v05": {
+  "synthetic": 100,
+  "certified": 100,
+  "uncertified_by_pair": {},
+  "body_contact_0mm": 7,
+  "body_below_20mm": 23,
+  "body_contact_0mm_edited_rows": 0,
+  "rear_left_counts": [
+   0,
+   0,
+   0
+  ],
+  "rear_left_synthetic": 0,
+  "rear_left_synthetic_certified": 0,
+  "regions": {
+   "front-right": 26.25,
+   "rear-right": 3.0,
+   "rear-left": 0.0,
+   "front-left": 18.4,
+   "middle": 24.25
+  },
+  "cells_3cm": 29,
+  "sources_used": 10,
+  "distortion_p95": 2.2643071544924087
+ }
+}
