@@ -6,13 +6,19 @@ source demo wins, then the lowest distortion score, then the smaller shift. Writ
 `<group>_export` dirs exactly like select_export.py (so `sfagen build --work-dir <group>_export` exports the selection).
 Amendment 1 (N mode): `N=100` selects exactly N synthetic episodes: repeatedly the cell with the lowest count, ties by
 largest distance to every occupied position (real demos + picks so far) = farthest-point sampling within each round.
-Usage: balanced_select.py TASK_RUN_DIR GROUP_CONFIG [Q=2 | N=100] [STEP=0.03]   (refuses to overwrite)"""
+Each pick stores `why`: the cell, its count before the pick and every alternative candidate in the cell (source, used
+count, distortion, shift), so the source choice can be explained per episode.
+Usage: balanced_select.py TASK_RUN_DIR GROUP_CONFIG [Q=2 | N=100] [STEP=0.03] [--dry OUT.json]   (refuses to overwrite;
+--dry writes only OUT.json, no export dirs)"""
 import collections, json, os, shutil, sys
 from pathlib import Path
 import numpy as np, yaml
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "sfagen"))
 from sfagen.distortion import score_file
 
+dry = sys.argv[sys.argv.index("--dry") + 1] if "--dry" in sys.argv else None
+if dry:
+    i = sys.argv.index("--dry"); del sys.argv[i:i + 2]
 run = Path(sys.argv[1]).resolve(); cfg = yaml.safe_load(Path(sys.argv[2]).read_text())
 arg = sys.argv[3] if len(sys.argv) > 3 else "Q=2"; mode, val = (arg.split("=") if "=" in arg else ("Q", arg)); Q = N = int(val); step = float(sys.argv[4]) if len(sys.argv) > 4 else .03
 src = {int(k): np.asarray(v, float) for k, v in cfg["variations"]["object_targets"]["source_positions_xy_m"].items()}
@@ -34,7 +40,15 @@ by_cell = collections.defaultdict(list)
 for r in rows:
     by_cell[r["cell"]].append(r)
 used = collections.Counter(); keep = []
-pick = lambda pool: min(pool, key=lambda r: (used[r["source"]], r["score"], r["shift_cm"], r["key"]))  # noqa: E731
+order = lambda r: (used[r["source"]], r["score"], r["shift_cm"], r["key"])  # noqa: E731
+
+
+def pick(pool):
+    r = min(pool, key=order)
+    r["why"] = {"cell": list(r["cell"]), "cell_count_before": count[r["cell"]],
+                "alternatives": [{"source": a["source"], "key": a["key"], "group": a["group"], "used": used[a["source"]],
+                                  "score": a["score"], "shift_cm": a["shift_cm"]} for a in sorted(pool, key=order)]}
+    return r
 if mode == "Q":
     for c in sorted(by_cell, key=lambda c: (len(by_cell[c]), c)):            # scarce cells first
         pool = list(by_cell[c])
@@ -49,6 +63,8 @@ else:                                                                         # 
         r = pick(pools[c]); pools[c].remove(r); keep.append(r); used[r["source"]] += 1; count[c] += 1
         p = np.asarray(r["pos"]); dist = {k: min(v, float(np.linalg.norm(centre[k] - p))) for k, v in dist.items()}
     assert len(keep) == min(N, len(rows))
+if dry:
+    Path(dry).write_text(json.dumps({"selection": [{k: v for k, v in r.items() if k != "cell"} for r in keep]}, indent=1)); sys.exit()
 assert not (run / "selection.json").exists(), "selection exists"
 fam = collections.Counter(r["family"] for r in keep); fam_all = collections.Counter(r["family"] for r in rows)
 stats = {"rule": (f"even quota Q={Q} per {step * 100:.0f} cm cell" if mode == "Q" else f"N={N} synthetic, rounds over {step * 100:.0f} cm cells, farthest-point") + " (real demos count first); least-used source, then distortion",

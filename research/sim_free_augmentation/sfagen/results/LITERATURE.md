@@ -74,3 +74,21 @@ and which pair-exclusion and between-frame rules are standard?
 Sources: https://arxiv.org/abs/2310.17596 , https://arxiv.org/pdf/2510.18316 , https://arxiv.org/abs/2502.16932 ,
 https://moveit.picknik.ai/main/doc/examples/setup_assistant/setup_assistant_tutorial.html ,
 https://doi.org/10.1145/1276377.1276396 , https://h2t.iar.kit.edu/pdf/Vahrenkamp2011.pdf
+
+## R09 (2026-11-19): collision-free planning in demo-generation pipelines; safety-limited workspace
+Question: when a translated grasp is unsafe, do generators re-plan the grasp or discard the sample?
+- SkillMimicGen / SkillGen (Garrett et al., CoRL 2024, arXiv 2410.18907): keeps each demo's contact skill segment, links skills by
+  motion-planned transit/transfer (IK to the segment start, then a joint-space planner; the open-source AutoData version uses cuRobo with
+  the held object attached). If planning fails, the attempt is discarded and counted as a failure. The skill segment itself is not
+  re-planned. https://arxiv.org/abs/2410.18907 · https://isaac-sim.github.io/AutoData/main/pages/workflows/skillgen/
+- MoMaGen (arXiv 2510.18316, ICLR 2026): data generation as constrained optimisation, with hard constraints (reachability, visibility during
+  manipulation) and soft ones (visibility while navigating, retraction); samples violating hard constraints are not kept.
+  https://arxiv.org/abs/2510.18316
+- cuRobo (Sundaralingam et al., ICRA 2023, arXiv 2310.17274): GPU trajectory optimisation, collision-free IK and a geometric planner;
+  the standard tool for a planned transit. https://arxiv.org/abs/2310.17274
+- Task Space Regions (Berenson, Srinivasa, Kuffner, IJRR 2011): end-effector goals as pose sets (e.g. free yaw about a cylinder's
+  axis), the standard way to give a planner grasp freedom.
+Implication for sfagen: discarding samples with no certified trajectory is standard practice (SkillGen, MoMaGen), so "positions with no
+certified trajectory are excluded and reported" is a defensible claim. Like MimicGen/SkillGen, sfagen copies the contact segment's hand
+pose, so when the hand itself is too close at the grasp no transit planner can help. The only general extension is a grasp set
+(TSR, e.g. symmetry yaw), which also changes the rendered wrist view. Step B tests whether that adds certified area.

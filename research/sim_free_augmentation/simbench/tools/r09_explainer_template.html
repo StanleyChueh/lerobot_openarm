@@ -1,0 +1,380 @@
+<title>From One Demo to Many</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: lab-notebook two-column; sticky 3D bench on the left, numbered pipeline steps on the right; stacks on phones. */
+:root{
+  --bg:#f3f5f2; --panel:#ffffff; --fg:#18211d; --muted:#5d6a63; --line:#d6ddd8;
+  --accent:#0d7a6b;      /* accepted / safe */
+  --danger:#c2412d;      /* below margin / rejected */
+  --source:#4f6587;      /* real demo */
+  --can:#d4861b;         /* the object */
+  --robot:#aab4ae; --robot2:#d9dfdb;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111613; --panel:#19201c; --fg:#e3e9e5; --muted:#9aa8a0; --line:#2c3631;
+  --accent:#3fbfa8; --danger:#ef6a52; --source:#8fa6cc; --can:#efa23e; --robot:#6f7c75; --robot2:#3a4440; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111613; --panel:#19201c; --fg:#e3e9e5; --muted:#9aa8a0; --line:#2c3631;
+  --accent:#3fbfa8; --danger:#ef6a52; --source:#8fa6cc; --can:#efa23e; --robot:#6f7c75; --robot2:#3a4440; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--body)}
+.wrap{max-width:1320px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);font-weight:600;text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.15}
+h2{font-size:21px} h3{font-size:15px}
+p{margin:0;max-width:66ch} .muted{color:var(--muted)} code,.mono{font-family:var(--mono);font-size:13px}
+header{display:grid;gap:10px;margin-bottom:22px}
+.lede{font-size:16.5px}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.bench{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);display:grid;gap:10px}
+@media (max-width:900px){.bench{position:static}}
+#view{width:100%;aspect-ratio:4/3.3;max-width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden;position:relative;touch-action:none}
+#view canvas{display:block;width:100%!important;height:100%!important}
+.hud{position:absolute;left:10px;right:10px;bottom:10px;font:12.5px/1.4 var(--mono);color:var(--fg);background:color-mix(in srgb,var(--panel) 82%,transparent);border:1px solid var(--line);border-radius:7px;padding:6px 9px;pointer-events:none}
+.hud .bad{color:var(--danger)} .hud .ok{color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+button{font:500 13px var(--body);border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;padding:6px 10px;cursor:pointer}
+button[aria-pressed="true"]{border-color:var(--fg);box-shadow:inset 0 -2px 0 var(--k,var(--fg))}
+button:focus-visible,.step:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#scrub{flex:1 1 160px;min-width:0;accent-color:var(--accent)}
+#tlabel{font:12.5px var(--mono);color:var(--muted);min-width:9ch}
+.steps{display:grid;gap:14px}
+.step{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:16px 18px;display:grid;gap:10px;cursor:pointer}
+.step[aria-current="true"]{border-color:var(--fg)}
+.step .num{font:500 12px var(--mono);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.step ul{margin:0;padding-left:18px;display:grid;gap:4px;max-width:66ch}
+.fig{width:100%;max-width:100%;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.camwrap{position:relative;width:100%;max-width:100%}
+.camwrap img{display:block;width:100%;border-radius:8px}
+.camwrap svg{position:absolute;inset:0;width:100%;height:100%}
+#tip{position:fixed;z-index:20;max-width:320px;font:12.5px/1.45 var(--body);background:var(--panel);color:var(--fg);border:1px solid var(--fg);border-radius:7px;padding:8px 10px;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13.5px}
+.kv b{font-family:var(--mono);font-weight:500}
+.polar{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.polar figure{margin:0;display:grid;gap:2px;justify-items:center}
+.polar figcaption{font:12px var(--mono);color:var(--muted)}
+.note{border-left:3px solid var(--can);padding:2px 0 2px 10px;font-size:14px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<div class="wrap">
+<header>
+  <p class="mono muted">sfagen · OpenArm Pringles · source demo <span id="srcid"></span> · v05 run</p>
+  <h1>How one real demo becomes many safe synthetic demos</h1>
+  <p class="lede">The pipeline never runs a simulator. It takes a recorded teleoperation episode, moves the can to a new spot on the table, bends the
+  recorded arm motion so the hand meets the can there, checks that no part of the robot comes within 20 mm of another part, and re-renders
+  the camera images. Click a step to drive the 3D view; drag the view to rotate it.</p>
+</header>
+
+<div class="grid">
+<div class="bench">
+  <div id="view" role="img" aria-label="3D view of the OpenArm robot, the table and the can"><div class="hud" id="hud"></div></div>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Trajectory">
+      <button id="b-source" data-traj="source" style="--k:var(--source)">Real demo</button>
+      <button id="b-accepted" data-traj="accepted" style="--k:var(--accent)">Accepted move</button>
+      <button id="b-rejected" data-traj="rejected" style="--k:var(--danger)">Rejected move</button>
+    </div>
+    <button id="play" aria-label="Play or pause">Pause</button>
+    <input id="scrub" type="range" min="0" value="0" aria-label="Frame">
+    <span id="tlabel"></span>
+  </div>
+  <p class="muted" style="font-size:13px">Grey path: the hand in the real demo. Coloured path: the hand in the shown trajectory. Thin line: the two closest robot parts
+  (red when closer than their margin). Pale parts are the wrist camera mounts, which are not part of the check.</p>
+</div>
+
+<div class="steps" id="steps">
+
+<section class="step" tabindex="0" data-traj="source" data-show="none">
+  <span class="num">Step 1 · input</span>
+  <h2>A real demo</h2>
+  <p>Each of the 10 real demos is a teleoperated episode: joint angles, joint commands and three camera streams. In this one (demo <span class="sid"></span>)
+  the right arm reaches the can, grasps it and lifts it; the rest of the task follows. Nothing in a demo is changed unless a step below says so.</p>
+  <div class="kv" id="kv1"></div>
+</section>
+
+<section class="step" tabindex="0" data-traj="source" data-show="targets">
+  <span class="num">Step 2 · where can the can go</span>
+  <h2>Target spots come from the demos</h2>
+  <p>The pipeline lays a 3 cm grid over the table and keeps every grid point within <b class="mono" id="m-max"></b> cm of some real demo's can.
+  Each spot is offered to every demo whose can is between <span id="m-min"></span> and <span class="m-max2"></span> cm away, so one spot usually gets
+  several candidates. A spot counts as usable if at least one of its candidates passes every check.</p>
+  <div class="fig"><svg id="map" viewBox="0 0 520 470" aria-label="Top view of target spots"></svg></div>
+  <div class="legend"><span><i style="background:var(--accent)"></i>usable spot</span><span><i style="background:var(--robot)"></i>no safe candidate</span><span><i style="background:var(--source)"></i>real demo can</span></div>
+  <p class="muted" style="font-size:13.5px">Hover or tap a spot to see which demos tried it and what stopped them.</p>
+</section>
+
+<section class="step" tabindex="0" data-traj="accepted" data-show="paths">
+  <span class="num">Step 3 · plan the motion</span>
+  <h2>Bend the recorded hand path toward the new spot</h2>
+  <ul>
+    <li>Hand target at each frame = recorded hand pose + w(t) × (new spot − old spot). The hand keeps its recorded orientation.</li>
+    <li>w rises from 0 to 1 between the start of the reach and the moment the hand is 10 cm from the can, stays 1 through the grasp, and falls back to 0
+      after the lift, from where the episode is the recording again.</li>
+    <li>Joint angles come from inverse kinematics frame by frame, within the joint limits. The episode keeps its recorded length and timing; commands are
+      shifted the same way with the recorded 2-frame command lead.</li>
+  </ul>
+  <div class="fig"><svg id="wchart" viewBox="0 0 520 170" aria-label="Shift weight over time"></svg></div>
+</section>
+
+<section class="step" tabindex="0" data-traj="rejected" data-show="paths">
+  <span class="num">Step 4 · safety check</span>
+  <h2>Keep every robot part clear, or discard the candidate</h2>
+  <ul>
+    <li>Every pair of robot parts must stay <b id="m-free"></b> mm apart (<span id="m-two"></span> mm for parts joined by one link), at every frame and along the
+      motion between frames, for both the measured joints and the commands. The carried can is checked against the body, the other arm and the arm's
+      upper links.</li>
+    <li>If a frame comes too close, a repair step bends the arm while the hand stays on its path. On a 7-joint arm that leaves only the elbow swing.</li>
+    <li>Frames copied unchanged from the real demo are trusted; only edited frames must pass.</li>
+  </ul>
+  <div class="fig"><svg id="slack" viewBox="0 0 520 220" aria-label="Clearance over time"></svg></div>
+  <div class="legend"><span><i style="background:var(--source)"></i>real demo</span><span><i style="background:var(--accent)"></i>accepted move</span><span><i style="background:var(--danger)"></i>rejected move (repair off)</span></div>
+  <p id="rejnote"></p>
+  <p class="note">The robot model already puts the right hand of this real demo against the body column near the grasp, although the real robot never touched it.
+  Those copied real frames are trusted; any edited frame near them inherits the same closeness and is discarded.</p>
+</section>
+
+<section class="step" tabindex="0" data-traj="accepted" data-show="none">
+  <span class="num">Step 5 · choose the dataset</span>
+  <h2>Which demo each synthetic episode comes from</h2>
+  <p>Among the candidates that passed, the selector fills the 3 cm cells evenly (real demos count first). Inside a cell it picks the demo used least so far,
+  then the one whose re-rendered images are least distorted, then the shorter move. Every dot is one selected episode drawn on a real body-camera frame,
+  with a line back to the demo it was made from.</p>
+  <div class="camwrap" id="camwrap"><img id="camimg" alt="Body camera frame with real and synthetic can positions"><svg id="camsvg"></svg></div>
+  <div class="legend" id="camlegend"></div>
+  <p class="muted" style="font-size:13.5px">Positions are the can's base on the table. Hover or tap a dot for the reason its demo was chosen. Episodes that keep
+  the can at the demo's own spot (they vary the handover instead) are counted next to the stars.</p>
+</section>
+
+<section class="step" tabindex="0" data-traj="source" data-show="none" id="reachstep">
+  <span class="num">Step 6 · how far can one demo reach</span>
+  <h2>Moving one demo 2.5 to 20 cm</h2>
+  <div id="reach"></div>
+</section>
+
+<section class="step" tabindex="0" data-traj="rejected" data-show="none">
+  <span class="num">Step 7 · can a rotated grasp help</span>
+  <h2>Turning the hand around the can</h2>
+  <div id="feas"></div>
+</section>
+
+</div></div></div>
+<div id="tip" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const D = __DATA__;
+const EX = D.ex, M = D.meta, TR = EX.trajectories;
+const $ = s => document.querySelector(s), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const nice = n => n.replace(/^openarm_/, "").replace(/_0$/, "").replace("body_link0", "body column").replace(/^(right|left)_(right|left)_finger/, "$1 finger ($2)")
+  .replace(/^(right|left)_hand/, "$1 hand").replace(/^(right|left)_link(\d)/, "$1 link $2").replace(/^object:/, "");
+document.querySelectorAll("#srcid,.sid").forEach(e => e.textContent = EX.source);
+$("#m-max").textContent = M.max_shift_cm.toFixed(0); document.querySelectorAll(".m-max2").forEach(e => e.textContent = M.max_shift_cm.toFixed(0));
+$("#m-min").textContent = M.min_shift_cm.toFixed(1); $("#m-free").textContent = M.free_mm.toFixed(0); $("#m-two").textContent = M.two_edge_mm.toFixed(0);
+$("#kv1").innerHTML = [["frames", TR.source.w.length], ["frame rate", EX.fps + " fps"], ["grasp at frame", EX.marks.t_grasp],
+  ["can-move candidates in the run", M.proposals], ["passed every check", M.passed], ["selected for the dataset", M.selected]]
+  .map(([k, v]) => `<span class="muted">${k}</span><b>${v}</b>`).join("");
+
+/* ---------- tooltip ---------- */
+const tip = $("#tip");
+function showTip(ev, html) { tip.innerHTML = html; tip.hidden = false; const x = Math.min(ev.clientX + 14, innerWidth - 330), y = Math.min(ev.clientY + 14, innerHeight - tip.offsetHeight - 8); tip.style.left = x + "px"; tip.style.top = y + "px"; }
+const hideTip = () => tip.hidden = true;
+function hover(node, html) { node.style.cursor = "pointer"; node.addEventListener("pointerenter", e => showTip(e, html())); node.addEventListener("pointermove", e => showTip(e, html())); node.addEventListener("pointerleave", hideTip); node.addEventListener("click", e => { e.stopPropagation(); showTip(e, html()); }); }
+document.addEventListener("click", hideTip);
+
+/* ---------- 3D bench ---------- */
+const view = $("#view"), renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); view.prepend(renderer.domElement);
+const scene = new THREE.Scene(), cam3 = new THREE.PerspectiveCamera(38, 1, .01, 20);
+const R = (x, y, z) => new THREE.Vector3(x, z, -y);               // robot frame (z up) -> three (y up)
+const G = new THREE.Group(); G.rotation.x = -Math.PI / 2; scene.add(G);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x667066, .85)); const sun = new THREE.DirectionalLight(0xffffff, .7); sun.position.set(1, 2, 1.2); scene.add(sun);
+cam3.position.copy(R(.95, -.55, .85)); const ctl = new THREE.OrbitControls(cam3, renderer.domElement); ctl.target.copy(R(.2, 0, .25)); ctl.enableDamping = true; ctl.update();
+const mat = c => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: .75, metalness: .05 });
+const meshes = EX.meshes.map(m => {
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(m.v, 3)); g.setIndex(m.f); g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, mat(0x999999)); mesh.userData.name = m.name; mesh.userData.mount = /camera_mount/.test(m.name); G.add(mesh); return mesh;
+});
+const table = new THREE.Mesh(new THREE.PlaneGeometry(.62, .78), new THREE.MeshStandardMaterial({ color: 0x777777, transparent: true, opacity: .35, side: THREE.DoubleSide }));
+table.position.set(.25, 0, M.table_z - .001); G.add(table);
+const can = new THREE.Mesh(new THREE.CylinderGeometry(EX.object.dims[0], EX.object.dims[0], EX.object.dims[1], 32), mat(0xd4861b)); can.rotation.x = Math.PI / 2; G.add(can);
+const ghost = new THREE.Mesh(can.geometry, new THREE.MeshBasicMaterial({ color: 0xd4861b, transparent: true, opacity: .25, wireframe: true })); ghost.rotation.x = Math.PI / 2; G.add(ghost);
+const line = (pts, color, opacity = 1) => { const g = new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(...p))); const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity })); G.add(l); return l; };
+const paths = {}; for (const k in TR) paths[k] = line(TR[k].frames.map(f => f.tcp.R), 0x888888);
+const wit = line([[0, 0, 0], [0, 0, 0]], 0xff0000); const witDots = [0, 1].map(() => { const s = new THREE.Mesh(new THREE.SphereGeometry(.006, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff0000 })); G.add(s); return s; });
+const tgtGroup = new THREE.Group(); G.add(tgtGroup);
+for (const t of D.targets) { const s = new THREE.Mesh(new THREE.CircleGeometry(.006, 14), new THREE.MeshBasicMaterial({ color: 0x888888 })); s.position.set(t.xy[0], t.xy[1], M.table_z + .001); s.userData.ok = t.ok > 0; tgtGroup.add(s); }
+for (const e in D.cam.sources) { const p = D.cam.sources[e].xyz; const s = new THREE.Mesh(new THREE.CircleGeometry(.009, 5), new THREE.MeshBasicMaterial({ color: 0x4f6587 })); s.position.set(p[0], p[1], M.table_z + .0015); tgtGroup.add(s); }
+let traj = "source", frame = 0, playing = true, show = "none";
+const col = n => new THREE.Color(css(n) || "#888");
+function paint() {
+  const rb = col("--robot"), rb2 = col("--robot2");
+  meshes.forEach(m => { m.material.color.copy(m.userData.mount ? rb2 : rb); m.material.transparent = m.userData.mount; m.material.opacity = m.userData.mount ? .45 : 1; });
+  can.material.color.copy(col("--can"));
+  for (const k in paths) { const on = k === traj, src = k === "source"; paths[k].visible = on || (src && show === "paths"); paths[k].material.color.copy(on ? col(k === "source" ? "--source" : k === "accepted" ? "--accent" : "--danger") : col("--muted")); }
+  tgtGroup.visible = show === "targets"; tgtGroup.children.forEach(s => { if ("ok" in s.userData) s.material.color.copy(s.userData.ok ? col("--accent") : col("--robot")); else s.material.color.copy(col("--source")); });
+  setFrame(frame);
+}
+function setFrame(i) {
+  const F = TR[traj].frames; frame = Math.max(0, Math.min(F.length - 1, i)); const f = F[frame];
+  f.g.forEach((p, k) => { meshes[k].position.set(p[0], p[1], p[2]); meshes[k].quaternion.set(p[3], p[4], p[5], p[6]); });
+  const hot = f.slack_mm < 0;
+  meshes.forEach(m => m.material.emissive && m.material.emissive.setHex(hot && f.pair.includes(m.userData.name) ? 0x8a1a0a : 0));
+  can.position.set(f.obj[0], f.obj[1], f.obj[2] + EX.object.dims[1] / 2);
+  const s0 = TR.source.frames[0].obj; ghost.position.set(s0[0], s0[1], s0[2] + EX.object.dims[1] / 2); ghost.visible = traj !== "source";
+  wit.geometry.setFromPoints(f.wit.map(p => new THREE.Vector3(...p))); const wc = hot ? col("--danger") : col("--accent");
+  wit.material.color.copy(wc); witDots.forEach((s, j) => { s.position.set(...f.wit[j]); s.material.color.copy(wc); });
+  const w = TR[traj].w[f.t] ?? 0, edited = traj !== "source" && w > 0;
+  $("#hud").innerHTML = `${TR[traj].label} · frame ${f.t}${edited ? " · edited" : " · copied from the demo"}<br>closest: ${nice(f.pair[0])} ↔ ${nice(f.pair[1])}: ` +
+    `<span class="${hot ? "bad" : "ok"}">${(f.slack_mm + f.margin_mm).toFixed(1)} mm (margin ${f.margin_mm} mm)</span>`;
+  $("#scrub").max = F.length - 1; $("#scrub").value = frame; $("#tlabel").textContent = (f.t / EX.fps).toFixed(2) + " s";
+  cursor(f.t);
+}
+function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); cam3.aspect = w / h; cam3.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(view); resize();
+let last = 0; const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches; if (reduce) { playing = false; $("#play").textContent = "Play"; }
+function loop(ts) { requestAnimationFrame(loop); if (playing && ts - last > 1000 / 15) { last = ts; setFrame((frame + 1) % TR[traj].frames.length); } ctl.update(); renderer.render(scene, cam3); }
+requestAnimationFrame(loop);
+$("#play").onclick = () => { playing = !playing; $("#play").textContent = playing ? "Pause" : "Play"; };
+$("#scrub").oninput = e => { playing = false; $("#play").textContent = "Play"; setFrame(+e.target.value); };
+function setTraj(t) { traj = t; document.querySelectorAll("[data-traj]").forEach(b => b.tagName === "BUTTON" && b.setAttribute("aria-pressed", b.dataset.traj === t)); paint(); }
+document.querySelectorAll("button[data-traj]").forEach(b => b.onclick = () => setTraj(b.dataset.traj));
+document.querySelectorAll(".step").forEach(s => { const go = () => { document.querySelectorAll(".step").forEach(x => x.removeAttribute("aria-current")); s.setAttribute("aria-current", "true"); show = s.dataset.show; setTraj(s.dataset.traj); };
+  s.addEventListener("click", go); s.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { paint(); drawAll(); });
+new MutationObserver(() => { paint(); drawAll(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+/* ---------- 2D figures ---------- */
+const cursors = [];
+function cursor(t) { cursors.forEach(c => c(t)); }
+function axisText(svg, x, y, s, anchor = "middle", cls) { const t = el("text", { x, y, "text-anchor": anchor, "font-size": 11, fill: "var(--muted)", "font-family": "var(--mono)" }, svg); t.textContent = s; return t; }
+function drawMap() {
+  const svg = $("#map"); svg.innerHTML = ""; const P = D.targets.map(t => t.xy).concat(Object.values(D.cam.sources).map(s => s.xyz));
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]); const pad = .015, x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
+  const W = 520, H = 470, L = 46, B = 34, s = Math.min((W - L - 10) / (y1 - y0), (H - B - 10) / (x1 - x0));
+  const X = y => L + (y1 - y) * s, Y = x => 10 + (x1 - x) * s;              // left (+y) drawn left, far (+x) drawn up
+  for (let v = Math.ceil(x0 * 20) / 20; v <= x1; v += .05) { el("line", { x1: L, x2: X(y0), y1: Y(v), y2: Y(v), stroke: "var(--line)" }, svg); axisText(svg, L - 6, Y(v) + 4, v.toFixed(2), "end"); }
+  for (let v = Math.ceil(y0 * 20) / 20; v <= y1; v += .05) { el("line", { x1: X(v), x2: X(v), y1: 10, y2: Y(x0), stroke: "var(--line)" }, svg); axisText(svg, X(v), Y(x0) + 14, v.toFixed(2)); }
+  axisText(svg, (L + X(y0)) / 2, H - 4, "robot y (m) · left ←   → right"); const a = axisText(svg, 12, (10 + Y(x0)) / 2, "robot x (m) · away from robot ↑"); a.setAttribute("transform", `rotate(-90 12 ${(10 + Y(x0)) / 2})`);
+  for (const t of D.targets) { const ok = t.ok > 0, c = el("circle", { cx: X(t.xy[1]), cy: Y(t.xy[0]), r: ok ? 5 : 3.6, fill: ok ? "var(--accent)" : "var(--robot)" }, svg);
+    hover(c, () => `<b>spot (${t.xy[0].toFixed(3)}, ${t.xy[1].toFixed(3)}) m</b><br>${t.n} candidate(s) from demos ${t.sources.join(", ")}; ${t.ok} passed` +
+      (t.why.length ? "<br>stopped by: " + t.why.map(([w, n]) => `${w} (${n})`).join("; ") : "")); }
+  for (const e in D.cam.sources) { const p = D.cam.sources[e].xyz; el("rect", { x: X(p[1]) - 6, y: Y(p[0]) - 6, width: 12, height: 12, fill: "var(--source)", transform: `rotate(45 ${X(p[1])} ${Y(p[0])})` }, svg);
+    const t = el("text", { x: X(p[1]) + 9, y: Y(p[0]) - 7, "font-size": 11.5, "font-weight": 600, fill: "var(--fg)", "font-family": "var(--mono)" }, svg); t.textContent = e; }
+}
+function series(svg, data, X, Y, color, width = 2) { let d = ""; data.forEach(([x, y], i) => d += (i ? "L" : "M") + X(x).toFixed(1) + "," + Y(y).toFixed(1)); el("path", { d, fill: "none", stroke: color, "stroke-width": width, "stroke-linejoin": "round" }, svg); }
+function drawW() {
+  const svg = $("#wchart"); svg.innerHTML = ""; const T = TR.accepted.w.length, L = 40, Rr = 510, Tp = 14, Bt = 136;
+  const X = t => L + (Rr - L) * t / (T - 1), Y = w => Bt - (Bt - Tp) * w;
+  [0, .5, 1].forEach(v => { el("line", { x1: L, x2: Rr, y1: Y(v), y2: Y(v), stroke: "var(--line)" }, svg); axisText(svg, L - 6, Y(v) + 4, v, "end"); });
+  const mk = EX.marks; [["reach starts", mk.t_motion], ["10 cm from can", mk.t_approach], ["grasp", mk.t_grasp], ["back to recording", mk.t_rejoin]].forEach(([n, t], i) => {
+    el("line", { x1: X(t), x2: X(t), y1: Tp, y2: Bt, stroke: "var(--muted)", "stroke-dasharray": "3 3" }, svg); axisText(svg, X(t) + 3, Bt + 14 + (i % 2) * 12, n, "start"); });
+  series(svg, TR.accepted.w.map((w, t) => [t, w]), X, Y, "var(--accent)", 2.5);
+  axisText(svg, L, 10, "w(t): share of the shift applied to the hand", "start");
+  const cur = el("line", { y1: Tp, y2: Bt, stroke: "var(--fg)", "stroke-width": 1 }, svg); cursors.push(t => { cur.setAttribute("x1", X(t)); cur.setAttribute("x2", X(t)); });
+}
+function drawSlack() {
+  const svg = $("#slack"); svg.innerHTML = ""; const T = TR.source.frames.length * 2, L = 44, Rr = 510, Tp = 14, Bt = 184, lo = -20, hi = 80;
+  const X = t => L + (Rr - L) * t / (T - 1), Y = v => Bt - (Bt - Tp) * (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo);
+  const w = TR.rejected.w; let a = -1; for (let t = 0; t <= w.length; t++) { const on = t < w.length && w[t] > 0; if (on && a < 0) a = t; if (!on && a >= 0) { el("rect", { x: X(a), y: Tp, width: X(t - 1) - X(a), height: Bt - Tp, fill: "var(--danger)", opacity: .07 }, svg); a = -1; } }
+  [-20, 0, 20, 40, 60, 80].forEach(v => { el("line", { x1: L, x2: Rr, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--fg)" : "var(--line)", "stroke-dasharray": v === 0 ? "4 3" : "" }, svg); axisText(svg, L - 6, Y(v) + 4, v, "end"); });
+  axisText(svg, Rr, Y(0) - 5, "margin", "end"); axisText(svg, L, 10, "clearance over the margin, mm (closest robot pair; below 0 = too close)", "start");
+  axisText(svg, (L + Rr) / 2, Bt + 26, "frame (shaded: frames edited in the rejected move)");
+  [["source", "--source"], ["accepted", "--accent"], ["rejected", "--danger"]].forEach(([k, c]) => series(svg, TR[k].frames.map(f => [f.t, f.slack_mm]), X, Y, `var(${c})`, k === "source" ? 1.6 : 2.2));
+  const cur = el("line", { y1: Tp, y2: Bt, stroke: "var(--fg)" }, svg); cursors.push(t => { cur.setAttribute("x1", X(t)); cur.setAttribute("x2", X(t)); });
+  const r = TR.rejected, worst = r.frames.filter(f => r.w[f.t] > 0).reduce((a, b) => a.slack_mm < b.slack_mm ? a : b);
+  $("#rejnote").innerHTML = `Rejected example: the can moved ${r.label.match(/\(([^)]+)\)/)[1]} to (${r.xy.map(v => v.toFixed(2)).join(", ")}) m. Without repair, edited frame ${worst.t} brings the
+    ${nice(worst.pair[1])} to ${(worst.slack_mm + worst.margin_mm).toFixed(1)} mm from the ${nice(worst.pair[0])}. The repair cannot help, because the closest part is the hand itself, which
+    must stay on the can; the run logged “${Object.values(r.v05_error)[0]}”.`;
+}
+function drawCam() {
+  const C = D.cam, [W, H] = C.size, svg = $("#camsvg"); $("#camimg").src = C.img; svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = "";
+  const ids = Object.keys(C.sources).map(Number).sort((a, b) => a - b); const pal = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#7f7f7f", "#bcbd22", "#17becf"];
+  const colr = e => pal[ids.indexOf(e) % 10];
+  C.blocked_uv.forEach(([u, v]) => { el("path", { d: `M${u - 3},${v - 3}L${u + 3},${v + 3}M${u - 3},${v + 3}L${u + 3},${v - 3}`, stroke: "#ffffff", "stroke-width": 1.3, opacity: .7 }, svg); });
+  const same = {}; C.dots.forEach(d => { if (!/object_/.test(d.family)) same[d.source] = (same[d.source] || 0) + 1; });
+  C.dots.filter(d => /object_/.test(d.family)).forEach(d => { const s = C.sources[d.source].uv; el("line", { x1: s[0], y1: s[1], x2: d.uv[0], y2: d.uv[1], stroke: colr(d.source), "stroke-width": 1.1, opacity: .75 }, svg); });
+  C.dots.filter(d => /object_/.test(d.family)).forEach(d => { const c = el("circle", { cx: d.uv[0], cy: d.uv[1], r: 4.2, fill: colr(d.source), stroke: "#000", "stroke-width": .6 }, svg);
+    hover(c, () => { const w = d.why || {}, alt = w.alternatives || [], others = [...new Set(alt.map(a => a.source))];
+      const me = alt.find(a => a.key === d.key) || {}; const sameUse = alt.filter(a => a.used === me.used).length;
+      return `<b>made from demo ${d.source}</b> · can at (${d.xy.map(v => v.toFixed(3)).join(", ")}) m, moved ${(d.shift_cm || 0).toFixed(1)} cm<br>` +
+        `cell had ${alt.length} passing candidate(s) from demo(s) ${others.join(", ")} (cell already held ${w.cell_count_before ?? "?"} episode(s))<br>` +
+        (alt.length < 2 ? "only candidate in this cell" : sameUse < alt.length ? `chosen: demo ${d.source} had been used least (${me.used} times so far)` :
+          `all equally used, chosen for the lowest image distortion (${(me.score ?? 0).toFixed(2)})`); }); });
+  ids.forEach(e => { const [u, v] = C.sources[e].uv; el("path", { d: star(u, v, 9, 4), fill: colr(e), stroke: "#000", "stroke-width": 1 }, svg);
+    const t = el("text", { x: u + 9, y: v + 14, "font-size": 12, "font-weight": 600, fill: "#fff", stroke: "#000", "stroke-width": 2.6, "paint-order": "stroke", "font-family": "var(--mono)" }, svg);
+    t.textContent = e + (same[e] ? ` +${same[e]}` : ""); });
+  const moved = C.dots.filter(d => /object_/.test(d.family)).length;
+  $("#camlegend").innerHTML = `<span>★ real demo (id; +n = episodes kept at that spot)</span><span>● synthetic, ${moved} with the can moved, colour = source demo</span><span>× proposed spot, no safe candidate (${C.blocked_uv.length})</span><span>frame: demo ${C.plate}</span>`;
+}
+function star(x, y, R1, R2) { let d = ""; for (let i = 0; i < 10; i++) { const r = i % 2 ? R2 : R1, a = Math.PI / 5 * i - Math.PI / 2; d += (i ? "L" : "M") + (x + r * Math.cos(a)).toFixed(1) + "," + (y + r * Math.sin(a)).toFixed(1); } return d + "Z"; }
+const WHY = { "pass": "var(--accent)", "arm/hand within 20 mm of the body": "var(--danger)", "arm within 20 mm of itself / other arm": "#e08a3c",
+  "can within 20 mm of a non-grasping part": "#9a5fc0", "faster than the real demo (same duration)": "#3f7fd0", "joint limit (while keeping clearance)": "#8a6a3a",
+  "joint limit": "#8a6a3a", "clearance fix would move the grasp": "#d063a0", "object placement / visibility": "#7a8a84", "IK error": "#555", "no valid schedule": "#999", "other gate (table, hands, timing)": "#bbb" };
+function drawReach() {
+  const box = $("#reach"); const Rd = D.reach;
+  if (!Rd) { box.innerHTML = `<p class="muted">The reach study is still running: every demo is asked to move its can 2.5, 5, … 20 cm in 16 directions under the same rules. This panel fills in when it finishes.</p>`; return; }
+  const rows = Rd.rows, rs = Rd.r_cm, n = Rd.n_dir; const byR = rs.map(r => rows.filter(x => x.r_cm === r));
+  const counts = {}; rows.forEach(x => counts[x.why] = (counts[x.why] || 0) + 1);
+  let h = `<p>Each of the ${Object.keys(Rd.sources).length} demos was asked to move its can to ${rs.length} distances × ${n} directions (${rows.length} candidates), with the same planner and checks as v05.
+    Each wedge is one candidate, coloured by the first check that stopped it.</p>
+    <p><b>Answer:</b> ${rs.map((r, i) => `${r} cm: ${byR[i].filter(x => x.ok).length}/${byR[i].length}`).join(" · ")} pass.
+    Longer moves fail because the arm must travel farther in the demo's unchanged duration (speed and acceleration above the real demo), the
+    clearance repair runs into joint limits, and the hand or arm passes within 20 mm of the body. Small moves fail mostly on the can or hand coming
+    close to the body or other parts. The farthest any demo reached is ${Math.max(...rows.filter(x => x.ok).map(x => x.r_cm))} cm.</p><div class="fig"><svg id="rbar" viewBox="0 0 520 210"></svg></div><div class="legend" id="rleg"></div><div class="polar" id="polar"></div>`;
+  box.innerHTML = h;
+  const svg = $("#rbar"), L = 44, Rr = 510, Tp = 14, Bt = 170, bw = (Rr - L) / rs.length;
+  const reasons = Object.keys(counts).sort((a, b) => (a === "pass" ? -1 : b === "pass" ? 1 : counts[b] - counts[a]));
+  [0, .25, .5, .75, 1].forEach(v => { el("line", { x1: L, x2: Rr, y1: Bt - (Bt - Tp) * v, y2: Bt - (Bt - Tp) * v, stroke: "var(--line)" }, svg); axisText(svg, L - 6, Bt - (Bt - Tp) * v + 4, (v * 100) + "%", "end"); });
+  byR.forEach((g, i) => { let y = Bt; reasons.forEach(w => { const f = g.filter(x => x.why === w).length / g.length; if (!f) return; const hgt = (Bt - Tp) * f;
+    const r = el("rect", { x: L + i * bw + 4, y: y - hgt, width: bw - 8, height: hgt, fill: WHY[w] || "#999" }, svg); hover(r, () => `${rs[i]} cm: ${w}, ${(f * 100).toFixed(0)}% of ${g.length}`); y -= hgt; });
+    axisText(svg, L + i * bw + bw / 2, Bt + 14, rs[i] + " cm"); });
+  axisText(svg, L, 10, "share of candidates per move distance, by first failing check", "start");
+  $("#rleg").innerHTML = reasons.map(w => `<span><i style="background:${WHY[w] || "#999"}"></i>${w} (${counts[w]})</span>`).join("");
+  const pol = $("#polar");
+  Object.keys(Rd.sources).forEach(e => { const fig = document.createElement("figure"), s = el("svg", { viewBox: "-105 -105 210 210", width: "100%" }); fig.appendChild(s);
+    const rmax = Math.max(...rs), sc = 95 / rmax;
+    rows.filter(x => x.source == e).forEach(x => { const i = rs.indexOf(x.r_cm), r0 = (i ? rs[i - 1] : 0) * sc + 1, r1 = x.r_cm * sc, a = x.angle_deg * Math.PI / 180, da = Math.PI / n;
+      // robot frame: +x away from robot drawn up, +y (left) drawn left
+      const P = (r, t) => [-(r * Math.sin(t)), -(r * Math.cos(t))];
+      const [p1, p2, p3, p4] = [P(r0, a - da), P(r1, a - da), P(r1, a + da), P(r0, a + da)];
+      const w = el("path", { d: `M${p1}L${p2}A${r1},${r1} 0 0 0 ${p3}L${p4}A${r0},${r0} 0 0 1 ${p1}Z`, fill: WHY[x.why] || "#999", stroke: "var(--panel)", "stroke-width": .6 }, s);
+      hover(w, () => `demo ${e}: ${x.r_cm} cm at ${x.angle_deg}° → ${x.why}` + (x.speed ? `<br>speed ×${x.speed.toFixed(2)}, accel ×${(x.accel || 0).toFixed(2)} of the real demo` : "")); });
+    [10, 15, 20].forEach(r => el("circle", { r: r * sc, fill: "none", stroke: "var(--fg)", "stroke-width": .6, "stroke-dasharray": "2 2" }, s));
+    el("circle", { r: 3, fill: "var(--fg)" }, s);
+    const cap = document.createElement("figcaption"); const ok = rows.filter(x => x.source == e && x.ok).length; cap.textContent = `demo ${e}: ${ok}/${rows.filter(x => x.source == e).length} pass`; fig.appendChild(cap); pol.appendChild(fig); });
+  const p = document.createElement("p"); p.className = "muted"; p.style.fontSize = "13px"; p.textContent = "Polar maps: centre = the demo's can; up = away from the robot, left = robot's left; dashed rings at 10, 15 and 20 cm."; box.appendChild(p);
+}
+function drawFeas() {
+  const box = $("#feas"), F = D.feas; if (!F) { box.innerHTML = `<p class="muted">Not run yet.</p>`; return; }
+  const S = F.summary;
+  box.innerHTML = `<p>The can is a cylinder, so the hand can grasp it from another angle around its axis. For every target spot and its
+    ${S.nearest_sources} nearest demos, this test turns the whole near-can part of the hand path by ${S.yaws_deg.join(", ")}° around the can, solves the joints
+    and checks the 20 mm rule. It is a quick necessary test: it ignores the reach motion before it, speed limits and the can's own clearance.</p>
+    <p><b>Result:</b> the grasp segment clears 20 mm at <b>${S.safe_segment_yaw0}</b> of ${S.targets} spots with today's orientation and at
+    <b>${S.safe_segment_any_yaw}</b> when the hand may turn. Turned grasps also change the wrist-camera view, which the renderer must handle.</p>
+    <div class="fig"><svg id="fmap" viewBox="0 0 520 470"></svg></div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>clear with today's grasp</span><span><i style="background:var(--can)"></i>clear only with a turned grasp</span><span><i style="background:var(--robot)"></i>neither</span><span><i style="background:var(--source)"></i>real demo can</span></div>`;
+  const svg = $("#fmap"), P = F.targets.map(t => t.target).concat(Object.values(D.cam.sources).map(s => s.xyz));
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]), pad = .015, x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
+  const L = 46, s = Math.min((520 - L - 10) / (y1 - y0), (470 - 34 - 10) / (x1 - x0)), X = y => L + (y1 - y) * s, Y = x => 10 + (x1 - x) * s;
+  for (let v = Math.ceil(x0 * 20) / 20; v <= x1; v += .05) { el("line", { x1: L, x2: X(y0), y1: Y(v), y2: Y(v), stroke: "var(--line)" }, svg); axisText(svg, L - 6, Y(v) + 4, v.toFixed(2), "end"); }
+  for (let v = Math.ceil(y0 * 20) / 20; v <= y1; v += .05) { el("line", { x1: X(v), x2: X(v), y1: 10, y2: Y(x0), stroke: "var(--line)" }, svg); axisText(svg, X(v), Y(x0) + 14, v.toFixed(2)); }
+  axisText(svg, (L + X(y0)) / 2, 466, "robot y (m) · left ←   → right");
+  for (const t of F.targets) { const c = el("circle", { cx: X(t.target[1]), cy: Y(t.target[0]), r: t.any ? 5 : 3.6, fill: t.zero ? "var(--accent)" : t.any ? "var(--can)" : "var(--robot)" }, svg);
+    hover(c, () => `spot (${t.target.map(v => v.toFixed(3)).join(", ")}) m: ` + (t.zero ? "clear with today's grasp" : t.any ? `clear when the hand turns ${t.best.yaw}° (demo ${t.best.source})` : "no tested angle clears 20 mm")); }
+  for (const e in D.cam.sources) { const p = D.cam.sources[e].xyz; el("rect", { x: X(p[1]) - 6, y: Y(p[0]) - 6, width: 12, height: 12, fill: "var(--source)", transform: `rotate(45 ${X(p[1])} ${Y(p[0])})` }, svg); }
+}
+function drawAll() { cursors.length = 0; drawMap(); drawW(); drawSlack(); drawCam(); drawReach(); drawFeas(); setFrame(frame); }
+drawAll(); document.querySelector(".step").click();
+</script>
