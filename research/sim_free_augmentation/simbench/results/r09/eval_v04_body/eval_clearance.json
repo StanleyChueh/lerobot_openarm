@@ -1,0 +1,1095 @@
+[
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 0,
+  "frames": 244,
+  "close_frame": 87,
+  "tcp_close_xy_cm": [
+   26.9,
+   1.0
+  ],
+  "placement": "middle",
+  "nearest_start_cm": 2.5,
+  "original": {
+   "min_mm": 17.1,
+   "frame": 193,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 20.2,
+   "frame": 193,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   26.8,
+   -3.5
+  ],
+  "placement2": "front-right"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 1,
+  "frames": 245,
+  "close_frame": 91,
+  "tcp_close_xy_cm": [
+   31.0,
+   1.2
+  ],
+  "placement": "front-right",
+  "nearest_start_cm": 3.6,
+  "original": {
+   "min_mm": 24.9,
+   "frame": 195,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 28.1,
+   "frame": 195,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   30.9,
+   -3.3
+  ],
+  "placement2": "front-right"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 2,
+  "frames": 246,
+  "close_frame": 88,
+  "tcp_close_xy_cm": [
+   27.8,
+   4.2
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 1.3,
+  "original": {
+   "min_mm": 12.4,
+   "frame": 193,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 16.2,
+   "frame": 193,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   27.7,
+   -0.3
+  ],
+  "placement2": "front-right"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 3,
+  "frames": 263,
+  "close_frame": 89,
+  "tcp_close_xy_cm": [
+   26.7,
+   3.3
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 1.8,
+  "original": {
+   "min_mm": 9.0,
+   "frame": 193,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 12.6,
+   "frame": 194,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   26.6,
+   -1.2
+  ],
+  "placement2": "front-right"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 4,
+  "frames": 230,
+  "close_frame": 84,
+  "tcp_close_xy_cm": [
+   14.2,
+   6.7
+  ],
+  "placement": "rear-left",
+  "nearest_start_cm": 2.4,
+  "original": {
+   "min_mm": 0.0,
+   "frame": 63,
+   "part": "right_finger_0"
+  },
+  "rail160": {
+   "min_mm": 0.0,
+   "frame": 63,
+   "part": "right_finger_0"
+  },
+  "can_est_xy_cm": [
+   14.1,
+   2.2
+  ],
+  "placement2": "rear-right"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 5,
+  "frames": 228,
+  "close_frame": 92,
+  "tcp_close_xy_cm": [
+   13.2,
+   4.1
+  ],
+  "placement": "rear-left",
+  "nearest_start_cm": 4.8,
+  "original": {
+   "min_mm": 0.0,
+   "frame": 83,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 0.0,
+   "frame": 85,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   13.1,
+   -0.4
+  ],
+  "placement2": "rear-right"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 6,
+  "frames": 243,
+  "close_frame": 87,
+  "tcp_close_xy_cm": [
+   11.3,
+   3.7
+  ],
+  "placement": "rear-left",
+  "nearest_start_cm": 6.5,
+  "original": {
+   "min_mm": 0.0,
+   "frame": 64,
+   "part": "right_finger_0"
+  },
+  "rail160": {
+   "min_mm": 0.0,
+   "frame": 64,
+   "part": "right_finger_0"
+  },
+  "can_est_xy_cm": [
+   11.2,
+   -0.8
+  ],
+  "placement2": "rear-right"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 7,
+  "frames": 245,
+  "close_frame": 89,
+  "tcp_close_xy_cm": [
+   13.8,
+   3.8
+  ],
+  "placement": "rear-left",
+  "nearest_start_cm": 4.6,
+  "original": {
+   "min_mm": 5.5,
+   "frame": 85,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 8.5,
+   "frame": 75,
+   "part": "right_finger_0"
+  },
+  "can_est_xy_cm": [
+   13.7,
+   -0.7
+  ],
+  "placement2": "rear-right"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 8,
+  "frames": 66,
+  "close_frame": null,
+  "tcp_close_xy_cm": null,
+  "placement": null,
+  "nearest_start_cm": null,
+  "original": {
+   "min_mm": 0.0,
+   "frame": 53,
+   "part": "right_finger_0"
+  },
+  "rail160": {
+   "min_mm": 0.0,
+   "frame": 53,
+   "part": "right_finger_0"
+  },
+  "placement2": null
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 9,
+  "frames": 240,
+  "close_frame": 91,
+  "tcp_close_xy_cm": [
+   15.7,
+   11.4
+  ],
+  "placement": "rear-left",
+  "nearest_start_cm": 2.4,
+  "original": {
+   "min_mm": 0.0,
+   "frame": 59,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 0.0,
+   "frame": 60,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   15.6,
+   6.9
+  ],
+  "placement2": "rear-left"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 10,
+  "frames": 242,
+  "close_frame": 89,
+  "tcp_close_xy_cm": [
+   12.8,
+   15.1
+  ],
+  "placement": "rear-left",
+  "nearest_start_cm": 6.7,
+  "original": {
+   "min_mm": 0.0,
+   "frame": 53,
+   "part": "right_finger_0"
+  },
+  "rail160": {
+   "min_mm": 0.0,
+   "frame": 53,
+   "part": "right_finger_0"
+  },
+  "can_est_xy_cm": [
+   12.7,
+   10.6
+  ],
+  "placement2": "rear-left"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 11,
+  "frames": 238,
+  "close_frame": 94,
+  "tcp_close_xy_cm": [
+   13.2,
+   14.3
+  ],
+  "placement": "rear-left",
+  "nearest_start_cm": 5.8,
+  "original": {
+   "min_mm": 0.0,
+   "frame": 59,
+   "part": "right_finger_0"
+  },
+  "rail160": {
+   "min_mm": 0.0,
+   "frame": 59,
+   "part": "right_finger_0"
+  },
+  "can_est_xy_cm": [
+   13.1,
+   9.8
+  ],
+  "placement2": "rear-left"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 12,
+  "frames": 236,
+  "close_frame": 93,
+  "tcp_close_xy_cm": [
+   25.2,
+   9.4
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 2.7,
+  "original": {
+   "min_mm": 20.0,
+   "frame": 201,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 23.7,
+   "frame": 201,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   25.1,
+   4.9
+  ],
+  "placement2": "front-left"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 13,
+  "frames": 246,
+  "close_frame": 75,
+  "tcp_close_xy_cm": [
+   22.0,
+   8.6
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 2.3,
+  "original": {
+   "min_mm": 24.3,
+   "frame": 179,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 27.8,
+   "frame": 180,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   21.9,
+   4.1
+  ],
+  "placement2": "middle"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 14,
+  "frames": 242,
+  "close_frame": 86,
+  "tcp_close_xy_cm": [
+   26.2,
+   8.0
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 1.2,
+  "original": {
+   "min_mm": 7.9,
+   "frame": 188,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 11.4,
+   "frame": 188,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   26.1,
+   3.5
+  ],
+  "placement2": "front-left"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 15,
+  "frames": 246,
+  "close_frame": 91,
+  "tcp_close_xy_cm": [
+   24.0,
+   9.3
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 2.9,
+  "original": {
+   "min_mm": 11.9,
+   "frame": 200,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 15.5,
+   "frame": 200,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   23.9,
+   4.8
+  ],
+  "placement2": "front-left"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 16,
+  "frames": 243,
+  "close_frame": 92,
+  "tcp_close_xy_cm": [
+   21.4,
+   7.3
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 1.8,
+  "original": {
+   "min_mm": 34.4,
+   "frame": 200,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 38.4,
+   "frame": 200,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   21.3,
+   2.8
+  ],
+  "placement2": "middle"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 17,
+  "frames": 237,
+  "close_frame": 90,
+  "tcp_close_xy_cm": [
+   21.1,
+   7.9
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 2.4,
+  "original": {
+   "min_mm": 37.2,
+   "frame": 194,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 40.9,
+   "frame": 9,
+   "part": "link3_0"
+  },
+  "can_est_xy_cm": [
+   21.0,
+   3.4
+  ],
+  "placement2": "middle"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 18,
+  "frames": 249,
+  "close_frame": 88,
+  "tcp_close_xy_cm": [
+   27.5,
+   5.5
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 0.3,
+  "original": {
+   "min_mm": 5.5,
+   "frame": 190,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 8.9,
+   "frame": 190,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   27.4,
+   1.0
+  ],
+  "placement2": "front-right"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_v04_async_rtc_smolvla_v00",
+  "episode": 19,
+  "frames": 275,
+  "close_frame": 88,
+  "tcp_close_xy_cm": [
+   24.4,
+   8.2
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 2.1,
+  "original": {
+   "min_mm": 10.2,
+   "frame": 191,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 14.0,
+   "frame": 192,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   24.3,
+   3.7
+  ],
+  "placement2": "front-left"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 0,
+  "frames": 216,
+  "close_frame": 77,
+  "tcp_close_xy_cm": [
+   28.6,
+   4.3
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 1.7,
+  "original": {
+   "min_mm": 13.8,
+   "frame": 177,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 17.3,
+   "frame": 177,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   28.5,
+   -0.2
+  ],
+  "placement2": "front-right",
+  "label_v00": "front-right"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 1,
+  "frames": 236,
+  "close_frame": 87,
+  "tcp_close_xy_cm": [
+   27.6,
+   4.8
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 0.6,
+  "original": {
+   "min_mm": 30.4,
+   "frame": 185,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 34.4,
+   "frame": 185,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   27.5,
+   0.3
+  ],
+  "placement2": "front-right",
+  "label_v00": "front-right"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 2,
+  "frames": 221,
+  "close_frame": 81,
+  "tcp_close_xy_cm": [
+   28.7,
+   3.8
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 2.1,
+  "original": {
+   "min_mm": 20.5,
+   "frame": 183,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 24.1,
+   "frame": 183,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   28.6,
+   -0.7
+  ],
+  "placement2": "front-right",
+  "label_v00": "front-right"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 3,
+  "frames": 227,
+  "close_frame": 80,
+  "tcp_close_xy_cm": [
+   25.8,
+   4.3
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 0.6,
+  "original": {
+   "min_mm": 10.4,
+   "frame": 187,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 14.4,
+   "frame": 189,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   25.7,
+   -0.2
+  ],
+  "placement2": "front-right",
+  "label_v00": "front-right"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 4,
+  "frames": 225,
+  "close_frame": 86,
+  "tcp_close_xy_cm": [
+   17.7,
+   5.8
+  ],
+  "placement": "rear-left",
+  "nearest_start_cm": 2.3,
+  "original": {
+   "min_mm": 24.0,
+   "frame": 67,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 27.1,
+   "frame": 63,
+   "part": "right_finger_0"
+  },
+  "can_est_xy_cm": [
+   17.6,
+   1.3
+  ],
+  "placement2": "rear-right",
+  "label_v00": "rear-right"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 5,
+  "frames": 240,
+  "close_frame": 90,
+  "tcp_close_xy_cm": [
+   16.6,
+   5.9
+  ],
+  "placement": "rear-left",
+  "nearest_start_cm": 1.8,
+  "original": {
+   "min_mm": 14.0,
+   "frame": 68,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 16.7,
+   "frame": 68,
+   "part": "right_finger_0"
+  },
+  "can_est_xy_cm": [
+   16.5,
+   1.4
+  ],
+  "placement2": "rear-right",
+  "label_v00": "rear-right"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 6,
+  "frames": 225,
+  "close_frame": 88,
+  "tcp_close_xy_cm": [
+   19.2,
+   5.1
+  ],
+  "placement": "rear-left",
+  "nearest_start_cm": 3.4,
+  "original": {
+   "min_mm": 29.6,
+   "frame": 69,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 33.6,
+   "frame": 69,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   19.1,
+   0.6
+  ],
+  "placement2": "middle",
+  "label_v00": "rear-right"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 7,
+  "frames": 231,
+  "close_frame": 86,
+  "tcp_close_xy_cm": [
+   18.3,
+   4.7
+  ],
+  "placement": "rear-left",
+  "nearest_start_cm": 3.5,
+  "original": {
+   "min_mm": 28.6,
+   "frame": 67,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 32.1,
+   "frame": 67,
+   "part": "right_finger_0"
+  },
+  "can_est_xy_cm": [
+   18.2,
+   0.2
+  ],
+  "placement2": "rear-right",
+  "label_v00": "rear-right"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 8,
+  "frames": 233,
+  "close_frame": 91,
+  "tcp_close_xy_cm": [
+   16.2,
+   11.6
+  ],
+  "placement": "rear-left",
+  "nearest_start_cm": 2.7,
+  "original": {
+   "min_mm": 0.0,
+   "frame": 63,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 0.0,
+   "frame": 63,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   16.1,
+   7.1
+  ],
+  "placement2": "rear-left",
+  "label_v00": "rear-left"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 9,
+  "frames": 230,
+  "close_frame": 90,
+  "tcp_close_xy_cm": [
+   16.6,
+   10.3
+  ],
+  "placement": "rear-left",
+  "nearest_start_cm": 1.5,
+  "original": {
+   "min_mm": 2.7,
+   "frame": 65,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 6.6,
+   "frame": 65,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   16.5,
+   5.8
+  ],
+  "placement2": "rear-left",
+  "label_v00": "rear-left"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 10,
+  "frames": 243,
+  "close_frame": 87,
+  "tcp_close_xy_cm": [
+   14.6,
+   11.4
+  ],
+  "placement": "rear-left",
+  "nearest_start_cm": 2.6,
+  "original": {
+   "min_mm": 0.0,
+   "frame": 57,
+   "part": "right_finger_0"
+  },
+  "rail160": {
+   "min_mm": 0.0,
+   "frame": 57,
+   "part": "right_finger_0"
+  },
+  "can_est_xy_cm": [
+   14.5,
+   6.9
+  ],
+  "placement2": "rear-left",
+  "label_v00": "rear-left"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 11,
+  "frames": 226,
+  "close_frame": 84,
+  "tcp_close_xy_cm": [
+   23.5,
+   9.7
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 3.2,
+  "original": {
+   "min_mm": 19.6,
+   "frame": 193,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 23.5,
+   "frame": 193,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   23.4,
+   5.2
+  ],
+  "placement2": "front-left",
+  "label_v00": "front-left"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 12,
+  "frames": 225,
+  "close_frame": 85,
+  "tcp_close_xy_cm": [
+   22.9,
+   9.6
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 3.0,
+  "original": {
+   "min_mm": 21.1,
+   "frame": 192,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 24.8,
+   "frame": 192,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   22.8,
+   5.1
+  ],
+  "placement2": "front-left",
+  "label_v00": "front-left"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 13,
+  "frames": 247,
+  "close_frame": 82,
+  "tcp_close_xy_cm": [
+   22.7,
+   8.7
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 2.2,
+  "original": {
+   "min_mm": 32.0,
+   "frame": 188,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 36.0,
+   "frame": 188,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   22.6,
+   4.2
+  ],
+  "placement2": "middle",
+  "label_v00": "front-left"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 14,
+  "frames": 228,
+  "close_frame": 76,
+  "tcp_close_xy_cm": [
+   23.8,
+   9.5
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 3.1,
+  "original": {
+   "min_mm": 19.1,
+   "frame": 182,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 23.2,
+   "frame": 182,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   23.7,
+   5.0
+  ],
+  "placement2": "front-left",
+  "label_v00": "front-left"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 15,
+  "frames": 232,
+  "close_frame": 89,
+  "tcp_close_xy_cm": [
+   25.0,
+   9.7
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 3.1,
+  "original": {
+   "min_mm": 17.6,
+   "frame": 194,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 21.6,
+   "frame": 195,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   24.9,
+   5.2
+  ],
+  "placement2": "front-left",
+  "label_v00": "front-left"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 16,
+  "frames": 228,
+  "close_frame": 86,
+  "tcp_close_xy_cm": [
+   20.0,
+   8.4
+  ],
+  "placement": "rear-left",
+  "nearest_start_cm": 2.3,
+  "original": {
+   "min_mm": 14.5,
+   "frame": 191,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 18.4,
+   "frame": 191,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   19.9,
+   3.9
+  ],
+  "placement2": "middle",
+  "label_v00": "middle"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 17,
+  "frames": 230,
+  "close_frame": 90,
+  "tcp_close_xy_cm": [
+   24.3,
+   7.4
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 1.5,
+  "original": {
+   "min_mm": 14.4,
+   "frame": 199,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 18.0,
+   "frame": 199,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   24.2,
+   2.9
+  ],
+  "placement2": "middle",
+  "label_v00": "middle"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 18,
+  "frames": 224,
+  "close_frame": 89,
+  "tcp_close_xy_cm": [
+   21.0,
+   7.7
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 2.4,
+  "original": {
+   "min_mm": 30.6,
+   "frame": 196,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 34.1,
+   "frame": 196,
+   "part": "hand_0"
+  },
+  "can_est_xy_cm": [
+   20.9,
+   3.2
+  ],
+  "placement2": "middle",
+  "label_v00": "middle"
+ },
+ {
+  "dataset": "eval_openarm_pringles_lerobot_real_and_sim_10_3cam_async_rtc_smolvla_v00",
+  "episode": 19,
+  "frames": 242,
+  "close_frame": 94,
+  "tcp_close_xy_cm": [
+   20.6,
+   7.8
+  ],
+  "placement": "front-left",
+  "nearest_start_cm": 2.8,
+  "original": {
+   "min_mm": 40.4,
+   "frame": 203,
+   "part": "hand_0"
+  },
+  "rail160": {
+   "min_mm": 41.9,
+   "frame": 2,
+   "part": "link3_0"
+  },
+  "can_est_xy_cm": [
+   20.5,
+   3.3
+  ],
+  "placement2": "middle",
+  "label_v00": "middle"
+ }
+]
