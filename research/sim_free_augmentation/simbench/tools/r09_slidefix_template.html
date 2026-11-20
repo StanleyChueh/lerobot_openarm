@@ -31,9 +31,9 @@ th{font-weight:600;font-size:12.5px;color:var(--muted)} td.part{font:12px var(--
 </style>
 <div class="wrap">
   <header style="display:grid;gap:8px">
-    <p class="muted" style="font:12.5px var(--mono)">OpenArm URDF · hand.stl · R09 model check · not yet adopted</p>
-    <h1>Gripper rail shortened to the measured length</h1>
-    <p>In the model the gripper rail sticks out 84.1 mm on each side of the hand centre, 7 mm past the fully-open finger (77.1 mm).
+    <p class="muted" style="font:12.5px var(--mono)" id="t-kicker">OpenArm URDF · hand.stl · R09 model check · not yet adopted</p>
+    <h1 id="t-h1">Gripper rail shortened to the measured length</h1>
+    <p id="t-lede">In the model the gripper rail sticks out 84.1 mm on each side of the hand centre, 7 mm past the fully-open finger (77.1 mm).
       On the real gripper the rail is about as long as the open gripper, so the fix clamps the rail ends to 76.1 mm on both hands.
       Nothing else in the robot model changes.</p>
   </header>
@@ -42,14 +42,14 @@ th{font-weight:600;font-size:12.5px;color:var(--muted)} td.part{font:12px var(--
       <div id="view" role="img" aria-label="3D view of the gripper and robot, before and after the rail fix"><div class="hud" id="hud"></div></div>
       <div class="controls">
         <div class="seg" role="group" aria-label="Model"><span class="lab">model</span>
-          <button data-m="before">Before</button><button data-m="after">After</button><button data-m="both">Both</button></div>
+          <button data-m="before" id="t-bb">Before</button><button data-m="after" id="t-ba">After</button><button data-m="both">Both</button></div>
         <div class="seg" role="group" aria-label="View"><span class="lab">view</span>
           <button data-v="hand">Gripper close-up</button><button data-v="robot">Whole robot</button></div>
         <div class="seg" role="group" aria-label="Recorded frame" id="frames"><span class="lab">real frame</span></div>
       </div>
-      <div class="legend" style="margin-top:8px"><span><i style="background:var(--before)"></i>original rail (in "Both": outline)</span><span><i style="background:var(--after)"></i>shortened rail</span><span>thin line: closest point pair, right arm to body</span></div>
+      <div class="legend" style="margin-top:8px"><span><i style="background:var(--before)"></i><span id="t-lb">original rail (in "Both": outline)</span></span><span><i style="background:var(--after)"></i><span id="t-la">shortened rail</span></span><span>thin line: closest point pair, right arm to body</span></div>
     </div>
-    <div class="card">
+    <div class="card" id="t-card">
       <h2>Does the fix remove the modeled contact?</h2>
       <p>Not on its own. Closest approach of any robot part pair, every frame of the 10 real demos, 20 mm rule. After the fix the open finger,
         whose outer edge sits at 77.1 mm, becomes the closest part.</p>
@@ -76,7 +76,8 @@ function build(tag) {
     const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ flatShading: true, roughness: .75, transparent: true })); mesh.userData = { name: m.name, tag }; G.add(mesh); return mesh; });
 }
 const M = { before: build("before"), after: build("after") };
-const edges = M.before.filter(m => /hand_0$/.test(m.userData.name)).map(m => { const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 20), new THREE.LineBasicMaterial({ color: 0xff0000 })); G.add(e); return [m, e]; });
+const DIFF = new RegExp((D.text || {}).diff || "hand_0$");
+const edges = M.before.filter(m => DIFF.test(m.userData.name)).map(m => { const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 20), new THREE.LineBasicMaterial({ color: 0xff0000 })); G.add(e); return [m, e]; });
 const wit = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xff0000 })); G.add(wit);
 const dots = [0, 1].map(() => { const s = new THREE.Mesh(new THREE.SphereGeometry(.004, 12, 8), new THREE.MeshBasicMaterial()); G.add(s); return s; });
 let model = "both", vmode = "hand", fi = 0;
@@ -88,7 +89,7 @@ function paint() {
   for (const tag of ["before", "after"]) {
     place(M[tag], D.models[tag].poses[fi]);
     M[tag].forEach(m => { const n = m.userData.name, hand = /(hand|finger)_0$/.test(n) && /right|left/.test(n), mount = /camera_mount/.test(n);
-      const rail = /hand_0$/.test(n);
+      const rail = DIFF.test(n);
       let vis = show[tag]; if (model === "both" && tag === "before" && !rail) vis = false;          // in "both", only the original rail is drawn extra
       if (vmode === "hand" && !hand && !/body_link0/.test(n)) vis = false;            // close-up: grippers and body only
       m.visible = vis;
@@ -116,6 +117,8 @@ fbox.addEventListener("click", e => { const b = e.target.closest("[data-f]"); if
 function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe(view); resize();
 (function loop() { requestAnimationFrame(loop); ctl.update(); renderer.render(scene, cam); })();
+const T = D.text || {}; for (const [k, v] of Object.entries(T)) { const e = document.getElementById("t-" + k); if (e) e.innerHTML = v; }
+if (T.card === "") document.getElementById("t-card").hidden = true;
 const tb = document.querySelector("#tbl tbody");
 Object.entries(D.table).forEach(([e, v]) => { const b = v.before, a = v.after, tr = document.createElement("tr");
   tr.innerHTML = `<td>${e}</td><td class="${b.dist_mm < 20 && b.pair.some(p => /body/.test(p)) ? "bad" : ""}">${b.dist_mm.toFixed(1)}</td><td class="${a.dist_mm < 20 && a.pair.some(p => /body/.test(p)) ? "bad" : ""}">${a.dist_mm.toFixed(1)}</td><td>${b.frames_below} → ${a.frames_below}</td><td class="part">${a.pair.map(nice).join(" ↔ ")}</td>`; tb.appendChild(tr); });

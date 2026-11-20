@@ -125,6 +125,8 @@ def main():
         alt = dict(config=str(Path(opt["alt"]).resolve()), meshes=[dict(index=i, name=ag[i].name, v=np.round(np.asarray(ag[i].geometry.vertices()), 4).ravel().tolist(),
                                                                        f=tris(ag[i]).ravel().tolist()) for i in diff])
         body["alt"] = body_series(ar, rec.state)
+    # deepest over EVERY frame (the playback series above is every 2nd frame and can miss the worst one)
+    deep = {k: min(f["depth_mm"] for f in body_series(rb, rec.state, step=1)) for k, rb in (("main", robot), ("alt", ar if alt else None)) if rb is not None}
     trajs = dict(
         source=dict(label=f"real demo {E}", xy=src_xy.tolist(), w=[0.0] * rec.T,
                     frames=trajectory(robot, cl, pairs, margins, rec.state, lambda t: rec.obj_pose(k, t))),
@@ -136,10 +138,10 @@ def main():
                       v05_error=checks[rk]["error"]))
     out.write_text(json.dumps(dict(source=E, fps=ctx.src.fps, marks=marks, object=dict(name=o["name"], dims=o["dims"]),
                                    tcp_frame={s: robot.m.frames[robot.tcp[s]].name for s in robot.arms},
-                                   config=str(cfg), meshes=meshes, trajectories=trajs, body=body, alt=alt), separators=(",", ":")))
+                                   config=str(cfg), meshes=meshes, trajectories=trajs, body=body, body_deep=deep, alt=alt), separators=(",", ":")))
     print(out, out.stat().st_size // 1024, "KB;", "accepted", acc["key"], "rejected", rk, rxy.tolist(),
           "min slack mm:", {n: min(f["slack_mm"] for f in t["frames"]) for n, t in trajs.items()},
-          "source body gap mm / depth:", {k: (min(f["mm"] for f in v), min(f["depth_mm"] for f in v)) for k, v in body.items()},
+          "source deepest (all frames):", deep,
           "alt meshes:", [m["name"] for m in alt["meshes"]] if alt else None)
 
 

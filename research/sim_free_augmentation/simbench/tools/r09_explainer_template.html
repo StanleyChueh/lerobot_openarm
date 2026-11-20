@@ -273,10 +273,11 @@ $("#railnote").textContent = ALT.length ? "Red outline: the original gripper rai
 function drawContact() {
   const B = EX.body && EX.body[model === "alt" && EX.body.alt ? "alt" : "main"]; if (!B) return;
   const Fs = TR.source.frames, runs = []; B.forEach((b, i) => { if (b.mm <= 0.05) { const r = runs[runs.length - 1]; if (r && r.end === i - 1) { r.end = i; if (b.depth_mm < r.deep.depth_mm) r.deep = b; } else runs.push({ start: i, end: i, deep: b }); } });
-  const deepest = Math.min(...B.map(b => b.depth_mm)), M2 = EX.body.alt ? Math.min(...EX.body.alt.map(b => b.depth_mm)) : null, M1 = Math.min(...EX.body.main.map(b => b.depth_mm));
+  const DP = EX.body_deep || {}, M1 = DP.main ?? Math.min(...EX.body.main.map(b => b.depth_mm)), M2 = EX.body.alt ? (DP.alt ?? Math.min(...EX.body.alt.map(b => b.depth_mm))) : null,
+    deepest = model === "alt" && M2 !== null ? M2 : M1;
   let h = `<p class="note"><b>Why this real demo shows contact in the model.</b> On the real robot this demo never touches the body (about 2 cm of gap at its closest).
     Replayed with the same measured joint angles, the model puts the right gripper <b>${(-deepest).toFixed(1)} mm inside</b> the body column` +
-    (M2 !== null ? ` (rail fixed: ${(-M1).toFixed(1)} mm; original rail: ${(-M2).toFixed(1)} mm). Fixing the rail removes part of the overlap, but the finger and palm still overlap, so
+    (M2 !== null ? ` (rail fixed: ${(-M1).toFixed(1)} mm; original rail: ${(-M2).toFixed(1)} mm). Fixing the rail removes the palm overlap at the later frames, but the open finger still goes this deep, so
     about 2 cm of error remains in where the model places the arm (arm mount, joint zero offsets or sag), not in the gripper shape.` : ".") +
     ` Camera images and the can's segmentation play no part in this check: it uses only the robot model and the joint angles.</p>`;
   h += runs.length ? `<p class="muted" style="font-size:13px">Model contact frames (click to jump):</p><div class="seg" style="flex-wrap:wrap">` +

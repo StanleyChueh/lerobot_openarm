@@ -1,7 +1,9 @@
 """3D before/after view of a robot-model geometry fix (here: the OpenArm gripper rail). Writes one self-contained HTML.
 Exports both models' gated collision meshes (vertex-clustered, the hand at full resolution), and for each requested real
 frame both models' mesh placements and their closest body pair (distance + witness points), plus a per-demo table.
-Usage: r09_slidefix_view.py BEFORE.yaml AFTER.yaml WORK_DIR REAL_TABLE.json OUT.html EP:FRAME [EP:FRAME ...]"""
+Option --text=FILE.json: page labels by element id suffix (kicker, h1, lede, bb, ba, lb, la; card="" hides the table card) and
+`diff`, a regex of mesh names drawn as the before-model outline in "Both" (default the hand / rail).
+Usage: r09_slidefix_view.py BEFORE.yaml AFTER.yaml WORK_DIR REAL_TABLE.json OUT.html EP:FRAME [EP:FRAME ...] [--text=FILE.json]"""
 import json, sys
 from pathlib import Path
 
@@ -14,9 +16,11 @@ from r09_explainer_data import decimate  # noqa: E402
 from sfagen.clearance import Clearance  # noqa: E402
 from sfagen.context import Context  # noqa: E402
 
-before, after, work, table, out = sys.argv[1:6]
-frames = [tuple(map(int, a.split(":"))) for a in sys.argv[6:]]
-D = dict(models={}, frames=[f"demo {e}, frame {t}" for e, t in frames], table=json.loads(Path(table).read_text()))
+text = next((json.loads(Path(a[7:]).read_text()) for a in sys.argv if a.startswith("--text=")), None)
+args = [a for a in sys.argv if not a.startswith("--")]
+before, after, work, table, out = args[1:6]
+frames = [tuple(map(int, a.split(":"))) for a in args[6:]]
+D = dict(models={}, frames=[f"demo {e}, frame {t}" for e, t in frames], table=json.loads(Path(table).read_text()), text=text)
 for tag, cfg in (("before", before), ("after", after)):
     ctx = Context(cfg, work); r = ctx.robot; cl = Clearance(r); names = [g.name for g in cl.cm.geometryObjects]
     gm = cl.cm.copy(); gm.removeAllCollisionPairs(); b = names.index("openarm_body_link0_0")
