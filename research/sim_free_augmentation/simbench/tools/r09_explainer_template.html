@@ -82,12 +82,17 @@ button:focus-visible,.step:focus-visible{outline:2px solid var(--accent);outline
       <button id="b-accepted" data-traj="accepted" style="--k:var(--accent)">Accepted move</button>
       <button id="b-rejected" data-traj="rejected" style="--k:var(--danger)">Rejected move</button>
     </div>
+    <div class="seg" role="group" aria-label="Gripper rail" id="railseg">
+      <button data-model="main" aria-pressed="true" style="--k:var(--accent)">Rail fixed</button>
+      <button data-model="alt" aria-pressed="false" style="--k:var(--danger)">Original rail</button>
+    </div>
     <button id="play" aria-label="Play or pause">Pause</button>
     <input id="scrub" type="range" min="0" value="0" aria-label="Frame">
     <span id="tlabel"></span>
   </div>
   <p class="muted" style="font-size:13px">Grey path: the hand in the real demo. Coloured path: the hand in the shown trajectory. Thin line: the two closest robot parts
-  (red when closer than their margin). Pale parts are the wrist camera mounts, which are not part of the check.</p>
+  (red when closer than their margin). Pale parts are the wrist camera mounts, which are not part of the check.
+  <span id="railnote"></span></p>
 </div>
 
 <div class="steps" id="steps">
@@ -98,6 +103,7 @@ button:focus-visible,.step:focus-visible{outline:2px solid var(--accent);outline
   <p>Each of the 10 real demos is a teleoperated episode: joint angles, joint commands and three camera streams. In this one (demo <span class="sid"></span>)
   the right arm reaches the can, grasps it and lifts it; the rest of the task follows. Nothing in a demo is changed unless a step below says so.</p>
   <div class="kv" id="kv1"></div>
+  <div id="contact"></div>
 </section>
 
 <section class="step" tabindex="0" data-traj="source" data-show="targets">
@@ -205,6 +211,12 @@ const meshes = EX.meshes.map(m => {
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(m.v, 3)); g.setIndex(m.f); g.computeVertexNormals();
   const mesh = new THREE.Mesh(g, mat(0x999999)); mesh.userData.name = m.name; mesh.userData.mount = /camera_mount/.test(m.name); G.add(mesh); return mesh;
 });
+const ALT = EX.alt ? EX.alt.meshes : [];
+let model = "main";
+const altMeshes = ALT.map(m => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(m.v, 3)); g.setIndex(m.f); g.computeVertexNormals();
+  const solid = new THREE.Mesh(g, mat(0x999999)); solid.userData.name = m.name; solid.visible = false; G.add(solid);
+  const edge = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: 0xc0392b })); G.add(edge);
+  return { index: m.index, solid, edge }; });
 const table = new THREE.Mesh(new THREE.PlaneGeometry(.62, .78), new THREE.MeshStandardMaterial({ color: 0x777777, transparent: true, opacity: .35, side: THREE.DoubleSide }));
 table.position.set(.25, 0, M.table_z - .001); G.add(table);
 const can = new THREE.Mesh(new THREE.CylinderGeometry(EX.object.dims[0], EX.object.dims[0], EX.object.dims[1], 32), mat(0xd4861b)); can.rotation.x = Math.PI / 2; G.add(can);
@@ -228,14 +240,20 @@ function paint() {
 function setFrame(i) {
   const F = TR[traj].frames; frame = Math.max(0, Math.min(F.length - 1, i)); const f = F[frame];
   f.g.forEach((p, k) => { meshes[k].position.set(p[0], p[1], p[2]); meshes[k].quaternion.set(p[3], p[4], p[5], p[6]); });
-  const hot = f.slack_mm < 0;
-  meshes.forEach(m => m.material.emissive && m.material.emissive.setHex(hot && f.pair.includes(m.userData.name) ? 0x8a1a0a : 0));
+  altMeshes.forEach(a => { for (const o of [a.solid, a.edge]) { o.position.copy(meshes[a.index].position); o.quaternion.copy(meshes[a.index].quaternion); }
+    a.solid.visible = model === "alt"; a.edge.visible = model === "main"; meshes[a.index].visible = model === "main"; a.solid.material.color.copy(meshes[a.index].material.color); });
+  const bodyF = traj === "source" && EX.body ? EX.body[model === "alt" && EX.body.alt ? "alt" : "main"][frame] : null;
+  const hot = bodyF ? bodyF.mm <= 0 : f.slack_mm < 0, W = bodyF ? bodyF.wit : f.wit, pair = bodyF ? ["openarm_body_link0_0", bodyF.part] : f.pair;
+  meshes.forEach(m => m.material.emissive && m.material.emissive.setHex(hot && pair.includes(m.userData.name) ? 0x8a1a0a : 0));
+  altMeshes.forEach(a => a.solid.material.emissive.setHex(hot && pair.includes(a.solid.userData.name) ? 0x8a1a0a : 0));
   can.position.set(f.obj[0], f.obj[1], f.obj[2] + EX.object.dims[1] / 2);
   const s0 = TR.source.frames[0].obj; ghost.position.set(s0[0], s0[1], s0[2] + EX.object.dims[1] / 2); ghost.visible = traj !== "source";
-  wit.geometry.setFromPoints(f.wit.map(p => new THREE.Vector3(...p))); const wc = hot ? col("--danger") : col("--accent");
-  wit.material.color.copy(wc); witDots.forEach((s, j) => { s.position.set(...f.wit[j]); s.material.color.copy(wc); });
+  wit.geometry.setFromPoints(W.map(p => new THREE.Vector3(...p))); const wc = hot ? col("--danger") : col("--accent");
+  wit.material.color.copy(wc); witDots.forEach((s, j) => { s.position.set(...W[j]); s.material.color.copy(wc); });
   const w = TR[traj].w[f.t] ?? 0, edited = traj !== "source" && w > 0;
-  $("#hud").innerHTML = `${TR[traj].label} · frame ${f.t}${edited ? " · edited" : " · copied from the demo"}<br>closest: ${nice(f.pair[0])} ↔ ${nice(f.pair[1])}: ` +
+  $("#hud").innerHTML = bodyF ? `${TR[traj].label} · frame ${f.t} · ${model === "alt" ? "original rail" : "rail fixed"}<br>right arm ↔ body: ${nice(bodyF.part)} ` +
+      `<span class="${hot ? "bad" : "ok"}">${bodyF.mm.toFixed(1)} mm</span>` + (bodyF.depth_mm < 0 ? ` · <span class="bad">gripper ${(-bodyF.depth_mm).toFixed(1)} mm inside the column</span>` : ` · gripper to column ${bodyF.depth_mm.toFixed(1)} mm`)
+    : `${TR[traj].label} · frame ${f.t}${edited ? " · edited" : " · copied from the demo"}<br>closest: ${nice(f.pair[0])} ↔ ${nice(f.pair[1])}: ` +
     `<span class="${hot ? "bad" : "ok"}">${(f.slack_mm + f.margin_mm).toFixed(1)} mm (margin ${f.margin_mm} mm)</span>`;
   $("#scrub").max = F.length - 1; $("#scrub").value = frame; $("#tlabel").textContent = (f.t / EX.fps).toFixed(2) + " s";
   cursor(f.t);
@@ -249,6 +267,24 @@ $("#play").onclick = () => { playing = !playing; $("#play").textContent = playin
 $("#scrub").oninput = e => { playing = false; $("#play").textContent = "Play"; setFrame(+e.target.value); };
 function setTraj(t) { traj = t; document.querySelectorAll("[data-traj]").forEach(b => b.tagName === "BUTTON" && b.setAttribute("aria-pressed", b.dataset.traj === t)); paint(); }
 document.querySelectorAll("button[data-traj]").forEach(b => b.onclick = () => setTraj(b.dataset.traj));
+document.querySelectorAll("button[data-model]").forEach(b => b.onclick = () => { model = b.dataset.model; document.querySelectorAll("button[data-model]").forEach(x => x.setAttribute("aria-pressed", x === b)); drawContact(); setFrame(frame); });
+if (!ALT.length) $("#railseg").hidden = true;
+$("#railnote").textContent = ALT.length ? "Red outline: the original gripper rail, which sticks out past the fully open fingers; the real rail ends with the fingers." : "";
+function drawContact() {
+  const B = EX.body && EX.body[model === "alt" && EX.body.alt ? "alt" : "main"]; if (!B) return;
+  const Fs = TR.source.frames, runs = []; B.forEach((b, i) => { if (b.mm <= 0.05) { const r = runs[runs.length - 1]; if (r && r.end === i - 1) { r.end = i; if (b.depth_mm < r.deep.depth_mm) r.deep = b; } else runs.push({ start: i, end: i, deep: b }); } });
+  const deepest = Math.min(...B.map(b => b.depth_mm)), M2 = EX.body.alt ? Math.min(...EX.body.alt.map(b => b.depth_mm)) : null, M1 = Math.min(...EX.body.main.map(b => b.depth_mm));
+  let h = `<p class="note"><b>Why this real demo shows contact in the model.</b> On the real robot this demo never touches the body (about 2 cm of gap at its closest).
+    Replayed with the same measured joint angles, the model puts the right gripper <b>${(-deepest).toFixed(1)} mm inside</b> the body column` +
+    (M2 !== null ? ` (rail fixed: ${(-M1).toFixed(1)} mm; original rail: ${(-M2).toFixed(1)} mm). Fixing the rail removes part of the overlap, but the finger and palm still overlap, so
+    about 2 cm of error remains in where the model places the arm (arm mount, joint zero offsets or sag), not in the gripper shape.` : ".") +
+    ` Camera images and the can's segmentation play no part in this check: it uses only the robot model and the joint angles.</p>`;
+  h += runs.length ? `<p class="muted" style="font-size:13px">Model contact frames (click to jump):</p><div class="seg" style="flex-wrap:wrap">` +
+    runs.map(r => `<button data-jump="${r.start}">frames ${Fs[r.start].t}–${Fs[r.end].t} · ${nice(r.deep.part)} ${(-r.deep.depth_mm).toFixed(1)} mm in</button>`).join("") + `</div>`
+    : `<p class="muted">No model contact in this demo.</p>`;
+  $("#contact").innerHTML = h;
+  document.querySelectorAll("[data-jump]").forEach(b => b.onclick = e => { e.stopPropagation(); playing = false; $("#play").textContent = "Play"; if (traj !== "source") setTraj("source"); setFrame(+b.dataset.jump); });
+}
 document.querySelectorAll(".step").forEach(s => { const go = () => { document.querySelectorAll(".step").forEach(x => x.removeAttribute("aria-current")); s.setAttribute("aria-current", "true"); show = s.dataset.show; setTraj(s.dataset.traj); };
   s.addEventListener("click", go); s.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { paint(); drawAll(); });
@@ -375,6 +411,6 @@ function drawFeas() {
     hover(c, () => `spot (${t.target.map(v => v.toFixed(3)).join(", ")}) m: ` + (t.zero ? "clear with today's grasp" : t.any ? `clear when the hand turns ${t.best.yaw}° (demo ${t.best.source})` : "no tested angle clears 20 mm")); }
   for (const e in D.cam.sources) { const p = D.cam.sources[e].xyz; el("rect", { x: X(p[1]) - 6, y: Y(p[0]) - 6, width: 12, height: 12, fill: "var(--source)", transform: `rotate(45 ${X(p[1])} ${Y(p[0])})` }, svg); }
 }
-function drawAll() { cursors.length = 0; drawMap(); drawW(); drawSlack(); drawCam(); drawReach(); drawFeas(); setFrame(frame); }
+function drawAll() { cursors.length = 0; drawMap(); drawW(); drawSlack(); drawCam(); drawReach(); drawFeas(); drawContact(); setFrame(frame); }
 drawAll(); document.querySelector(".step").click();
 </script>

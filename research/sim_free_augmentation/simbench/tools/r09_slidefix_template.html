@@ -1,0 +1,125 @@
+<title>Gripper Rail Fix</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+/* Layout: one model bench (viewer + controls) beside the evidence table; stacks on phones. */
+:root{--bg:#f3f5f2;--panel:#fff;--fg:#18211d;--muted:#5d6a63;--line:#d6ddd8;--after:#0d7a6b;--before:#c2412d;--robot:#aab4ae;--robot2:#dfe4e0;
+  --display:"Space Grotesk",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111613;--panel:#19201c;--fg:#e3e9e5;--muted:#9aa8a0;--line:#2c3631;--after:#3fbfa8;--before:#ef6a52;--robot:#6f7c75;--robot2:#3a4440;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111613;--panel:#19201c;--fg:#e3e9e5;--muted:#9aa8a0;--line:#2c3631;--after:#3fbfa8;--before:#ef6a52;--robot:#6f7c75;--robot2:#3a4440;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--body)}
+.wrap{max-width:1240px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:18px}
+h1,h2{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance} h1{font-size:clamp(24px,3vw,34px)} h2{font-size:18px}
+p{margin:0;max-width:68ch} .muted{color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+#view{width:100%;max-width:100%;aspect-ratio:4/3.2;border:1px solid var(--line);border-radius:10px;background:var(--panel);position:relative;overflow:hidden;touch-action:none}
+#view canvas{display:block;width:100%!important;height:100%!important}
+.hud{position:absolute;left:10px;right:10px;bottom:10px;font:12.5px/1.45 var(--mono);background:color-mix(in srgb,var(--panel) 85%,transparent);border:1px solid var(--line);border-radius:7px;padding:6px 9px;pointer-events:none}
+.bad{color:var(--before)} .ok{color:var(--after)}
+.controls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px}
+.seg{display:flex;flex-wrap:wrap;gap:4px} .lab{font:12px var(--mono);color:var(--muted);margin-right:2px}
+button{font:500 13px var(--body);border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;padding:6px 10px;cursor:pointer}
+button[aria-pressed="true"]{border-color:var(--fg);box-shadow:inset 0 -2px 0 var(--fg)}
+button:focus-visible{outline:2px solid var(--after);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:grid;gap:12px;min-width:0}
+.tbl{overflow-x:auto} table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:5px 8px;border-bottom:1px solid var(--line)} th:first-child,td:first-child{text-align:left}
+th{font-weight:600;font-size:12.5px;color:var(--muted)} td.part{font:12px var(--mono);color:var(--muted);text-align:left}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted)} .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+</style>
+<div class="wrap">
+  <header style="display:grid;gap:8px">
+    <p class="muted" style="font:12.5px var(--mono)">OpenArm URDF · hand.stl · R09 model check · not yet adopted</p>
+    <h1>Gripper rail shortened to the measured length</h1>
+    <p>In the model the gripper rail sticks out 84.1 mm on each side of the hand centre, 7 mm past the fully-open finger (77.1 mm).
+      On the real gripper the rail is about as long as the open gripper, so the fix clamps the rail ends to 76.1 mm on both hands.
+      Nothing else in the robot model changes.</p>
+  </header>
+  <div class="grid">
+    <div>
+      <div id="view" role="img" aria-label="3D view of the gripper and robot, before and after the rail fix"><div class="hud" id="hud"></div></div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Model"><span class="lab">model</span>
+          <button data-m="before">Before</button><button data-m="after">After</button><button data-m="both">Both</button></div>
+        <div class="seg" role="group" aria-label="View"><span class="lab">view</span>
+          <button data-v="hand">Gripper close-up</button><button data-v="robot">Whole robot</button></div>
+        <div class="seg" role="group" aria-label="Recorded frame" id="frames"><span class="lab">real frame</span></div>
+      </div>
+      <div class="legend" style="margin-top:8px"><span><i style="background:var(--before)"></i>original rail (in "Both": outline)</span><span><i style="background:var(--after)"></i>shortened rail</span><span>thin line: closest point pair, right arm to body</span></div>
+    </div>
+    <div class="card">
+      <h2>Does the fix remove the modeled contact?</h2>
+      <p>Not on its own. Closest approach of any robot part pair, every frame of the 10 real demos, 20 mm rule. After the fix the open finger,
+        whose outer edge sits at 77.1 mm, becomes the closest part.</p>
+      <div class="tbl"><table id="tbl"><thead><tr><th>demo</th><th>before, mm</th><th>after, mm</th><th>frames under rule</th><th>closest after</th></tr></thead><tbody></tbody></table></div>
+      <p class="muted" style="font-size:13.5px">0.0 mm means touching or overlapping in the model. Your replay of demo 8 measured about 20 mm, so about 20 mm of
+        error remains around that grasp. The next suspect is the finger stroke: a real fully-open gripper narrower than the model's would close the rest of the gap.</p>
+    </div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const D = __DATA__;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), col = n => new THREE.Color(css(n) || "#888");
+const nice = n => n.replace(/^openarm_/, "").replace(/_0$/, "").replace("body_link0", "body").replace(/^right_right_finger/, "right finger").replace(/^right_left_finger/, "right finger (inner)").replace(/_/g, " ");
+const view = document.getElementById("view"), renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); view.prepend(renderer.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, .005, 20), G = new THREE.Group(); G.rotation.x = -Math.PI / 2; scene.add(G);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x667066, .85)); const sun = new THREE.DirectionalLight(0xffffff, .7); sun.position.set(1, 2, 1.2); scene.add(sun);
+const ctl = new THREE.OrbitControls(cam, renderer.domElement); ctl.enableDamping = true;
+const R = (x, y, z) => new THREE.Vector3(x, z, -y);
+function build(tag) {
+  return D.models[tag].meshes.map(m => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(m.v, 3)); g.setIndex(m.f); g.computeVertexNormals();
+    const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ flatShading: true, roughness: .75, transparent: true })); mesh.userData = { name: m.name, tag }; G.add(mesh); return mesh; });
+}
+const M = { before: build("before"), after: build("after") };
+const edges = M.before.filter(m => /hand_0$/.test(m.userData.name)).map(m => { const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 20), new THREE.LineBasicMaterial({ color: 0xff0000 })); G.add(e); return [m, e]; });
+const wit = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xff0000 })); G.add(wit);
+const dots = [0, 1].map(() => { const s = new THREE.Mesh(new THREE.SphereGeometry(.004, 12, 8), new THREE.MeshBasicMaterial()); G.add(s); return s; });
+let model = "both", vmode = "hand", fi = 0;
+const fbox = document.getElementById("frames");
+D.frames.forEach((f, i) => { const b = document.createElement("button"); b.textContent = f.replace("demo ", "").replace(", frame ", " · f"); b.dataset.f = i; b.setAttribute("aria-label", f); fbox.appendChild(b); });
+function place(meshes, pose) { pose.g.forEach((p, k) => { meshes[k].position.set(p[0], p[1], p[2]); meshes[k].quaternion.set(p[3], p[4], p[5], p[6]); }); }
+function paint() {
+  const show = { before: model !== "after", after: model !== "before" };
+  for (const tag of ["before", "after"]) {
+    place(M[tag], D.models[tag].poses[fi]);
+    M[tag].forEach(m => { const n = m.userData.name, hand = /(hand|finger)_0$/.test(n) && /right|left/.test(n), mount = /camera_mount/.test(n);
+      const rail = /hand_0$/.test(n);
+      let vis = show[tag]; if (model === "both" && tag === "before" && !rail) vis = false;          // in "both", only the original rail is drawn extra
+      if (vmode === "hand" && !hand && !/body_link0/.test(n)) vis = false;            // close-up: grippers and body only
+      m.visible = vis;
+      m.material.color.copy(rail ? col(tag === "before" ? "--before" : "--after") : mount ? col("--robot2") : col("--robot"));
+      m.material.opacity = mount ? .4 : (model === "both" && tag === "before") ? .0 : 1; m.material.depthWrite = !(model === "both" && tag === "before"); });
+  }
+  edges.forEach(([m, e]) => { e.position.copy(m.position); e.quaternion.copy(m.quaternion); e.visible = model === "both"; e.material.color.copy(col("--before")); });
+  const tag = model === "before" ? "before" : "after", P = D.models[tag].poses[fi];
+  wit.geometry.setFromPoints(P.wit.map(p => new THREE.Vector3(...p))); const c = P.dist_mm < 20 ? col("--before") : col("--after"); wit.material.color.copy(c);
+  dots.forEach((d, j) => { d.position.set(...P.wit[j]); d.material.color.copy(c); });
+  const B = D.models.before.poses[fi], A = D.models.after.poses[fi];
+  document.getElementById("hud").innerHTML = `${D.frames[fi]} · closest right-arm part to the body<br>before: <span class="${B.dist_mm < 20 ? "bad" : "ok"}">${B.dist_mm.toFixed(1)} mm (${nice(B.part)})</span> · after: <span class="${A.dist_mm < 20 ? "bad" : "ok"}">${A.dist_mm.toFixed(1)} mm (${nice(A.part)})</span>`;
+  document.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === model));
+  document.querySelectorAll("[data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === vmode));
+  document.querySelectorAll("[data-f]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.f === fi));
+}
+function frameView() {
+  const hand = M.after.find(m => m.userData.name === "openarm_right_hand_0"), box = new THREE.Box3().setFromObject(hand), c = box.getCenter(new THREE.Vector3());
+  const tgt = vmode === "hand" ? c : R(.15, 0, .35);   // Box3.setFromObject already gives world coordinates
+  ctl.target.copy(tgt); cam.position.copy(tgt.clone().add(vmode === "hand" ? new THREE.Vector3(.18, .16, .22) : new THREE.Vector3(.9, .55, .75))); ctl.update();
+}
+document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { model = b.dataset.m; paint(); });
+document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { vmode = b.dataset.v; paint(); frameView(); });
+fbox.addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (b) { fi = +b.dataset.f; paint(); frameView(); } });
+function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(view); resize();
+(function loop() { requestAnimationFrame(loop); ctl.update(); renderer.render(scene, cam); })();
+const tb = document.querySelector("#tbl tbody");
+Object.entries(D.table).forEach(([e, v]) => { const b = v.before, a = v.after, tr = document.createElement("tr");
+  tr.innerHTML = `<td>${e}</td><td class="${b.dist_mm < 20 && b.pair.some(p => /body/.test(p)) ? "bad" : ""}">${b.dist_mm.toFixed(1)}</td><td class="${a.dist_mm < 20 && a.pair.some(p => /body/.test(p)) ? "bad" : ""}">${a.dist_mm.toFixed(1)}</td><td>${b.frames_below} → ${a.frames_below}</td><td class="part">${a.pair.map(nice).join(" ↔ ")}</td>`; tb.appendChild(tr); });
+const redraw = () => paint(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw);
+new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+G.updateMatrixWorld(true); paint(); frameView();
+</script>

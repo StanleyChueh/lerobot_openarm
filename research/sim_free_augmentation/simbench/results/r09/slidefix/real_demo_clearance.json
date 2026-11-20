@@ -1,0 +1,242 @@
+{
+ "0": {
+  "before": {
+   "slack_mm": 7.5,
+   "dist_mm": 27.5,
+   "pair": [
+    "openarm_left_left_finger_0",
+    "openarm_right_link7_0"
+   ],
+   "frame": 174,
+   "frames_below": 0,
+   "T": 273
+  },
+  "after": {
+   "slack_mm": 7.5,
+   "dist_mm": 27.5,
+   "pair": [
+    "openarm_left_left_finger_0",
+    "openarm_right_link7_0"
+   ],
+   "frame": 174,
+   "frames_below": 0,
+   "T": 273
+  }
+ },
+ "1": {
+  "before": {
+   "slack_mm": 6.5,
+   "dist_mm": 26.5,
+   "pair": [
+    "openarm_left_left_finger_0",
+    "openarm_right_hand_0"
+   ],
+   "frame": 185,
+   "frames_below": 0,
+   "T": 263
+  },
+  "after": {
+   "slack_mm": 6.5,
+   "dist_mm": 26.5,
+   "pair": [
+    "openarm_left_left_finger_0",
+    "openarm_right_hand_0"
+   ],
+   "frame": 185,
+   "frames_below": 0,
+   "T": 263
+  }
+ },
+ "2": {
+  "before": {
+   "slack_mm": -5.1,
+   "dist_mm": 14.9,
+   "pair": [
+    "openarm_body_link0_0",
+    "openarm_right_hand_0"
+   ],
+   "frame": 70,
+   "frames_below": 11,
+   "T": 280
+  },
+  "after": {
+   "slack_mm": -3.1,
+   "dist_mm": 16.9,
+   "pair": [
+    "openarm_body_link0_0",
+    "openarm_right_right_finger_0"
+   ],
+   "frame": 69,
+   "frames_below": 2,
+   "T": 280
+  }
+ },
+ "3": {
+  "before": {
+   "slack_mm": 8.8,
+   "dist_mm": 10.8,
+   "pair": [
+    "openarm_right_link0_0",
+    "openarm_right_link2_0"
+   ],
+   "frame": 42,
+   "frames_below": 0,
+   "T": 250
+  },
+  "after": {
+   "slack_mm": 8.8,
+   "dist_mm": 10.8,
+   "pair": [
+    "openarm_right_link0_0",
+    "openarm_right_link2_0"
+   ],
+   "frame": 42,
+   "frames_below": 0,
+   "T": 250
+  }
+ },
+ "4": {
+  "before": {
+   "slack_mm": 7.3,
+   "dist_mm": 27.3,
+   "pair": [
+    "openarm_right_link0_0",
+    "openarm_right_link3_0"
+   ],
+   "frame": 91,
+   "frames_below": 0,
+   "T": 250
+  },
+  "after": {
+   "slack_mm": 7.3,
+   "dist_mm": 27.3,
+   "pair": [
+    "openarm_right_link0_0",
+    "openarm_right_link3_0"
+   ],
+   "frame": 91,
+   "frames_below": 0,
+   "T": 250
+  }
+ },
+ "5": {
+  "before": {
+   "slack_mm": -20.0,
+   "dist_mm": 0.0,
+   "pair": [
+    "openarm_body_link0_0",
+    "openarm_right_hand_0"
+   ],
+   "frame": 195,
+   "frames_below": 20,
+   "T": 255
+  },
+  "after": {
+   "slack_mm": -18.0,
+   "dist_mm": 2.0,
+   "pair": [
+    "openarm_body_link0_0",
+    "openarm_right_hand_0"
+   ],
+   "frame": 196,
+   "frames_below": 18,
+   "T": 255
+  }
+ },
+ "6": {
+  "before": {
+   "slack_mm": 2.9,
+   "dist_mm": 22.9,
+   "pair": [
+    "openarm_right_link0_0",
+    "openarm_right_link3_0"
+   ],
+   "frame": 84,
+   "frames_below": 0,
+   "T": 241
+  },
+  "after": {
+   "slack_mm": 2.9,
+   "dist_mm": 22.9,
+   "pair": [
+    "openarm_right_link0_0",
+    "openarm_right_link3_0"
+   ],
+   "frame": 84,
+   "frames_below": 0,
+   "T": 241
+  }
+ },
+ "7": {
+  "before": {
+   "slack_mm": -8.9,
+   "dist_mm": 11.1,
+   "pair": [
+    "openarm_body_link0_0",
+    "openarm_right_hand_0"
+   ],
+   "frame": 202,
+   "frames_below": 6,
+   "T": 261
+  },
+  "after": {
+   "slack_mm": -5.9,
+   "dist_mm": 14.1,
+   "pair": [
+    "openarm_body_link0_0",
+    "openarm_right_right_finger_0"
+   ],
+   "frame": 203,
+   "frames_below": 3,
+   "T": 261
+  }
+ },
+ "8": {
+  "before": {
+   "slack_mm": -20.0,
+   "dist_mm": 0.0,
+   "pair": [
+    "openarm_body_link0_0",
+    "openarm_right_right_finger_0"
+   ],
+   "frame": 63,
+   "frames_below": 46,
+   "T": 249
+  },
+  "after": {
+   "slack_mm": -20.0,
+   "dist_mm": 0.0,
+   "pair": [
+    "openarm_body_link0_0",
+    "openarm_right_right_finger_0"
+   ],
+   "frame": 63,
+   "frames_below": 37,
+   "T": 249
+  }
+ },
+ "9": {
+  "before": {
+   "slack_mm": 5.3,
+   "dist_mm": 25.3,
+   "pair": [
+    "openarm_body_link0_0",
+    "openarm_right_hand_0"
+   ],
+   "frame": 191,
+   "frames_below": 0,
+   "T": 253
+  },
+  "after": {
+   "slack_mm": 7.5,
+   "dist_mm": 27.5,
+   "pair": [
+    "openarm_body_link0_0",
+    "openarm_right_right_finger_0"
+   ],
+   "frame": 192,
+   "frames_below": 0,
+   "T": 253
+  }
+ }
+}

@@ -6,7 +6,10 @@ object pose and the closest certificate pair (slack to its margin + witness poin
   accepted = the selected v05 candidate of E with the largest object shift (arrays as saved by the run);
   rejected = the v05 target of E nearest REJ_XY whose v05 record failed on body clearance, re-planned here with the
              same planner and clearance repair switched off, to show what the repair could not fix.
-Usage: r09_explainer_data.py RUN_DIR CONFIG OUT.json [E=8] [REJ_X REJ_Y]"""
+Options: --alt=CONFIG  a second robot model (same kinematics, e.g. the original gripper rail): its differing meshes and, per source
+                      frame, the closest right-arm <-> body pair + signed depth inside the body column, for a model toggle;
+         --work=DIR    Context work dir (default RUN_DIR/all; pass a copy to keep the run untouched).
+Usage: r09_explainer_data.py RUN_DIR CONFIG OUT.json [E=8] [REJ_X REJ_Y] [--alt=CONFIG] [--work=DIR]"""
 import json, sys
 from pathlib import Path
 
@@ -45,19 +48,57 @@ def trajectory(robot, cl, pairs, margins, state, obj, step=2):
     return out
 
 
+def tris(g):
+    return np.array([[t[0], t[1], t[2]] for t in (g.geometry.tri_indices(j) for j in range(g.geometry.num_tris))], int)
+
+
+class BodyGap:
+    """closest right-arm part (links 3.., hand, fingers; no camera mounts) to the body, and the signed gap of the right
+    gripper to the body column (60 mm box, z 0.30-0.60 m in the body frame; negative = inside)."""
+    def __init__(self, robot):
+        self.r = robot; self.cm = robot.col.copy(); self.cm.removeAllCollisionPairs(); n = self.names = [g.name for g in self.cm.geometryObjects]
+        self.b = n.index("openarm_body_link0_0")
+        for i, x in enumerate(n):
+            if x.startswith("openarm_right_") and "camera" not in x and not any(k in x for k in ("link0", "link1", "link2")):
+                self.cm.addCollisionPair(pin.CollisionPair(self.b, i))
+        self.cd = pin.GeometryData(self.cm); G = self.cm.geometryObjects
+        self.grip = [i for i, x in enumerate(n) if x.startswith("openarm_right_") and ("hand" in x or "finger" in x)]
+        self.V = {i: np.asarray(G[i].geometry.vertices()) for i in self.grip + [self.b]}
+        c = self.V[self.b]; c = c[(c[:, 2] > .30) & (c[:, 2] < .60)]; self.lo, self.hi = c.min(0), c.max(0); self.lo[2], self.hi[2] = .30, .60
+
+    def __call__(self, x):
+        pin.updateGeometryPlacements(self.r.m, self.r.d, self.cm, self.cd, x)
+        d = [pin.computeDistance(self.cm, self.cd, k).min_distance for k in range(len(self.cm.collisionPairs))]; k = int(np.argmin(d))
+        res = self.cd.distanceResults[k]; Mb = self.cd.oMg[self.b]
+        P = np.vstack([self.V[i] @ self.cd.oMg[i].rotation.T + self.cd.oMg[i].translation for i in self.grip]); pb = (P - Mb.translation) @ Mb.rotation
+        ins = np.all((pb > self.lo) & (pb < self.hi), 1)
+        gap = np.where(ins, -np.min(np.minimum(pb - self.lo, self.hi - pb), 1), np.linalg.norm(np.maximum(0, np.maximum(self.lo - pb, pb - self.hi)), axis=1)).min()
+        return dict(mm=round(1000 * d[k], 1), part=self.names[self.cm.collisionPairs[k].second], depth_mm=round(1000 * float(gap), 1),
+                    wit=[np.round(res.getNearestPoint1(), 4).tolist(), np.round(res.getNearestPoint2(), 4).tolist()])
+
+
+def body_series(robot, state, step=2):
+    bg = BodyGap(robot); parts = robot.split(state)
+    return [bg(robot.q_full({s: parts[s][t] for s in robot.arms}, {s: parts["g" + s][t] for s in robot.arms if "g" + s in parts}))
+            for t in range(0, len(state), step)]
+
+
 def main():
-    run, cfg, out = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), Path(sys.argv[3])
-    E = int(sys.argv[4]) if len(sys.argv) > 4 else 8
-    rej_xy = np.array([float(sys.argv[5]), float(sys.argv[6])]) if len(sys.argv) > 6 else np.array([.153, .088])
-    ctx = Context(cfg, run / "all"); robot = ctx.robot
+    opt = {a.split("=", 1)[0][2:]: a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--")}
+    argv = [a for a in sys.argv if not a.startswith("--")]
+    run, cfg, out = Path(argv[1]).resolve(), Path(argv[2]).resolve(), Path(argv[3])
+    E = int(argv[4]) if len(argv) > 4 else 8
+    rej_xy = np.array([float(argv[5]), float(argv[6])]) if len(argv) > 6 else np.array([.153, .088])
+    ctx = Context(cfg, opt.get("work", run / "all")); robot = ctx.robot
     ck = Checker(ctx); ck.envelope(ctx.episodes())
     rec = Recon(ctx, E, "cpu"); k = 0; o = rec.objects[k]; src_xy = np.asarray(o["table"])[:2, 3]
     policy = ctx.cfg["checks"]["swept_clearance"]; cl = Clearance(robot)
     pairs = np.flatnonzero(~skipped_pairs(cl, policy)); margins = pair_margins(cl, policy)
     meshes = []
     for g in cl.cm.geometryObjects:
-        V, F = decimate(np.asarray(g.geometry.vertices()), np.array([[t[0], t[1], t[2]] for t in
-                        (g.geometry.tri_indices(j) for j in range(g.geometry.num_tris))], int))
+        V, F = np.asarray(g.geometry.vertices()), tris(g)
+        if "hand" not in g.name and "finger" not in g.name:  # the gripper keeps full detail (rail end, finger edges)
+            V, F = decimate(V, F)
         meshes.append(dict(name=g.name, v=np.round(V, 4).ravel().tolist(), f=F.ravel().tolist()))
     sel = json.loads((run / "selection.json").read_text())["selection"]
     acc = max((r for r in sel if r["source"] == E and r["family"] == "object_workspace"), key=lambda r: r["shift_cm"])
@@ -75,6 +116,15 @@ def main():
                               wide=bool(ow.get("wide_blend")), blend_space="cartesian")
     ctx.cfg["plan"]["clearance_repair"] = True
     marks = {key: int(v) for key, v in rp["marks"].items() if key.startswith("t_")}
+    body = dict(main=body_series(robot, rec.state))
+    alt = None
+    if "alt" in opt:
+        ar = Context(opt["alt"], opt.get("work", run / "all")).robot; ag = Clearance(ar).cm.geometryObjects
+        diff = [i for i, (g, h) in enumerate(zip(cl.cm.geometryObjects, ag)) if np.asarray(g.geometry.vertices()).shape != np.asarray(h.geometry.vertices()).shape
+                or not np.allclose(np.asarray(g.geometry.vertices()), np.asarray(h.geometry.vertices()))]
+        alt = dict(config=str(Path(opt["alt"]).resolve()), meshes=[dict(index=i, name=ag[i].name, v=np.round(np.asarray(ag[i].geometry.vertices()), 4).ravel().tolist(),
+                                                                       f=tris(ag[i]).ravel().tolist()) for i in diff])
+        body["alt"] = body_series(ar, rec.state)
     trajs = dict(
         source=dict(label=f"real demo {E}", xy=src_xy.tolist(), w=[0.0] * rec.T,
                     frames=trajectory(robot, cl, pairs, margins, rec.state, lambda t: rec.obj_pose(k, t))),
@@ -86,9 +136,11 @@ def main():
                       v05_error=checks[rk]["error"]))
     out.write_text(json.dumps(dict(source=E, fps=ctx.src.fps, marks=marks, object=dict(name=o["name"], dims=o["dims"]),
                                    tcp_frame={s: robot.m.frames[robot.tcp[s]].name for s in robot.arms},
-                                   meshes=meshes, trajectories=trajs), separators=(",", ":")))
+                                   config=str(cfg), meshes=meshes, trajectories=trajs, body=body, alt=alt), separators=(",", ":")))
     print(out, out.stat().st_size // 1024, "KB;", "accepted", acc["key"], "rejected", rk, rxy.tolist(),
-          "min slack mm:", {n: min(f["slack_mm"] for f in t["frames"]) for n, t in trajs.items()})
+          "min slack mm:", {n: min(f["slack_mm"] for f in t["frames"]) for n, t in trajs.items()},
+          "source body gap mm / depth:", {k: (min(f["mm"] for f in v), min(f["depth_mm"] for f in v)) for k, v in body.items()},
+          "alt meshes:", [m["name"] for m in alt["meshes"]] if alt else None)
 
 
 if __name__ == "__main__":
