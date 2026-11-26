@@ -8,7 +8,7 @@ Amendment 1 (N mode): `N=100` selects exactly N synthetic episodes: repeatedly t
 largest distance to every occupied position (real demos + picks so far) = farthest-point sampling within each round.
 Each pick stores `why`: the cell, its count before the pick and every alternative candidate in the cell (source, used
 count, distortion, shift), so the source choice can be explained per episode.
-Usage: balanced_select.py TASK_RUN_DIR GROUP_CONFIG [Q=2 | N=100] [STEP=0.03] [--dry OUT.json]   (refuses to overwrite;
+Usage: balanced_select.py TASK_RUN_DIR GROUP_CONFIG [Q=2 | N=100] [STEP=0.03] [--dry OUT.json] [--arena CELLS.json]   (refuses to overwrite;
 --dry writes only OUT.json, no export dirs)"""
 import collections, json, os, shutil, sys
 from pathlib import Path
@@ -19,6 +19,9 @@ from sfagen.distortion import score_file
 dry = sys.argv[sys.argv.index("--dry") + 1] if "--dry" in sys.argv else None
 if dry:
     i = sys.argv.index("--dry"); del sys.argv[i:i + 2]
+arena = None  # R11 opt-in: only candidates in these cells (r11_arena.py cells); default = all cells
+if "--arena" in sys.argv:
+    i = sys.argv.index("--arena"); arena = {tuple(c) for c in json.loads(Path(sys.argv[i + 1]).read_text())["cells"]}; del sys.argv[i:i + 2]
 run = Path(sys.argv[1]).resolve(); cfg = yaml.safe_load(Path(sys.argv[2]).read_text())
 arg = sys.argv[3] if len(sys.argv) > 3 else "Q=2"; mode, val = (arg.split("=") if "=" in arg else ("Q", arg)); Q = N = int(val); step = float(sys.argv[4]) if len(sys.argv) > 4 else .03
 src = {int(k): np.asarray(v, float) for k, v in cfg["variations"]["object_targets"]["source_positions_xy_m"].items()}
@@ -33,6 +36,8 @@ for g in groups:
             if not (v["pass"] and f.exists()):
                 continue
             pos = src[e] + np.asarray(v["shift_m"][:2]) if v["family"] in ("object_workspace", "object_position") else src[e]
+            if arena is not None and cell(pos) not in arena:
+                continue
             rows.append({"group": g.name, "source": e, "key": k, "family": v["family"], "score": score_file(f),
                          "shift_cm": 100 * float(np.hypot(*v["shift_m"][:2])), "pos": [float(x) for x in pos], "cell": cell(pos)})
 count = collections.Counter(cell(p) for p in src.values())                  # real demos count first

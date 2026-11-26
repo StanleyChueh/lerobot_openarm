@@ -143,12 +143,17 @@ class SweptClearance:
         g = self.geometry
         m = self.r.m
         coeff = np.zeros((g.cm.ngeoms, m.nq))
+        moving = {q for idx in (*self.r.qidx.values(), *self.r.fidx.values()) for q in idx}
         for i, geom in enumerate(g.cm.geometryObjects):
             rad = np.linalg.norm(geom.placement.translation) + np.linalg.norm(np.abs(g.centres[i]) + g.halves[i])
             j = geom.parentJoint
             while j:
                 joint = m.joints[j]
                 kind = joint.shortname()
+                if m.idx_qs[j] not in moving:  # never commanded: q_full holds it at neutral (e.g. mobile-base wheels), so no motion
+                    rad += np.linalg.norm(m.jointPlacements[j].translation)
+                    j = m.parents[j]
+                    continue
                 if joint.nq != 1 or joint.nv != 1:
                     raise ValueError(f"Unsupported swept-clearance joint {m.names[j]} ({kind})")
                 q = m.idx_qs[j]

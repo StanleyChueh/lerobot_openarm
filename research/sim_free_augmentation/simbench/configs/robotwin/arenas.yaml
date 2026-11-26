@@ -1,0 +1,25 @@
+# R11: where each RoboTwin task spawns the object that sfagen moves (the `target` of make_configs.py), copied from the
+# task's own load_actors() in RoboTwin/envs/<task>.py (world frame, metres). Even coverage is measured on 3 cm cells
+# over this area only. A point is inside if it is in one of `boxes` and in none of `exclude_boxes` / `exclude_discs`.
+# rand_pose(ylim_prop=True) resamples y <= 0 when |x| < 0.15 (envs/utils/rand_create_actor.py) -> exclude box.
+robot_pose: [0, -0.65, 0.0, 0.707, 0, 0, 0.707]   # assets/embodiments/aloha-agilex/config.yml (world <- sfagen robot frame)
+tasks:
+  handover_block:          # block
+    boxes: [[[-0.25, -0.05], [0.0, 0.25]]]
+  place_empty_cup:         # cup, either side
+    boxes: [[[0.15, 0.3], [-0.2, 0.05]], [[-0.3, -0.15], [-0.2, 0.05]]]
+  stack_blocks_two:        # block_a (first grasped); |x| >= 0.05, >= 0.15 from (0, -0.1), ylim_prop
+    boxes: [[[-0.28, 0.28], [-0.08, 0.05]]]
+    exclude_boxes: [[[-0.05, 0.05], [-1, 1]], [[-0.15, 0.15], [0.0, 1]]]
+    exclude_discs: [[0.0, -0.1, 0.15]]
+  stack_blocks_three:      # block_a, same spawn rule as stack_blocks_two
+    boxes: [[[-0.28, 0.28], [-0.08, 0.05]]]
+    exclude_boxes: [[[-0.05, 0.05], [-1, 1]], [[-0.15, 0.15], [0.0, 1]]]
+    exclude_discs: [[0.0, -0.1, 0.15]]
+  pick_dual_bottles:       # bottle_l = bottle1 (left arm)
+    boxes: [[[-0.25, -0.05], [0.03, 0.23]]]
+  place_container_plate:   # container (bowl or cup), |x| >= 0.2
+    boxes: [[[-0.28, -0.2], [-0.1, 0.05]], [[0.2, 0.28], [-0.1, 0.05]]]
+  move_can_pot:            # can, |x| >= 0.2 and >= 0.3 from the pot at (0, 0)
+    boxes: [[[-0.3, -0.2], [0.05, 0.15]], [[0.2, 0.3], [0.05, 0.15]]]
+    exclude_discs: [[0.0, 0.0, 0.3]]

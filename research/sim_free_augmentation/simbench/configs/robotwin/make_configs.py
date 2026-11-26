@@ -49,6 +49,24 @@ TASKS = {
                                     "RR": ([8], {"block_a": {"grasped_by": "R", "grasp_index": 0, "proxy": box(0.05)}, "block_b": {"grasped_by": "R", "grasp_index": 1, "proxy": box(0.05)}}),
                                     "RL": ([1, 3, 4, 5, 6], {"block_a": {"grasped_by": "R", "grasp_index": 0, "proxy": box(0.05)}, "block_b": {"grasped_by": "L", "grasp_index": 0, "proxy": box(0.05)}}),
                                     "LR": ([2, 9], {"block_a": {"grasped_by": "L", "grasp_index": 0, "proxy": box(0.05)}, "block_b": {"grasped_by": "R", "grasp_index": 0, "proxy": box(0.05)}})}},
+    # R11 (2026-11-25): groups from the gripper close events of the action (threshold 0.5), first 10 demo_clean episodes.
+    # envs/stack_blocks_three.py: cubes half 0.025, xlim [-0.28, 0.28] (|x| >= 0.05, >= 0.15 from (0, -0.1)), ylim [-0.08, 0.05]
+    "stack_blocks_three": {"target": "block_a",
+                           "groups": {"LLR": ([0, 7], {"block_a": {"grasped_by": "L", "grasp_index": 0, "proxy": box(0.05)}, "block_b": {"grasped_by": "L", "grasp_index": 1, "proxy": box(0.05)}, "block_c": {"grasped_by": "R", "grasp_index": 0, "proxy": box(0.05)}}),
+                                      "RLL": ([1, 3, 4, 5, 6], {"block_a": {"grasped_by": "R", "grasp_index": 0, "proxy": box(0.05)}, "block_b": {"grasped_by": "L", "grasp_index": 0, "proxy": box(0.05)}, "block_c": {"grasped_by": "L", "grasp_index": 1, "proxy": box(0.05)}}),
+                                      "LRL": ([2, 9], {"block_a": {"grasped_by": "L", "grasp_index": 0, "proxy": box(0.05)}, "block_b": {"grasped_by": "R", "grasp_index": 0, "proxy": box(0.05)}, "block_c": {"grasped_by": "L", "grasp_index": 1, "proxy": box(0.05)}}),
+                                      "RRL": ([8], {"block_a": {"grasped_by": "R", "grasp_index": 0, "proxy": box(0.05)}, "block_b": {"grasped_by": "R", "grasp_index": 1, "proxy": box(0.05)}, "block_c": {"grasped_by": "L", "grasp_index": 0, "proxy": box(0.05)}})}},
+    # envs/pick_dual_bottles.py: bottle1 (left arm) xlim [-0.25, -0.05], bottle2 (right arm) xlim [0.05, 0.25], ylim [0.03, 0.23]; both grasped at once
+    "pick_dual_bottles": {"target": "bottle_l",
+                          "groups": {"LR": (list(range(10)), {"bottle_l": {"grasped_by": "L", "grasp_index": 0, "proxy": box()}, "bottle_r": {"grasped_by": "R", "grasp_index": 0, "proxy": box()}})}},
+    # envs/place_container_plate.py: bowl or cup, xlim [-0.28, 0.28] with |x| >= 0.2, ylim [-0.1, 0.05]; plate static (not moved)
+    "place_container_plate": {"target": "container",
+                              "groups": {"L": ([0, 2, 5, 7, 8], {"container": {"grasped_by": "L", "grasp_index": 0, "proxy": box()}}),
+                                         "R": ([1, 3, 4, 6, 9], {"container": {"grasped_by": "R", "grasp_index": 0, "proxy": box()}})}},
+    # envs/move_can_pot.py: can xlim [-0.3, 0.3] with |x| >= 0.2 and >= 0.3 from the pot at (0, 0), ylim [0.05, 0.15]; pot static
+    "move_can_pot": {"target": "can",
+                     "groups": {"R": ([0, 2, 3, 4, 7, 9], {"can": {"grasped_by": "R", "grasp_index": 0, "proxy": box()}}),
+                                "L": ([1, 5, 6, 8], {"can": {"grasped_by": "L", "grasp_index": 0, "proxy": box()}})}},
 }
 
 BLEND = "joint_fallback"  # pipeline v1 (R02 Amendment 2): v0 Cartesian blend, joint-space blend only if v0 fails; same for every robot/task

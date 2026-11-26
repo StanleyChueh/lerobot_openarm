@@ -1,0 +1,335 @@
+{
+ "collision": "usd",
+ "source": "ethanCSL/openarm_pringles_lerobot_real_10_v00@cebdee98",
+ "usd": "/home/stanley/Stanley_ws/IsaacLab/source/isaaclab_assets/data/v1_camera_isaac/v1_camera_isaac.usd",
+ "physics_dt": 0.008333333333333333,
+ "substeps": 4,
+ "right_links": [
+  "openarm_right_link3",
+  "openarm_right_link4",
+  "openarm_right_link5",
+  "openarm_right_link6",
+  "openarm_right_link7",
+  "openarm_right_camera_link",
+  "openarm_right_ee_tcp",
+  "openarm_right_right_finger",
+  "openarm_right_left_finger"
+ ],
+ "collision_shapes": [
+  {
+   "path": "/World/Robot/openarm_body_link0/collisions/openarm_body_link0_collision/node_STL_BINARY_",
+   "type": "Xform",
+   "approximation": "convexHull",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_link0/collisions/openarm_right_link0_collision/node_STL_BINARY_",
+   "type": "Xform",
+   "approximation": "convexHull",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_link1/collisions/openarm_right_link1_collision/node_STL_BINARY_",
+   "type": "Xform",
+   "approximation": "convexHull",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_link2/collisions/openarm_right_link2_collision/node_STL_BINARY_",
+   "type": "Xform",
+   "approximation": "convexHull",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_link3/collisions/openarm_right_link3_collision/node_STL_BINARY_",
+   "type": "Xform",
+   "approximation": "convexHull",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_link4/collisions/openarm_right_link4_collision/node_STL_BINARY_",
+   "type": "Xform",
+   "approximation": "convexHull",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_link5/collisions/openarm_right_link5_collision/node_STL_BINARY_",
+   "type": "Xform",
+   "approximation": "convexHull",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_link6/collisions/openarm_right_link6_collision/node_STL_BINARY_",
+   "type": "Xform",
+   "approximation": "convexHull",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_link7/collisions/openarm_right_link7_collision/node_STL_BINARY_",
+   "type": "Xform",
+   "approximation": "convexHull",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_camera_link/collisions/openarm_right_camera_mesh_collision/Scene/mesh",
+   "type": "Mesh",
+   "approximation": "convexHull",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_right_finger/collisions/openarm_right_right_finger_visual/Scene/mesh",
+   "type": "Mesh",
+   "approximation": "convexDecomposition",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_left_finger/collisions/openarm_right_left_finger_visual/Scene/mesh",
+   "type": "Mesh",
+   "approximation": "convexDecomposition",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  }
+ ],
+ "episodes": [
+  {
+   "episode": 0,
+   "frames": 273,
+   "kinematic": {
+    "min_separation_mm": -18.3,
+    "frame": 98,
+    "link": "link5",
+    "penetrating_frames": 27,
+    "first_last": [
+     86,
+     113
+    ]
+   },
+   "pd": {
+    "max_body_force_N": 225.1,
+    "force_frame": 94,
+    "force_link": "link5",
+    "min_separation_mm": -0.3,
+    "max_right_joint_dev_from_real_deg": 4.13,
+    "dev_frame": 45
+   }
+  },
+  {
+   "episode": 1,
+   "frames": 263,
+   "kinematic": {
+    "min_separation_mm": null,
+    "frame": null,
+    "link": null,
+    "penetrating_frames": 0,
+    "first_last": null
+   },
+   "pd": {
+    "max_body_force_N": 0.0,
+    "force_frame": null,
+    "force_link": null,
+    "min_separation_mm": null,
+    "max_right_joint_dev_from_real_deg": 3.91,
+    "dev_frame": 29
+   }
+  },
+  {
+   "episode": 2,
+   "frames": 280,
+   "kinematic": {
+    "min_separation_mm": -369.4,
+    "frame": 63,
+    "link": "right_finger",
+    "penetrating_frames": 48,
+    "first_last": [
+     55,
+     102
+    ]
+   },
+   "pd": {
+    "max_body_force_N": 723.08,
+    "force_frame": 73,
+    "force_link": "right_finger",
+    "min_separation_mm": -13.3,
+    "max_right_joint_dev_from_real_deg": 10.86,
+    "dev_frame": 81
+   }
+  },
+  {
+   "episode": 3,
+   "frames": 250,
+   "kinematic": {
+    "min_separation_mm": -2.8,
+    "frame": 58,
+    "link": "right_finger",
+    "penetrating_frames": 3,
+    "first_last": [
+     57,
+     59
+    ]
+   },
+   "pd": {
+    "max_body_force_N": 16.55,
+    "force_frame": 58,
+    "force_link": "right_finger",
+    "min_separation_mm": -0.7,
+    "max_right_joint_dev_from_real_deg": 3.95,
+    "dev_frame": 194
+   }
+  },
+  {
+   "episode": 4,
+   "frames": 250,
+   "kinematic": {
+    "min_separation_mm": -3.1,
+    "frame": 193,
+    "link": "camera_link",
+    "penetrating_frames": 3,
+    "first_last": [
+     192,
+     194
+    ]
+   },
+   "pd": {
+    "max_body_force_N": 37.24,
+    "force_frame": 190,
+    "force_link": "camera_link",
+    "min_separation_mm": -0.0,
+    "max_right_joint_dev_from_real_deg": 3.94,
+    "dev_frame": 24
+   }
+  },
+  {
+   "episode": 5,
+   "frames": 255,
+   "kinematic": {
+    "min_separation_mm": -438.4,
+    "frame": 192,
+    "link": "right_finger",
+    "penetrating_frames": 41,
+    "first_last": [
+     71,
+     200
+    ]
+   },
+   "pd": {
+    "max_body_force_N": 171.71,
+    "force_frame": 190,
+    "force_link": "camera_link",
+    "min_separation_mm": -0.7,
+    "max_right_joint_dev_from_real_deg": 21.15,
+    "dev_frame": 195
+   }
+  },
+  {
+   "episode": 6,
+   "frames": 241,
+   "kinematic": {
+    "min_separation_mm": -5.1,
+    "frame": 92,
+    "link": "link4",
+    "penetrating_frames": 30,
+    "first_last": [
+     67,
+     96
+    ]
+   },
+   "pd": {
+    "max_body_force_N": 51.28,
+    "force_frame": 83,
+    "force_link": "link4",
+    "min_separation_mm": -0.1,
+    "max_right_joint_dev_from_real_deg": 4.03,
+    "dev_frame": 196
+   }
+  },
+  {
+   "episode": 7,
+   "frames": 261,
+   "kinematic": {
+    "min_separation_mm": -406.1,
+    "frame": 201,
+    "link": "right_finger",
+    "penetrating_frames": 12,
+    "first_last": [
+     195,
+     206
+    ]
+   },
+   "pd": {
+    "max_body_force_N": 86.23,
+    "force_frame": 200,
+    "force_link": "right_finger",
+    "min_separation_mm": -3.0,
+    "max_right_joint_dev_from_real_deg": 8.6,
+    "dev_frame": 203
+   }
+  },
+  {
+   "episode": 8,
+   "frames": 249,
+   "kinematic": {
+    "min_separation_mm": -424.8,
+    "frame": 191,
+    "link": "right_finger",
+    "penetrating_frames": 66,
+    "first_last": [
+     51,
+     193
+    ]
+   },
+   "pd": {
+    "max_body_force_N": 208.98,
+    "force_frame": 83,
+    "force_link": "camera_link",
+    "min_separation_mm": -3.5,
+    "max_right_joint_dev_from_real_deg": 9.18,
+    "dev_frame": 69
+   }
+  },
+  {
+   "episode": 9,
+   "frames": 253,
+   "kinematic": {
+    "min_separation_mm": -427.6,
+    "frame": 192,
+    "link": "right_finger",
+    "penetrating_frames": 10,
+    "first_last": [
+     187,
+     196
+    ]
+   },
+   "pd": {
+    "max_body_force_N": 60.39,
+    "force_frame": 190,
+    "force_link": "right_finger",
+    "min_separation_mm": -2.5,
+    "max_right_joint_dev_from_real_deg": 3.98,
+    "dev_frame": 104
+   }
+  }
+ ]
+}

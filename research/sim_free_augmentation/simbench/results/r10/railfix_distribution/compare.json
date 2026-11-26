@@ -1,0 +1,122 @@
+{
+ "summary": {
+  "before": {
+   "candidates": 895,
+   "certified": 152,
+   "certified_can": 130,
+   "target_positions": 154,
+   "target_positions_certified": 47,
+   "selected": 100,
+   "selection": {
+    "x_range_cm": 20.2,
+    "y_range_cm": 16.5,
+    "hull_area_cm2": 247.0,
+    "cells_3cm": 31,
+    "eval_nn_median_cm": 1.6,
+    "eval_nn_max_cm": 5.7,
+    "eval_nn_over_3cm": 6,
+    "rear_left_within_4cm": [
+     0,
+     0,
+     0
+    ]
+   },
+   "certified_positions": {
+    "x_range_cm": 20.2,
+    "y_range_cm": 16.5,
+    "hull_area_cm2": 253.0,
+    "cells_3cm": 28,
+    "eval_nn_median_cm": 1.3,
+    "eval_nn_max_cm": 5.7,
+    "eval_nn_over_3cm": 6,
+    "rear_left_within_4cm": [
+     0,
+     0,
+     0
+    ]
+   },
+   "reasons": {
+    "arm within 20 mm of the body": 281,
+    "other check (speed, IK, placement, schedule)": 360,
+    "repair needs a joint beyond its limit": 102,
+    "pass": 152
+   }
+  },
+  "after": {
+   "candidates": 895,
+   "certified": 157,
+   "certified_can": 135,
+   "target_positions": 154,
+   "target_positions_certified": 47,
+   "selected": 100,
+   "selection": {
+    "x_range_cm": 20.2,
+    "y_range_cm": 16.5,
+    "hull_area_cm2": 247.0,
+    "cells_3cm": 31,
+    "eval_nn_median_cm": 1.3,
+    "eval_nn_max_cm": 5.7,
+    "eval_nn_over_3cm": 6,
+    "rear_left_within_4cm": [
+     0,
+     0,
+     0
+    ]
+   },
+   "certified_positions": {
+    "x_range_cm": 20.2,
+    "y_range_cm": 16.5,
+    "hull_area_cm2": 253.0,
+    "cells_3cm": 28,
+    "eval_nn_median_cm": 1.3,
+    "eval_nn_max_cm": 5.7,
+    "eval_nn_over_3cm": 6,
+    "rear_left_within_4cm": [
+     0,
+     0,
+     0
+    ]
+   },
+   "reasons": {
+    "arm within 20 mm of the body": 262,
+    "other check (speed, IK, placement, schedule)": 372,
+    "repair needs a joint beyond its limit": 104,
+    "pass": 157
+   }
+  },
+  "flips": {
+   "fail_to_pass": 5,
+   "pass_to_fail": 0
+  },
+  "target_positions_newly_certified": 0,
+  "target_positions_lost": 0
+ },
+ "flips": [
+  [
+   "all",
+   "0",
+   "can_target_066"
+  ],
+  [
+   "all",
+   "3",
+   "can_target_049"
+  ],
+  [
+   "all",
+   "3",
+   "can_target_050"
+  ],
+  [
+   "extra",
+   "0",
+   "can_target_051"
+  ],
+  [
+   "extra",
+   "5",
+   "can_target_051"
+  ]
+ ],
+ "lost": []
+}

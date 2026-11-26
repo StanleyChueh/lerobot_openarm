@@ -1,0 +1,140 @@
+{
+ "collision": "decomp",
+ "source": "ethanCSL/openarm_pringles_lerobot_real_10_v00@cebdee98",
+ "usd": "/home/stanley/Stanley_ws/IsaacLab/source/isaaclab_assets/data/v1_camera_isaac/v1_camera_isaac.usd",
+ "physics_dt": 0.008333333333333333,
+ "substeps": 4,
+ "right_links": [
+  "openarm_right_link3",
+  "openarm_right_link4",
+  "openarm_right_link5",
+  "openarm_right_link6",
+  "openarm_right_link7",
+  "openarm_right_camera_link",
+  "openarm_right_ee_tcp",
+  "openarm_right_right_finger",
+  "openarm_right_left_finger"
+ ],
+ "collision_shapes": [
+  {
+   "path": "/World/Robot/openarm_body_link0/collisions/openarm_body_link0_collision/node_STL_BINARY_",
+   "type": "Xform",
+   "approximation": "convexDecomposition",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_link0/collisions/openarm_right_link0_collision/node_STL_BINARY_",
+   "type": "Xform",
+   "approximation": "convexHull",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_link1/collisions/openarm_right_link1_collision/node_STL_BINARY_",
+   "type": "Xform",
+   "approximation": "convexHull",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_link2/collisions/openarm_right_link2_collision/node_STL_BINARY_",
+   "type": "Xform",
+   "approximation": "convexHull",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_link3/collisions/openarm_right_link3_collision/node_STL_BINARY_",
+   "type": "Xform",
+   "approximation": "convexDecomposition",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_link4/collisions/openarm_right_link4_collision/node_STL_BINARY_",
+   "type": "Xform",
+   "approximation": "convexDecomposition",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_link5/collisions/openarm_right_link5_collision/node_STL_BINARY_",
+   "type": "Xform",
+   "approximation": "convexDecomposition",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_link6/collisions/openarm_right_link6_collision/node_STL_BINARY_",
+   "type": "Xform",
+   "approximation": "convexDecomposition",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_link7/collisions/openarm_right_link7_collision/node_STL_BINARY_",
+   "type": "Xform",
+   "approximation": "convexDecomposition",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_camera_link/collisions/openarm_right_camera_mesh_collision/Scene/mesh",
+   "type": "Mesh",
+   "approximation": "convexHull",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_right_finger/collisions/openarm_right_right_finger_visual/Scene/mesh",
+   "type": "Mesh",
+   "approximation": "convexDecomposition",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  },
+  {
+   "path": "/World/Robot/openarm_right_left_finger/collisions/openarm_right_left_finger_visual/Scene/mesh",
+   "type": "Mesh",
+   "approximation": "convexDecomposition",
+   "enabled": true,
+   "contact_offset": null,
+   "rest_offset": null
+  }
+ ],
+ "episodes": [
+  {
+   "episode": 8,
+   "frames": 249,
+   "kinematic": {
+    "min_separation_mm": -13.1,
+    "frame": 67,
+    "link": "right_finger",
+    "penetrating_frames": 2,
+    "first_last": [
+     65,
+     67
+    ]
+   },
+   "pd": {
+    "max_body_force_N": 0.0,
+    "force_frame": null,
+    "force_link": null,
+    "min_separation_mm": 3.0,
+    "max_right_joint_dev_from_real_deg": 3.68,
+    "dev_frame": 27
+   }
+  }
+ ]
+}

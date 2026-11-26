@@ -32,6 +32,21 @@ class SweptTests(unittest.TestCase):
         c = dict(state=np.array(state)[:, None], action=np.array(action)[:, None], objects=pose)
         return ck.check(rec, c)
 
+    def test_uncommanded_continuous_joint_is_static(self):
+        """A joint the dataset never commands (e.g. a mobile-base wheel) is held at neutral: no motion, no error."""
+        with TemporaryDirectory() as d:
+            urdf = Path(d) / "wheel.urdf"
+            sphere = '<collision><geometry><sphere radius=".01"/></geometry></collision>'
+            urdf.write_text('<robot name="w"><link name="body">' + sphere + '</link><link name="wheel">' + sphere +
+                            '</link><joint name="spin" type="continuous"><parent link="body"/><child link="wheel"/>'
+                            '<origin xyz="0 .5 0"/><axis xyz="0 0 1"/></joint><link name="tip">' + sphere +
+                            '</link><joint name="slide" type="prismatic"><parent link="body"/><child link="tip"/>'
+                            '<axis xyz="1 0 0"/><limit lower="-1" upper="1" effort="1" velocity="1"/></joint></robot>')
+            r = Robot(dict(urdf=str(urdf), arms={"arm": dict(joints=["slide"], state_indices=[0], tcp_frame="tip")}))
+            gate = SweptClearance(r, self.policy)
+            spin = r.m.idx_qs[r.m.getJointId("spin")]
+            self.assertTrue(np.all(gate.motion[:, spin:spin + 2] == 0))
+
     def test_inherited_overlap_rejected(self):
         self.assertEqual(self.gate.start_failure([0])["reason"], "fixed_start_below_margin")
         r = self.verify([0, .2], [.1, .2])
