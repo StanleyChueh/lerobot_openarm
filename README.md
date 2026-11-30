@@ -452,8 +452,8 @@ python -m lerobot_robot_openarm_umeow.robot_client \
   --policy_type=groot --pretrained_name_or_path=ethanCSL/openarm_pringles_lerobot_real_gr00t_v00 \
   --policy_device=cuda --actions_per_chunk=16 --chunk_size_threshold=0.5 \
   --aggregate_fn_name=latest_only --fps=30 \
-  --num_episodes=10 --episode_time_s=60 --reset_time_s=60 \
-  --record_repo_id=ethanCSL/eval_openarm_pringles_real_async_rtc_groot_v00
+  --num_episodes=100 --episode_time_s=12 --reset_time_s=3
+
 
 # pi0.5
 cd ~/Stanley_ws/lerobot_openarm
