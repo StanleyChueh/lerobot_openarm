@@ -440,6 +440,12 @@ python -m lerobot_robot_openarm_umeow.robot_client \
   --record_repo_id=ethanCSL/eval_openarm_pringles_real_async_rtc_smolvla_v00
 
 # GR00T N1.7
+## Pringles model: ethanCSL/openarm_pringles_lerobot_real_gr00t_v00
+## Prompt: Pick up the Pringles can with the right arm, hand it to the left arm
+## Battery insertion model: ethanCSL/openarm_insertbattery_lerobot_real_gr00t_v02
+## Prompt: Pick up the charging station with the left arm, and insert battery in it with the right arm
+## Wipe board model: ethanCSL/openarm_wipeboard_lerobot_real_gr00t_v02
+## Prompt: Left arm pass eraser to right arm to wipe off the board
 cd ~/Stanley_ws/lerobot_openarm
 source .venv/bin/activate
 unset PYTHONPATH
