@@ -185,6 +185,46 @@ PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True lerobot-train \
   --wandb.enable=true --dataset.image_transforms.enable=true --dataset.image_transforms.random_order=true --dataset.image_transforms.max_num_transforms=6
 ```
 
+#### Training-time RTC (smoother async + RTC)
+
+Training-time RTC ([Black et al. 2025, arXiv 2512.05964](https://arxiv.org/abs/2512.05964)) teaches the policy to
+continue the actions already committed while it was thinking. At inference those actions are fixed in place, with
+no guidance step, so there is no extra compute. It needs the `update_dev` fork at commit `30ba4d46` or later (GR00T and SmolVLA;
+pi0.5 already had it). Add one flag to the training command above:
+
+`--policy.rtc_training_max_delay=<d>`: the longest delay, in control steps, the model learns to continue from.
+Pick `d = ceil(worst inference latency in s × 30 fps) + 2`. It must stay below `chunk_size` and must not exceed the
+`execution_horizon` you evaluate with. Starting points: GR00T `6` (chunk 16, horizon 8), SmolVLA `8` (horizon 10),
+pi0.5 `10` (horizon 20). Fine-tuning from an existing checkpoint (`--policy.path=<your model>`) for a few thousand
+steps also works, but give the run a new `repo_id`.
+
+```bash
+# GR00T N1.7: the command above plus the flag (new repo_id / output_dir)
+lerobot-train --policy.type=groot --policy.base_model_path=nvidia/GR00T-N1.7-3B \
+  --policy.chunk_size=16 --policy.n_action_steps=16 \
+  --policy.use_relative_actions=true --policy.relative_exclude_joints='["LJ8", "RJ8"]' \
+  --policy.rtc_training_max_delay=6 \
+  --dataset.repo_id=ethanCSL/openarm_pringles_lerobot_real_v00 \
+  --policy.repo_id=ethanCSL/openarm_pringles_lerobot_real_gr00t_ttrtc_v00 \
+  --batch_size=64 --steps=20000 --policy.device=cuda \
+  --output_dir=outputs/train/openarm_pringles_lerobot_real_gr00t_ttrtc_v00 --job_name=openarm_pringles_lerobot_real_gr00t_ttrtc_v00 \
+  --wandb.enable=true --dataset.image_transforms.enable=true --dataset.image_transforms.random_order=true --dataset.image_transforms.max_num_transforms=6
+
+# SmolVLA: add  --policy.rtc_training_max_delay=8   (and a *_ttrtc_* repo_id / output_dir / job_name)
+# pi0.5:   add  --policy.rtc_training_max_delay=10  (and a *_ttrtc_* repo_id / output_dir / job_name)
+```
+
+Evaluate it with RTC mode `trained` instead of `guided`:
+
+- pi0.5: `lerobot-rollout --inference.type=rtc --inference.rtc.mode=trained`. This works in `.venv`, because official
+  `3f2c29ef` already supports it.
+- SmolVLA and GR00T: their configs carry `rtc_training_max_delay`, which `3f2c29ef` does not know. Evaluate them from
+  a venv with the updated `update_dev` installed. `policy_server --rtc=true` does not have a trained mode yet, so
+  async + trained RTC currently runs only through `lerobot-rollout --inference.type=rtc --inference.rtc.mode=trained`.
+- GR00T with relative actions: the leftover actions are re-anchored to the current state before they are used as
+  the prefix. Before this fix, GR00T with `use_relative_actions=true` silently dropped the RTC prefix, so earlier
+  GR00T "RTC" and "async + RTC" runs had no guidance.
+
 ### Step 5. Evaluate on the real robot: normal, RTC, async, async + RTC
 
 | mode | tool |
