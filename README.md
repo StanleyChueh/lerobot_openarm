@@ -190,7 +190,7 @@ PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True lerobot-train \
 Training-time RTC ([Black et al. 2025, arXiv 2512.05964](https://arxiv.org/abs/2512.05964)) teaches the policy to
 continue the actions already committed while it was thinking. At inference those actions are fixed in place, with
 no guidance step, so there is no extra compute. It needs the `update_dev` fork at commit `30ba4d46` or later (GR00T and SmolVLA;
-pi0.5 already had it). Add one flag to the training command above:
+pi0.5 already had it). The commands below are the ones above with one flag added and a new `*_ttrtc_*` name:
 
 `--policy.rtc_training_max_delay=<d>`: the longest delay, in control steps, the model learns to continue from.
 Pick `d = ceil(worst inference latency in s × 30 fps) + 2`. It must stay below `chunk_size` and must not exceed the
@@ -198,8 +198,15 @@ Pick `d = ceil(worst inference latency in s × 30 fps) + 2`. It must stay below 
 pi0.5 `10` (horizon 20). Fine-tuning from an existing checkpoint (`--policy.path=<your model>`) for a few thousand
 steps also works, but give the run a new `repo_id`.
 
+**SmolVLA** (`d=8`):
+
 ```bash
-# GR00T N1.7: the command above plus the flag (new repo_id / output_dir)
+lerobot-train   --policy.path=lerobot/smolvla_base   --policy.rtc_training_max_delay=8   --dataset.repo_id=ethanCSL/openarm_pringles_lerobot_real_v00   --rename_map='{"observation.images.right_wrist_cam": "observation.images.camera1", "observation.images.wrist_cam": "observation.images.camera2", "observation.images.body_cam": "observation.images.camera3"}'   --policy.repo_id=ethanCSL/openarm_pringles_lerobot_real_smolvla_ttrtc_v00   --batch_size=16 --steps=20000 --policy.device=cuda   --output_dir=outputs/train/openarm_pringles_lerobot_real_smolvla_ttrtc_v00   --job_name=openarm_pringles_lerobot_real_smolvla_ttrtc_v00   --wandb.enable=false --dataset.image_transforms.enable=true --dataset.image_transforms.random_order=true --dataset.image_transforms.max_num_transforms=6
+```
+
+**GR00T N1.7** (`d=6`):
+
+```bash
 lerobot-train --policy.type=groot --policy.base_model_path=nvidia/GR00T-N1.7-3B \
   --policy.chunk_size=16 --policy.n_action_steps=16 \
   --policy.use_relative_actions=true --policy.relative_exclude_joints='["LJ8", "RJ8"]' \
@@ -209,21 +216,26 @@ lerobot-train --policy.type=groot --policy.base_model_path=nvidia/GR00T-N1.7-3B 
   --batch_size=64 --steps=20000 --policy.device=cuda \
   --output_dir=outputs/train/openarm_pringles_lerobot_real_gr00t_ttrtc_v00 --job_name=openarm_pringles_lerobot_real_gr00t_ttrtc_v00 \
   --wandb.enable=true --dataset.image_transforms.enable=true --dataset.image_transforms.random_order=true --dataset.image_transforms.max_num_transforms=6
-
-# SmolVLA: add  --policy.rtc_training_max_delay=8   (and a *_ttrtc_* repo_id / output_dir / job_name)
-# pi0.5:   add  --policy.rtc_training_max_delay=10  (and a *_ttrtc_* repo_id / output_dir / job_name)
 ```
 
-Evaluate it with RTC mode `trained` instead of `guided`:
+**pi0.5** (`d=10`):
 
-- pi0.5: `lerobot-rollout --inference.type=rtc --inference.rtc.mode=trained`. This works in `.venv`, because official
-  `3f2c29ef` already supports it.
-- SmolVLA and GR00T: their configs carry `rtc_training_max_delay`, which `3f2c29ef` does not know. Evaluate them from
-  a venv with the updated `update_dev` installed. `policy_server --rtc=true` does not have a trained mode yet, so
-  async + trained RTC currently runs only through `lerobot-rollout --inference.type=rtc --inference.rtc.mode=trained`.
-- GR00T with relative actions: the leftover actions are re-anchored to the current state before they are used as
-  the prefix. Before this fix, GR00T with `use_relative_actions=true` silently dropped the RTC prefix, so earlier
-  GR00T "RTC" and "async + RTC" runs had no guidance.
+```bash
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True lerobot-train \
+  --policy.path=lerobot/pi05_base --policy.rtc_training_max_delay=10 \
+  --dataset.repo_id=ethanCSL/openarm_pringles_lerobot_real_v00 \
+  --rename_map='{"observation.images.body_cam": "observation.images.base_0_rgb", "observation.images.wrist_cam": "observation.images.left_wrist_0_rgb", "observation.images.right_wrist_cam": "observation.images.right_wrist_0_rgb"}' \
+  --policy.dtype=bfloat16 --policy.gradient_checkpointing=true \
+  --policy.repo_id=ethanCSL/openarm_pringles_lerobot_real_pi05_ttrtc_v00 \
+  --batch_size=32 --steps=30000 --policy.device=cuda \
+  --output_dir=outputs/train/openarm_pringles_lerobot_real_pi05_ttrtc_v00 --job_name=openarm_pringles_lerobot_real_pi05_ttrtc_v00 \
+  --wandb.enable=true --dataset.image_transforms.enable=true --dataset.image_transforms.random_order=true --dataset.image_transforms.max_num_transforms=6
+```
+
+Evaluate these models with RTC mode `trained`: see [Training-time RTC models](#ttrtc-eval) in Step 5.
+GR00T with relative actions needs `update_dev` at `30ba4d46` or later for RTC at all. Before that fix, GR00T with
+`use_relative_actions=true` silently dropped the RTC prefix, so earlier GR00T "RTC" and "async + RTC" runs ran
+without guidance.
 
 ### Step 5. Evaluate on the real robot: normal, RTC, async, async + RTC
 
@@ -259,9 +271,12 @@ All four modes use the same commands for both. Only the `source` line differs:
 |---|---|
 | `update_dev` | `source .venv/bin/activate` |
 | `update_dev_v2` | `source .venv-v2/bin/activate` |
+| `update_dev` >= `30ba4d46` with `--policy.rtc_training_max_delay` | `source .venv-v2/bin/activate` (fork on `update_dev`) |
 
-`.venv-v2` has the fork (`~/Stanley_ws/lerobot_experiment/lerobot`, branch `update_dev_v2`) installed editable,
-plus both plugins. Never run `uv sync` / `uv run` in it. Run the policy server and the robot client in the same venv.
+`.venv-v2` has the fork installed editable from `~/Stanley_ws/lerobot`, plus both plugins: it runs whichever branch
+is checked out there (`git -C ~/Stanley_ws/lerobot branch --show-current`). Training-time RTC models need
+`update_dev` checked out. Official `3f2c29ef` in `.venv` cannot load SmolVLA or GR00T configs that carry
+`rtc_training_max_delay`. Never run `uv sync` / `uv run` in it. Run the policy server and the robot client in the same venv.
 
 #### Normal
 
@@ -516,6 +531,140 @@ python -m lerobot_robot_openarm_umeow.robot_client \
   --aggregate_fn_name=latest_only --fps=30 \
   --num_episodes=10 --episode_time_s=60 --reset_time_s=60 \
   --record_repo_id=ethanCSL/eval_openarm_pringles_real_async_rtc_pi05_v00
+```
+
+<a id="ttrtc-eval"></a>
+#### Training-time RTC models (RTC mode `trained`)
+
+These are the models trained with `--policy.rtc_training_max_delay` ([Step 4](#training-time-rtc-smoother-async--rtc)).
+They use `.venv-v2` with `~/Stanley_ws/lerobot` on `update_dev` (>= `30ba4d46`). There is no guidance weight or
+schedule: the first `inference_delay` actions of the unexecuted tail are held fixed, with the delay capped at the
+checkpoint's `rtc_training_max_delay`. Keep `execution_horizon` >= that value.
+
+One-time: `.venv-v2` lacks the robot packages (`openarm_can`, `pinocchio`), so the openarm plugin does not import
+in it (checked 2026-12-02). Add them at the versions `.venv` uses:
+
+```bash
+cd ~/Stanley_ws/lerobot_openarm
+uv pip install --python .venv-v2/bin/python "openarm-can==1.2.8" "pin==3.7.0" "pynput==1.8.2"
+```
+
+RTC (`lerobot-rollout`). pi0.5 on the real arm: use async + trained RTC below.
+
+```bash
+# SmolVLA
+cd ~/Stanley_ws/lerobot_openarm
+source .venv-v2/bin/activate
+unset PYTHONPATH
+export LD_LIBRARY_PATH=/usr/local/cuda/lib64
+lerobot-rollout --strategy.type=episodic \
+  --inference.type=rtc --inference.rtc.mode=trained --inference.rtc.execution_horizon=10 \
+  --policy.path=ethanCSL/openarm_pringles_lerobot_real_smolvla_ttrtc_v00 \
+  --robot.type=openarm_umeow --robot.right_port=can0 --robot.left_port=can1 \
+  --robot.cameras="{body_cam: {type: opencv, index_or_path: /dev/rs_body, width: 640, height: 480, fps: 30}, wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_left, width: 640, height: 480, fps: 30}, right_wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_right, width: 640, height: 480, fps: 30}}" \
+  --rename_map='{"observation.images.right_wrist_cam": "observation.images.camera1", "observation.images.wrist_cam": "observation.images.camera2", "observation.images.body_cam": "observation.images.camera3"}' \
+  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
+  --dataset.repo_id=ethanCSL/rollout_smolvla_ttrtc_pringles_v00 --dataset.push_to_hub=true \
+  --dataset.single_task="Pick up the Pringles can with the right arm, hand it to the left arm" \
+  --dataset.num_episodes=10 --dataset.episode_time_s=60 --dataset.reset_time_s=60 \
+  --display_data=true
+
+# GR00T N1.7
+cd ~/Stanley_ws/lerobot_openarm
+source .venv-v2/bin/activate
+unset PYTHONPATH
+export LD_LIBRARY_PATH=/usr/local/cuda/lib64
+lerobot-rollout --strategy.type=episodic \
+  --inference.type=rtc --inference.rtc.mode=trained --inference.rtc.execution_horizon=8 \
+  --inference.queue_threshold=8 \
+  --policy.path=ethanCSL/openarm_pringles_lerobot_real_gr00t_ttrtc_v00 \
+  --robot.type=openarm_umeow --robot.right_port=can0 --robot.left_port=can1 \
+  --robot.cameras="{body_cam: {type: opencv, index_or_path: /dev/rs_body, width: 640, height: 480, fps: 30}, wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_left, width: 640, height: 480, fps: 30}, right_wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_right, width: 640, height: 480, fps: 30}}" \
+  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
+  --dataset.repo_id=ethanCSL/rollout_groot_ttrtc_pringles_v00 --dataset.push_to_hub=true \
+  --dataset.single_task="Pick up the Pringles can with the right arm, hand it to the left arm" \
+  --dataset.num_episodes=10 --dataset.episode_time_s=60 --dataset.reset_time_s=60 \
+  --display_data=true
+```
+
+Async + trained RTC. Terminal 1:
+
+```bash
+# SmolVLA
+cd ~/Stanley_ws/lerobot_openarm
+source .venv-v2/bin/activate
+unset PYTHONPATH
+export LD_LIBRARY_PATH=/usr/local/cuda/lib64
+python -m lerobot_robot_openarm_umeow.policy_server --host=127.0.0.1 --port=8080 \
+  --rtc=true --rtc_mode=trained --rtc_execution_horizon=10
+
+# GR00T N1.7
+cd ~/Stanley_ws/lerobot_openarm
+source .venv-v2/bin/activate
+unset PYTHONPATH
+export LD_LIBRARY_PATH=/usr/local/cuda/lib64
+python -m lerobot_robot_openarm_umeow.policy_server --host=127.0.0.1 --port=8080 \
+  --rtc=true --rtc_mode=trained --rtc_execution_horizon=8
+
+# pi0.5
+cd ~/Stanley_ws/lerobot_openarm
+source .venv-v2/bin/activate
+unset PYTHONPATH
+export LD_LIBRARY_PATH=/usr/local/cuda/lib64
+python -m lerobot_robot_openarm_umeow.policy_server --host=127.0.0.1 --port=8080 \
+  --rtc=true --rtc_mode=trained --rtc_execution_horizon=20
+```
+
+Terminal 2:
+
+```bash
+# SmolVLA
+cd ~/Stanley_ws/lerobot_openarm
+source .venv-v2/bin/activate
+unset PYTHONPATH
+export LD_LIBRARY_PATH=/usr/local/cuda/lib64
+python -m lerobot_robot_openarm_umeow.robot_client \
+  --server_address=127.0.0.1:8080 \
+  --robot.type=openarm_umeow --robot.right_port=can0 --robot.left_port=can1 \
+  --robot.cameras="{body_cam: {type: opencv, index_or_path: /dev/rs_body, width: 640, height: 480, fps: 30}, wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_left, width: 640, height: 480, fps: 30}, right_wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_right, width: 640, height: 480, fps: 30}}" \
+  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
+  --policy_type=smolvla --pretrained_name_or_path=ethanCSL/openarm_pringles_lerobot_real_smolvla_ttrtc_v00 \
+  --policy_device=cuda --actions_per_chunk=50 --chunk_size_threshold=0.5 \
+  --aggregate_fn_name=latest_only --fps=30 \
+  --num_episodes=10 --episode_time_s=60 --reset_time_s=60 \
+  --record_repo_id=ethanCSL/eval_openarm_pringles_real_async_ttrtc_smolvla_v00
+
+# GR00T N1.7
+cd ~/Stanley_ws/lerobot_openarm
+source .venv-v2/bin/activate
+unset PYTHONPATH
+export LD_LIBRARY_PATH=/usr/local/cuda/lib64
+python -m lerobot_robot_openarm_umeow.robot_client \
+  --server_address=127.0.0.1:8080 \
+  --robot.type=openarm_umeow --robot.right_port=can0 --robot.left_port=can1 \
+  --robot.cameras="{body_cam: {type: opencv, index_or_path: /dev/rs_body, width: 640, height: 480, fps: 30}, wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_left, width: 640, height: 480, fps: 30}, right_wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_right, width: 640, height: 480, fps: 30}}" \
+  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
+  --policy_type=groot --pretrained_name_or_path=ethanCSL/openarm_pringles_lerobot_real_gr00t_ttrtc_v00 \
+  --policy_device=cuda --actions_per_chunk=16 --chunk_size_threshold=0.5 \
+  --aggregate_fn_name=latest_only --fps=30 \
+  --num_episodes=10 --episode_time_s=60 --reset_time_s=60 \
+  --record_repo_id=ethanCSL/eval_openarm_pringles_real_async_ttrtc_groot_v00
+
+# pi0.5
+cd ~/Stanley_ws/lerobot_openarm
+source .venv-v2/bin/activate
+unset PYTHONPATH
+export LD_LIBRARY_PATH=/usr/local/cuda/lib64
+python -m lerobot_robot_openarm_umeow.robot_client \
+  --server_address=127.0.0.1:8080 \
+  --robot.type=openarm_umeow --robot.right_port=can0 --robot.left_port=can1 \
+  --robot.cameras="{body_cam: {type: opencv, index_or_path: /dev/rs_body, width: 640, height: 480, fps: 30}, wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_left, width: 640, height: 480, fps: 30}, right_wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_right, width: 640, height: 480, fps: 30}}" \
+  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
+  --policy_type=pi05 --pretrained_name_or_path=ethanCSL/openarm_pringles_lerobot_real_pi05_ttrtc_v00 \
+  --policy_device=cuda --actions_per_chunk=50 --chunk_size_threshold=0.5 \
+  --aggregate_fn_name=latest_only --fps=30 \
+  --num_episodes=10 --episode_time_s=60 --reset_time_s=60 \
+  --record_repo_id=ethanCSL/eval_openarm_pringles_real_async_ttrtc_pi05_v00
 ```
 
 #### Timing report

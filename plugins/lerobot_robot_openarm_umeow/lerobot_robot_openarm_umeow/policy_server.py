@@ -3,6 +3,7 @@
     python -m lerobot_robot_openarm_umeow.policy_server --host=127.0.0.1 --port=8080 [--policy_dtype=auto]
         [--obs_similarity_atol=0]
         [--rtc=true --rtc_execution_horizon=10 --rtc_max_guidance_weight=10.0 --rtc_prefix_attention_schedule=EXP]
+        [--rtc_mode=trained]   # checkpoints trained with --policy.rtc_training_max_delay > 0
 
 Same flags and behaviour as `python -m lerobot.async_inference.policy_server`, which this runs after
 patching a few things in it (none changes a policy that does not need it):
@@ -44,6 +45,11 @@ re-anchored to the new observation's state (lerobot's reanchor_relative_rtc_pref
 to execution_horizon, and predict_action_chunk(inference_delay=..., prev_chunk_left_over=...) is called with the
 delay estimated from the measured latency (lerobot's own helpers). The chunk is decoded whole and sent. Pair
 it with the client's --aggregate_fn_name=latest_only: the overlap is already blended by RTC.
+
+--rtc_mode=trained (training-time RTC, arXiv 2512.05964) holds the first inference_delay actions of the tail
+fixed instead of guiding toward them; the delay is capped by the checkpoint's rtc_training_max_delay. A GR00T
+pipeline re-encodes the tail itself (GrootN17PackInputsStep.encode_rtc_prefix: relative to the new state, with
+the per-horizon stats of its new rows). This needs the lerobot fork update_dev >= 30ba4d46.
 """
 
 import sys
@@ -53,7 +59,7 @@ from .policy_loading import load_bf16, require_async_inference, wants_bf16
 
 _POLICY_DTYPE = "auto"  # --policy_dtype, taken off the command line in main()
 _OBS_ATOL = 0.0  # --obs_similarity_atol (rad): 0 = never "too similar" (norm < 0 is never true)
-_RTC: dict = {"enabled": False, "execution_horizon": 10, "max_guidance_weight": 10.0,
+_RTC: dict = {"enabled": False, "mode": "guided", "execution_horizon": 10, "max_guidance_weight": 10.0,
               "prefix_attention_schedule": None}  # --rtc*, taken off the command line in main()
 
 
@@ -189,6 +195,8 @@ def _enable_rtc(server) -> None:
     if not supports_rtc_inference(policy):
         raise ValueError(f"policy type {policy.config.type!r} does not support RTC")
     kwargs = {"execution_horizon": _RTC["execution_horizon"], "max_guidance_weight": _RTC["max_guidance_weight"]}
+    if _RTC["mode"] != "guided":
+        kwargs["mode"] = _RTC["mode"]
     if _RTC["prefix_attention_schedule"]:
         from lerobot.configs import RTCAttentionSchedule
 
@@ -200,6 +208,10 @@ def _enable_rtc(server) -> None:
     server._openarm_relative = next(
         (s for s in steps if isinstance(s, RelativeActionsProcessorStep) and s.enabled), None)
     server._openarm_normalizer = next((s for s in steps if isinstance(s, NormalizerProcessorStep)), None)
+    # GR00T normalizes relative actions in its own pack step, so the tail is re-encoded there.
+    server._openarm_prefix_encoder = next(
+        (s for s in steps if callable(getattr(s, "encode_rtc_prefix", None))), None
+    ) if getattr(policy.config, "use_relative_actions", False) else None
     if server._openarm_relative is not None and server._openarm_relative.action_names is None:
         server._openarm_relative.action_names = list(
             getattr(policy.config, "action_feature_names", None) or server.lerobot_features["observation.state"]["names"])
@@ -241,7 +253,9 @@ def _rtc_chunk(server, observation):
         first = t_obs - prev["start"] + 1  # chunk row i is the action for timestep start + i
         if 0 <= first < prev["original"].shape[0]:
             tail, tail_abs = prev["original"][first:], prev["processed"][first:]
-    if tail is not None and server._openarm_relative is not None:
+    if tail is not None and getattr(server, "_openarm_prefix_encoder", None) is not None:
+        tail = server._openarm_prefix_encoder.encode_rtc_prefix(tail_abs, server._openarm_relative)
+    elif tail is not None and server._openarm_relative is not None:
         state = server._openarm_relative.get_cached_state()  # cached by the preprocessor run just before
         if state is not None:
             tail = reanchor_relative_rtc_prefix(
@@ -251,6 +265,10 @@ def _rtc_chunk(server, observation):
         tail = _normalize_prev_actions_length(tail.to(server.device), target_steps=_RTC["execution_horizon"])
     latencies = getattr(server, "_openarm_latencies", [])
     delay = math.ceil(max(latencies) / server.config.environment_dt) if (latencies and tail is not None) else 0
+    if _RTC["mode"] == "trained" and tail is not None:
+        # The hard prefix can only hold actions the checkpoint learned to continue and the queue still has.
+        max_delay = int(getattr(server.policy.config, "rtc_training_max_delay", 0))
+        delay = min(delay, max_delay, len(tail_abs), _RTC["execution_horizon"])
 
     t0 = time.perf_counter()
     chunk = server.policy.predict_action_chunk(observation, inference_delay=delay, prev_chunk_left_over=tail)
@@ -277,6 +295,8 @@ def main() -> None:
             _OBS_ATOL = float(arg.split("=", 1)[1])
         elif arg.startswith("--rtc="):
             _RTC["enabled"] = arg.split("=", 1)[1].lower() in ("1", "true", "yes")
+        elif arg.startswith("--rtc_mode="):
+            _RTC["mode"] = arg.split("=", 1)[1]
         elif arg.startswith("--rtc_execution_horizon="):
             _RTC["execution_horizon"] = int(arg.split("=", 1)[1])
         elif arg.startswith("--rtc_max_guidance_weight="):
