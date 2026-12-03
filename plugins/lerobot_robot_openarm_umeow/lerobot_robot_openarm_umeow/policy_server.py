@@ -250,7 +250,9 @@ def _rtc_chunk(server, observation):
     prev = getattr(server, "_openarm_prev", None)
     tail = tail_abs = None
     if prev is not None:
-        first = t_obs - prev["start"] + 1  # chunk row i is the action for timestep start + i
+        # Chunk row i is the action for timestep start + i, so the new chunk's row j (timestep t_obs + j) must be
+        # held to the old row for that same timestep. Row 0 (t_obs) is the action already sent; the client drops it.
+        first = t_obs - prev["start"]
         if 0 <= first < prev["original"].shape[0]:
             tail, tail_abs = prev["original"][first:], prev["processed"][first:]
     if tail is not None and getattr(server, "_openarm_prefix_encoder", None) is not None:
@@ -264,7 +266,8 @@ def _rtc_chunk(server, observation):
     if tail is not None:
         tail = _normalize_prev_actions_length(tail.to(server.device), target_steps=_RTC["execution_horizon"])
     latencies = getattr(server, "_openarm_latencies", [])
-    delay = math.ceil(max(latencies) / server.config.environment_dt) if (latencies and tail is not None) else 0
+    # +1: row 0 (already sent) is committed too, on top of the steps run while this chunk is computed.
+    delay = math.ceil(max(latencies) / server.config.environment_dt) + 1 if (latencies and tail is not None) else 0
     if _RTC["mode"] == "trained" and tail is not None:
         # The hard prefix can only hold actions the checkpoint learned to continue and the queue still has.
         max_delay = int(getattr(server.policy.config, "rtc_training_max_delay", 0))

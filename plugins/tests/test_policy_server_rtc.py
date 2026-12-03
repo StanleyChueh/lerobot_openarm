@@ -43,7 +43,7 @@ def fake_server(max_delay, latency_s, tail_rows):
     chunk = torch.arange(16 * 3, dtype=torch.float32).view(16, 3)
     return types.SimpleNamespace(
         _openarm_rtc_ready=True,
-        _openarm_obs_timestep=16 - tail_rows - 1,  # rows after this timestep are the unexecuted tail
+        _openarm_obs_timestep=16 - tail_rows,  # row t_obs (already sent) onward: the new chunk's rows 0..
         _openarm_prev={"start": 0, "original": chunk, "processed": chunk + 0.5},
         _openarm_prefix_encoder=FakeEncoder(),
         _openarm_relative=None,
@@ -68,6 +68,15 @@ check("pack step re-encodes the absolute unexecuted tail",
       torch.equal(server._openarm_prefix_encoder.seen, torch.arange(16 * 3, dtype=torch.float32).view(16, 3)[-10:] + 0.5))
 check("prefix is the re-encoded tail, trimmed to the horizon",
       prefix.shape == (8, 3) and torch.equal(prefix, server._openarm_prefix_encoder.seen[:8] * 10))
+
+# The new chunk's row j is timestep t_obs + j: it must be held to the old row of that same timestep.
+check("prefix row 0 is the old row for timestep t_obs", torch.equal(
+    server._openarm_prefix_encoder.seen[0], torch.arange(16 * 3, dtype=torch.float32).view(16, 3)[16 - 10] + 0.5))
+
+# 0.05 s = 2 steps run during inference, plus row 0 already sent: 3 rows are committed.
+server = fake_server(max_delay=6, latency_s=0.05, tail_rows=10)
+policy_server._rtc_chunk(server, observation={})
+check("delay counts the already-sent row 0", server.policy.calls[-1][0] == 3, f"delay={server.policy.calls[-1][0]}")
 
 # Only 3 actions left in the queue: the prefix cannot be longer than what will still be executed.
 server = fake_server(max_delay=6, latency_s=0.3, tail_rows=3)
