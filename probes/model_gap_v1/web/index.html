@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenArm Live View</title>
+<style>
+  :root { --bg: #e9ecef; --panel: rgba(255,255,255,.92); --fg: #1f2328; --mut: #5d6470; --acc: #c62f2f; --ok: #1f7a3a; --line: #cfd4da; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #1b1e23; --panel: rgba(30,33,38,.92); --fg: #e8e6e1; --mut: #a3a9b3; --acc: #ff6b6b; --ok: #5fd08a; --line: #3a3e45; } }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 14px/1.4 system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  #panel { position: absolute; left: 12px; top: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 220px; }
+  #panel h1 { font-size: 15px; margin: 0 0 4px; }
+  #status { color: var(--mut); margin-bottom: 6px; } #status.ok { color: var(--ok); } #status.bad { color: var(--acc); }
+  table { border-collapse: collapse; font-variant-numeric: tabular-nums; } td { padding: 1px 6px 1px 0; } td.v { text-align: right; }
+  #hint { color: var(--mut); font-size: 12px; margin-top: 6px; max-width: 240px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "urdf-loader": "https://cdn.jsdelivr.net/npm/urdf-loader@0.12.6/src/URDFLoader.js"
+} }
+</script>
+</head>
+<body>
+<div id="panel">
+  <h1>OpenArm 即時同步 · 官方 v1.0 URDF</h1>
+  <div id="status">連線中…</div>
+  <table id="joints"></table>
+  <div id="hint">右上方塊：點一面＝正視該面（正交投影）。拖曳旋轉、滾輪縮放、右鍵平移。</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import URDFLoader from 'urdf-loader';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight); renderer.autoClear = false;
+document.body.appendChild(renderer.domElement);
+const css = getComputedStyle(document.documentElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(css.getPropertyValue('--bg').trim());
+scene.add(new THREE.HemisphereLight(0xffffff, 0x666666, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(3, 5, 2); scene.add(sun);
+const grid = new THREE.GridHelper(2, 20, 0x888888, 0xbbbbbb); scene.add(grid);  // 10 cm squares on the floor
+
+// Orthographic camera = true "正視": no perspective, sizes and gaps read the same at any depth.
+const VIEW_H = 1.2;  // metres visible vertically at zoom 1
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -20, 20);
+function fit() { const a = innerWidth / innerHeight; cam.left = -VIEW_H * a / 2; cam.right = VIEW_H * a / 2; cam.top = VIEW_H / 2; cam.bottom = -VIEW_H / 2; cam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); }
+fit(); addEventListener('resize', fit);
+const controls = new OrbitControls(cam, renderer.domElement);
+controls.target.set(0.15, 0.45, 0.15);  // three.js is y-up: (robot x, robot z, -robot y)
+cam.position.set(3, 1.5, 2); controls.update();
+controls.addEventListener('start', () => cam.up.set(0, 1, 0));  // top/bottom views tilt `up`; orbiting expects y-up
+
+// URDF is z-up; turn it into three.js y-up.
+const loader = new URDFLoader(); loader.packages = { openarm_description: '/pkg' };
+let robot = null;
+loader.load('/robot.urdf', r => {
+  robot = r; r.rotation.x = -Math.PI / 2; scene.add(r);
+  r.traverse(o => { if (o.isMesh && /openarm_right_(hand|left_finger|right_finger|link7)/.test(nameOfLink(o))) { o.material = o.material.clone(); o.material.color?.set(0xd94a4a); } });
+});
+function nameOfLink(o) { while (o && !o.isURDFLink) o = o.parent; return o ? o.name : ''; }
+
+// ---- view cube (top-right), labelled in robot frame: 前 = robot +x, 左 = robot +y, 上 = robot +z ----
+const CUBE_PX = 150, cubeScene = new THREE.Scene(), cubeCam = new THREE.OrthographicCamera(-1.7, 1.7, 1.7, -1.7, 0.1, 10);
+cubeCam.position.set(0, 0, 4); cubeScene.add(new THREE.AmbientLight(0xffffff, 2.5));
+// BoxGeometry material order is +x, -x, +y, -y, +z, -z (three.js axes). three +z = robot -y (right side).
+const FACES = [['前 Front', [1, 0, 0]], ['後 Back', [-1, 0, 0]], ['上 Top', [0, 1, 0]], ['下 Bottom', [0, -1, 0]], ['右 Right', [0, 0, 1]], ['左 Left', [0, 0, -1]]];
+function label(t) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#f4f5f7'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#7a8594'; g.lineWidth = 10; g.strokeRect(5, 5, 246, 246);
+  g.fillStyle = '#1f2328'; g.font = 'bold 54px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const [zh, en] = t.split(' '); g.fillText(zh, 128, 108); g.font = '36px system-ui, sans-serif'; g.fillText(en, 128, 168);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshBasicMaterial({ map: tex }); }
+const cube = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), FACES.map(f => label(f[0]))); cubeScene.add(cube);
+let hoverFace = -1;
+
+const ray = new THREE.Raycaster();
+function cubeHit(ev) {
+  const x = ev.clientX - (innerWidth - CUBE_PX - 12), y = ev.clientY - 12;
+  if (x < 0 || y < 0 || x > CUBE_PX || y > CUBE_PX) return null;
+  ray.setFromCamera(new THREE.Vector2(x / CUBE_PX * 2 - 1, -(y / CUBE_PX * 2 - 1)), cubeCam);
+  const h = ray.intersectObject(cube)[0]; return h ? h.face.materialIndex : -1;
+}
+renderer.domElement.addEventListener('pointermove', ev => { const f = cubeHit(ev); hoverFace = f ?? -1; renderer.domElement.style.cursor = f >= 0 ? 'pointer' : ''; });
+renderer.domElement.addEventListener('pointerdown', ev => { const f = cubeHit(ev); if (f === null) return; ev.stopImmediatePropagation(); if (f >= 0) lookFrom(f); }, true);
+
+// Smoothly move the camera to look straight at one face. Top/bottom keep robot-front at the bottom of the screen.
+let anim = null;
+function lookFrom(i) {
+  const d = new THREE.Vector3(...FACES[i][1]), up = Math.abs(d.y) > 0.5 ? new THREE.Vector3(-d.y, 0, 0) : new THREE.Vector3(0, 1, 0);
+  const dist = cam.position.distanceTo(controls.target) || 3;
+  const q0 = cam.quaternion.clone(), m = new THREE.Matrix4().lookAt(d.clone().multiplyScalar(dist), new THREE.Vector3(), up);
+  anim = { t0: performance.now(), q0, q1: new THREE.Quaternion().setFromRotationMatrix(m), up, dist };
+}
+function step() {
+  if (!anim) return; const k = Math.min(1, (performance.now() - anim.t0) / 350), s = k * k * (3 - 2 * k);
+  const q = anim.q0.clone().slerp(anim.q1, s);
+  cam.position.copy(controls.target).add(new THREE.Vector3(0, 0, anim.dist).applyQuaternion(q)); cam.quaternion.copy(q);
+  if (k === 1) { cam.up.copy(anim.up); controls.update(); anim = null; }
+}
+
+// ---- live joints from the robot (server-sent events) ----
+const status = document.getElementById('status'), table = document.getElementById('joints');
+let frames = 0, tLast = performance.now(), rate = 0;
+const es = new EventSource('/stream');
+es.onopen = () => { status.textContent = '已連線，等待資料…'; status.className = 'ok'; };
+es.onerror = () => { status.textContent = '連線中斷（程式停了嗎？）'; status.className = 'bad'; };
+es.onmessage = ev => {
+  const m = JSON.parse(ev.data);
+  if (robot) for (const [k, v] of Object.entries(m.joints)) if (robot.joints[k]) robot.setJointValue(k, v);
+  frames++; const now = performance.now(); if (now - tLast > 1000) { rate = frames * 1000 / (now - tLast); frames = 0; tLast = now; }
+  status.textContent = `即時 ${rate.toFixed(0)} Hz${m.fake ? '（模擬資料，未接機器人）' : ''}`; status.className = 'ok';
+  table.innerHTML = Object.entries(m.raw).map(([k, v]) => `<tr><td>${k}</td><td class="v">${(v * 180 / Math.PI).toFixed(2)}°</td><td class="v">${v.toFixed(4)}</td></tr>`).join('');
+};
+
+function render() {
+  requestAnimationFrame(render); step(); if (!anim) controls.update();
+  renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.setScissorTest(false); renderer.clear(); renderer.render(scene, cam);
+  cube.quaternion.copy(cam.quaternion).invert();
+  cube.material.forEach((mt, i) => mt.color.set(i === hoverFace ? 0xffd27a : 0xffffff));
+  renderer.setScissorTest(true); renderer.setScissor(innerWidth - CUBE_PX - 12, innerHeight - CUBE_PX - 12, CUBE_PX, CUBE_PX);
+  renderer.setViewport(innerWidth - CUBE_PX - 12, innerHeight - CUBE_PX - 12, CUBE_PX, CUBE_PX); renderer.clearDepth(); renderer.render(cubeScene, cubeCam);
+}
+render();
+</script>
+</body>
+</html>

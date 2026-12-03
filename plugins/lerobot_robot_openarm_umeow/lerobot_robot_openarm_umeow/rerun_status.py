@@ -285,7 +285,9 @@ class StatusBoard:
     def start(self) -> None:
         if self._running or not _rerun_active():
             return
-        self.total = _argv_int("--dataset.num_episodes")
+        from . import auto_resume  # on a resume it rewrote num_episodes to the episodes still to add
+
+        self.total = auto_resume.TARGET_TOTAL or _argv_int("--dataset.num_episodes")
         self._install_hooks()
         self._running = True
         self._thread = threading.Thread(target=self._loop, daemon=True, name="rerun-status")

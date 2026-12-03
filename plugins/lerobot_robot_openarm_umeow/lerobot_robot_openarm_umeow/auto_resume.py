@@ -90,6 +90,7 @@ def _replace_on_push(repo_id: str) -> None:
 
 _DEFAULT_EPISODES = 50  # lerobot's DatasetRecordConfig.num_episodes
 _INSTALLED = [False]
+TARGET_TOTAL: int | None = None  # the user's --dataset.num_episodes before it is rewritten to "episodes to add"
 
 
 def install() -> None:
@@ -142,6 +143,8 @@ def install() -> None:
               f"={target} is the total to reach: nothing to record. Raise --dataset.num_episodes to record more.",
               flush=True)
         sys.exit(0)
+    global TARGET_TOTAL
+    TARGET_TOTAL = target
     _drop(argv, "--dataset.num_episodes")
     argv.append(f"--dataset.num_episodes={target - episodes}")  # lerobot counts episodes to add
     print(f"[openarm] {repo_id} already has {episodes} episode(s) in {folder}: continuing it"
