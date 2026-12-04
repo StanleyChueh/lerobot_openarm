@@ -1,0 +1,1157 @@
+{
+ "aloha_handover_block": {
+  "name": "aloha_handover_block",
+  "config": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/configs/r15/aloha_handover_block.yaml",
+  "start": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r12_robotwin_same_speed/handover_block/L",
+  "search": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 5.249149367335774,
+    "centre_err_cm": 12.87397778627195,
+    "reproj_px_median": 35.29783683006086,
+    "reproj_px_p95": 60.400824973905564
+   }
+  },
+  "refined": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 1.4764294878708586,
+    "centre_err_cm": 4.8841454683663486,
+    "reproj_px_median": 6.5106741657989655,
+    "reproj_px_p95": 11.501048079036448
+   }
+  },
+  "refine": {
+   "method": "contour ICP on arm masks (R06)",
+   "episodes_fit": [
+    0,
+    2
+   ],
+   "episodes_heldout": [
+    1,
+    3
+   ],
+   "rounds": [
+    {
+     "round": 0,
+     "contour_px_fit": [
+      17.383217132527882,
+      13.898433620744644
+     ],
+     "contour_px_heldout": [
+      15.029443891860996,
+      13.526101174763793
+     ],
+     "adopted": true,
+     "params7": [
+      -0.05194425338624902,
+      0.04729504522528132,
+      -0.12554502513671492,
+      0.03948304878695985,
+      0.06425169646679574,
+      -0.10365061136884335,
+      -0.054770644497765066
+     ],
+     "frames_fit": 116,
+     "frames_heldout": 130
+    },
+    {
+     "round": 1,
+     "contour_px_fit": [
+      12.081530311710518,
+      11.37712276178704
+     ],
+     "contour_px_heldout": [
+      12.050755220069812,
+      9.192359227603886
+     ],
+     "adopted": true,
+     "params7": [
+      -0.03888061475517248,
+      0.01965227905118045,
+      -0.11323795156460767,
+      0.020515077851255614,
+      0.05747302319245886,
+      -0.07897408169903342,
+      -0.054770644497765066
+     ],
+     "frames_fit": 126,
+     "frames_heldout": 134
+    }
+   ],
+   "runtime_s": 2926.6929540634155
+  },
+  "pass_5px": false,
+  "elapsed_s": 2960.925327062607
+ },
+ "aloha_move_can_pot": {
+  "name": "aloha_move_can_pot",
+  "config": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/configs/r15/aloha_move_can_pot.yaml",
+  "start": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r12_robotwin_same_speed/move_can_pot/L",
+  "search": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 7.7663052497371945,
+    "centre_err_cm": 11.620690209257452,
+    "reproj_px_median": 14.35260740195173,
+    "reproj_px_p95": 32.11233182343675
+   }
+  },
+  "refined": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 1.6027603405691881,
+    "centre_err_cm": 4.8230870988553445,
+    "reproj_px_median": 7.9319870858829375,
+    "reproj_px_p95": 21.82452340116302
+   }
+  },
+  "refine": {
+   "method": "contour ICP on arm masks (R06)",
+   "episodes_fit": [
+    1,
+    6
+   ],
+   "episodes_heldout": [
+    5,
+    8
+   ],
+   "rounds": [
+    {
+     "round": 0,
+     "contour_px_fit": [
+      12.459488453360745,
+      4.938759310749196
+     ],
+     "contour_px_heldout": [
+      17.156101209112546,
+      11.386843683599889
+     ],
+     "adopted": true,
+     "params7": [
+      -0.04307788505104949,
+      0.046058560270699295,
+      -0.13670547569449468,
+      0.021398355327649332,
+      0.07061246523855111,
+      -0.07752337920344177,
+      -0.1110076793602231
+     ],
+     "frames_fit": 60,
+     "frames_heldout": 62
+    },
+    {
+     "round": 1,
+     "contour_px_fit": [
+      8.017270938887405,
+      8.045202508894256
+     ],
+     "contour_px_heldout": [
+      9.005177214292992,
+      8.826681756375761
+     ],
+     "adopted": true,
+     "params7": [
+      -0.04345951972533886,
+      0.04984297658240027,
+      -0.13320402832473027,
+      0.020977649729945758,
+      0.07392101225757108,
+      -0.07752932893445452,
+      -0.1110076793602231
+     ],
+     "frames_fit": 69,
+     "frames_heldout": 70
+    }
+   ],
+   "runtime_s": 1488.8719627857208
+  },
+  "pass_5px": false,
+  "elapsed_s": 1522.6391253471375
+ },
+ "aloha_pick_dual_bottles": {
+  "name": "aloha_pick_dual_bottles",
+  "config": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/configs/r15/aloha_pick_dual_bottles.yaml",
+  "start": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r12_robotwin_same_speed/pick_dual_bottles/LR",
+  "search": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 3.5911043782056913,
+    "centre_err_cm": 4.161315049699863,
+    "reproj_px_median": 7.103332576668997,
+    "reproj_px_p95": 14.083453079063949
+   }
+  },
+  "refined": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 0.5747821924442719,
+    "centre_err_cm": 0.8366267131202096,
+    "reproj_px_median": 2.2729657195209416,
+    "reproj_px_p95": 3.8974574090577287
+   }
+  },
+  "refine": {
+   "method": "contour ICP on arm masks (R06)",
+   "episodes_fit": [
+    0,
+    2
+   ],
+   "episodes_heldout": [
+    1,
+    3
+   ],
+   "rounds": [
+    {
+     "round": 0,
+     "contour_px_fit": [
+      7.081624716034432,
+      3.764111491389531
+     ],
+     "contour_px_heldout": [
+      7.079293603013931,
+      3.540660085041153
+     ],
+     "adopted": true,
+     "params7": [
+      -0.034413605548575525,
+      0.03361795395862897,
+      -0.13527080093832855,
+      -0.005222290202324786,
+      0.06761915941245955,
+      -0.0469302688930866,
+      -0.014666794270964378
+     ],
+     "frames_fit": 60,
+     "frames_heldout": 62
+    },
+    {
+     "round": 1,
+     "contour_px_fit": [
+      3.6634270798113464,
+      3.626367259753653
+     ],
+     "contour_px_heldout": [
+      3.549660351029198,
+      3.6315071391098606
+     ],
+     "adopted": false,
+     "params7": [
+      -0.03170108994707002,
+      0.03342766174673578,
+      -0.13611815420521217,
+      -0.006114556955712724,
+      0.0674591386650628,
+      -0.0481084565924399,
+      -0.014666794270964378
+     ],
+     "frames_fit": 60,
+     "frames_heldout": 62
+    }
+   ],
+   "runtime_s": 1413.7061166763306
+  },
+  "pass_5px": true,
+  "elapsed_s": 1447.5080823898315
+ },
+ "aloha_place_container_plate": {
+  "name": "aloha_place_container_plate",
+  "config": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/configs/r15/aloha_place_container_plate.yaml",
+  "start": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r12_robotwin_same_speed/place_container_plate/L",
+  "search": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 4.728675344443826,
+    "centre_err_cm": 5.475427044263024,
+    "reproj_px_median": 14.642617739136233,
+    "reproj_px_p95": 22.77183601929445
+   }
+  },
+  "refined": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 0.934077576368803,
+    "centre_err_cm": 2.5399134128218925,
+    "reproj_px_median": 4.849685061199693,
+    "reproj_px_p95": 13.664571980172784
+   }
+  },
+  "refine": {
+   "method": "contour ICP on arm masks (R06)",
+   "episodes_fit": [
+    0,
+    5
+   ],
+   "episodes_heldout": [
+    2,
+    7
+   ],
+   "rounds": [
+    {
+     "round": 0,
+     "contour_px_fit": [
+      9.996970636556949,
+      5.171326547950793
+     ],
+     "contour_px_heldout": [
+      8.795912608553188,
+      3.554663152881134
+     ],
+     "adopted": true,
+     "params7": [
+      -0.035089642774346,
+      0.0400822993724046,
+      -0.1330594874656186,
+      0.005695814862913595,
+      0.06988392917053599,
+      -0.06213597468364496,
+      -0.05872050137010994
+     ],
+     "frames_fit": 75,
+     "frames_heldout": 80
+    },
+    {
+     "round": 1,
+     "contour_px_fit": [
+      4.933830303828905,
+      4.89954223820983
+     ],
+     "contour_px_heldout": [
+      3.8748522933741896,
+      3.842782232272028
+     ],
+     "adopted": true,
+     "params7": [
+      -0.031203252906203984,
+      0.043280455905888714,
+      -0.13445939618175845,
+      0.0036776528780356754,
+      0.07169227025594596,
+      -0.062455052011713086,
+      -0.05872050137010994
+     ],
+     "frames_fit": 75,
+     "frames_heldout": 80
+    }
+   ],
+   "runtime_s": 1551.4385936260223
+  },
+  "pass_5px": true,
+  "elapsed_s": 1585.277431488037
+ },
+ "aloha_place_empty_cup": {
+  "name": "aloha_place_empty_cup",
+  "config": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/configs/r15/aloha_place_empty_cup.yaml",
+  "start": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r12_robotwin_same_speed/place_empty_cup/L",
+  "search": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 8.768507917741708,
+    "centre_err_cm": 8.28594337427635,
+    "reproj_px_median": 25.77659308581921,
+    "reproj_px_p95": 43.89213857193806
+   }
+  },
+  "refined": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 0.5984306724801082,
+    "centre_err_cm": 2.580325388125673,
+    "reproj_px_median": 4.481803562334981,
+    "reproj_px_p95": 12.011278245675719
+   }
+  },
+  "refine": {
+   "method": "contour ICP on arm masks (R06)",
+   "episodes_fit": [
+    3,
+    8
+   ],
+   "episodes_heldout": [
+    5,
+    9
+   ],
+   "rounds": [
+    {
+     "round": 0,
+     "contour_px_fit": [
+      12.14469981317696,
+      6.2696781361601355
+     ],
+     "contour_px_heldout": [
+      12.83788599991555,
+      6.870457733177227
+     ],
+     "adopted": true,
+     "params7": [
+      -0.030587088484391452,
+      0.03712130021942438,
+      -0.1326497053945752,
+      0.0037579676758626723,
+      0.06860634111401706,
+      -0.0636996416301785,
+      -0.06072558097242488
+     ],
+     "frames_fit": 83,
+     "frames_heldout": 85
+    },
+    {
+     "round": 1,
+     "contour_px_fit": [
+      5.737045308949473,
+      5.703328446111587
+     ],
+     "contour_px_heldout": [
+      5.185329114319604,
+      5.366371841153354
+     ],
+     "adopted": false,
+     "params7": [
+      -0.026281735216696248,
+      0.03719547930653057,
+      -0.1325933934183977,
+      0.001949531111499092,
+      0.0689750452295379,
+      -0.06472631505027149,
+      -0.06072558097242488
+     ],
+     "frames_fit": 83,
+     "frames_heldout": 85
+    }
+   ],
+   "runtime_s": 1885.4184610843658
+  },
+  "pass_5px": true,
+  "elapsed_s": 1919.2262604236603
+ },
+ "aloha_stack_blocks_three": {
+  "name": "aloha_stack_blocks_three",
+  "config": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/configs/r15/aloha_stack_blocks_three.yaml",
+  "start": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r12_robotwin_same_speed/stack_blocks_three/LLR",
+  "search": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 3.782780537315883,
+    "centre_err_cm": 4.132197835724403,
+    "reproj_px_median": 11.592829361946919,
+    "reproj_px_p95": 23.205917999955467
+   }
+  },
+  "refined": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 0.25553665718025753,
+    "centre_err_cm": 0.9665498201627605,
+    "reproj_px_median": 2.5684441791728703,
+    "reproj_px_p95": 4.529630631601425
+   }
+  },
+  "refine": {
+   "method": "contour ICP on arm masks (R06)",
+   "episodes_fit": [
+    0
+   ],
+   "episodes_heldout": [
+    7
+   ],
+   "rounds": [
+    {
+     "round": 0,
+     "contour_px_fit": [
+      13.246762586040472,
+      12.121861255875157
+     ],
+     "contour_px_heldout": [
+      11.156766503555344,
+      9.749129281509898
+     ],
+     "adopted": true,
+     "params7": [
+      -0.04246631915365075,
+      0.021930044269849236,
+      -0.1333819946051595,
+      -0.011915482477454886,
+      0.06086415710789203,
+      -0.032705027840251644,
+      0.01991198049355654
+     ],
+     "frames_fit": 115,
+     "frames_heldout": 114
+    },
+    {
+     "round": 1,
+     "contour_px_fit": [
+      11.643216967143598,
+      11.507401827091075
+     ],
+     "contour_px_heldout": [
+      9.833662436065035,
+      9.636980902217195
+     ],
+     "adopted": true,
+     "params7": [
+      -0.030203247208147165,
+      0.025425090000676786,
+      -0.1343686930305247,
+      -0.017586174279320632,
+      0.06361471057772342,
+      -0.03597407829910049,
+      0.01991198049355654
+     ],
+     "frames_fit": 115,
+     "frames_heldout": 114
+    }
+   ],
+   "runtime_s": 2405.403136253357
+  },
+  "pass_5px": true,
+  "elapsed_s": 2439.394471645355
+ },
+ "aloha_stack_blocks_two": {
+  "name": "aloha_stack_blocks_two",
+  "config": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/configs/r15/aloha_stack_blocks_two.yaml",
+  "start": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r12_robotwin_same_speed/stack_blocks_two/LL",
+  "search": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 6.098105475703483,
+    "centre_err_cm": 6.686472506386925,
+    "reproj_px_median": 15.833374429659507,
+    "reproj_px_p95": 29.60535218024203
+   }
+  },
+  "refined": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 1.0842969279584205,
+    "centre_err_cm": 2.2683744182136167,
+    "reproj_px_median": 4.211671706886117,
+    "reproj_px_p95": 7.2637779117554615
+   }
+  },
+  "refine": {
+   "method": "contour ICP on arm masks (R06)",
+   "episodes_fit": [
+    0
+   ],
+   "episodes_heldout": [
+    7
+   ],
+   "rounds": [
+    {
+     "round": 0,
+     "contour_px_fit": [
+      14.016163202923176,
+      8.468898178768798
+     ],
+     "contour_px_heldout": [
+      12.806792583584198,
+      8.719122550542933
+     ],
+     "adopted": true,
+     "params7": [
+      -0.06314697400512491,
+      0.02628178449205514,
+      -0.13128391373801598,
+      0.01761399200517899,
+      0.061817550043499384,
+      -0.05236490110094971,
+      -0.038836708266848534
+     ],
+     "frames_fit": 77,
+     "frames_heldout": 74
+    },
+    {
+     "round": 1,
+     "contour_px_fit": [
+      8.558880972851506,
+      8.348104125776985
+     ],
+     "contour_px_heldout": [
+      9.678516106321423,
+      9.110030416413041
+     ],
+     "adopted": true,
+     "params7": [
+      -0.043288412966018305,
+      0.03619603858732277,
+      -0.13400527708824875,
+      0.006494812779012871,
+      0.06797746254462608,
+      -0.05580334678643739,
+      -0.038836708266848534
+     ],
+     "frames_fit": 77,
+     "frames_heldout": 74
+    }
+   ],
+   "runtime_s": 1657.912307024002
+  },
+  "pass_5px": true,
+  "elapsed_s": 1692.0484373569489
+ },
+ "franka_place_empty_cup": {
+  "name": "franka_place_empty_cup",
+  "config": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/configs/r15/franka_place_empty_cup.yaml",
+  "start": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r13_robotwin_franka/place_empty_cup/rig",
+  "search": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 39.208876099873414,
+    "reproj_px_p95": 53.60739916293084
+   },
+   "current": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 39.208876099873414,
+    "reproj_px_p95": 53.60739916293084
+   }
+  },
+  "refined": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 39.208876099873414,
+    "reproj_px_p95": 53.60739916293084
+   },
+   "current": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 39.208876099873414,
+    "reproj_px_p95": 53.60739916293084
+   }
+  },
+  "refine": {
+   "method": "contour ICP on arm masks (R06)",
+   "episodes_fit": [
+    2,
+    4
+   ],
+   "episodes_heldout": [
+    3,
+    5
+   ],
+   "rounds": [
+    {
+     "round": 0,
+     "contour_px_fit": [
+      8.678905471735598,
+      9.853384066909221
+     ],
+     "contour_px_heldout": [
+      9.501690250070983,
+      11.243738347094691
+     ],
+     "adopted": false,
+     "params7": [
+      0.01259233452828091,
+      -0.05352189688204489,
+      0.10056716188070612,
+      -0.005611942661289726,
+      -0.010965383582223646,
+      -0.036949973202554,
+      -0.022507062168566735
+     ],
+     "frames_fit": 48,
+     "frames_heldout": 51
+    }
+   ],
+   "runtime_s": 194.26624059677124
+  },
+  "pass_5px": false,
+  "elapsed_s": 433.4391222000122
+ },
+ "openarm_pringles": {
+  "name": "openarm_pringles",
+  "config": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/configs/r15/openarm_pringles.yaml",
+  "start": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r08_general_v05b/all",
+  "search": null,
+  "refined": null,
+  "refine": {
+   "method": "contour ICP on arm masks (R06)",
+   "episodes_fit": [
+    0,
+    2
+   ],
+   "episodes_heldout": [
+    1,
+    3
+   ],
+   "rounds": [
+    {
+     "round": 0,
+     "contour_px_fit": [
+      15.390319574848956,
+      14.837504373091685
+     ],
+     "contour_px_heldout": [
+      14.649914563511638,
+      14.293982467194612
+     ],
+     "adopted": true,
+     "params7": [
+      0.03612926846491206,
+      -0.002271019971957218,
+      0.0015873968436084004,
+      -0.03181743844964798,
+      -0.008984032904947144,
+      0.0012139165068393298,
+      0.020121677009833045
+     ],
+     "frames_fit": 136,
+     "frames_heldout": 126
+    },
+    {
+     "round": 1,
+     "contour_px_fit": [
+      14.664278744718265,
+      14.509400975762869
+     ],
+     "contour_px_heldout": [
+      15.319046242782795,
+      14.996801272248911
+     ],
+     "adopted": true,
+     "params7": [
+      0.03082426271220644,
+      -0.0194944329262201,
+      0.0007916190270878637,
+      -0.03175043264974061,
+      -0.017382965857146698,
+      0.0024400012080177946,
+      0.020121677009833045
+     ],
+     "frames_fit": 136,
+     "frames_heldout": 126
+    }
+   ],
+   "runtime_s": 1628.1052362918854
+  },
+  "pass_5px": null,
+  "elapsed_s": 1645.438189983368
+ },
+ "aloha_handover_block +r15b": {
+  "name": "aloha_handover_block",
+  "config": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/configs/r15b/aloha_handover_block.yaml",
+  "start": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r15_refine/aloha_handover_block",
+  "search": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 1.4764294878708586,
+    "centre_err_cm": 4.8841454683663486,
+    "reproj_px_median": 6.5106741657989655,
+    "reproj_px_p95": 11.501048079036448
+   }
+  },
+  "refined": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 0.80466897230074,
+    "centre_err_cm": 2.696788906480979,
+    "reproj_px_median": 3.358358165419437,
+    "reproj_px_p95": 6.964931284014273
+   }
+  },
+  "refine": {
+   "method": "contour ICP on arm masks (R06)",
+   "episodes_fit": [
+    0,
+    2
+   ],
+   "episodes_heldout": [
+    1,
+    3
+   ],
+   "rounds": [
+    {
+     "round": 0,
+     "contour_px_fit": [
+      10.809842484367525,
+      9.124325571229626
+     ],
+     "contour_px_heldout": [
+      7.82585019903772,
+      5.038134763693891
+     ],
+     "adopted": true,
+     "params7": [
+      -0.03946458564385769,
+      0.02262526531865064,
+      -0.133867923780913,
+      0.007345381106780291,
+      0.0620872648784502,
+      -0.061767394859173486,
+      -0.054770644497765066
+     ],
+     "frames_fit": 129,
+     "frames_heldout": 135
+    },
+    {
+     "round": 1,
+     "contour_px_fit": [
+      4.495568219786979,
+      4.572709187536184
+     ],
+     "contour_px_heldout": [
+      4.062375771707664,
+      4.121340474717318
+     ],
+     "adopted": false,
+     "params7": [
+      -0.03598177958469826,
+      0.03313354062455998,
+      -0.13494715195696083,
+      0.004382144097980545,
+      0.06734526362402402,
+      -0.060337669721058695,
+      -0.054770644497765066
+     ],
+     "frames_fit": 132,
+     "frames_heldout": 135
+    }
+   ],
+   "runtime_s": 3293.5375056266785
+  },
+  "pass_5px": true,
+  "elapsed_s": 3327.3243503570557
+ },
+ "aloha_move_can_pot +r15b": {
+  "name": "aloha_move_can_pot",
+  "config": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/configs/r15b/aloha_move_can_pot.yaml",
+  "start": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r15_refine/aloha_move_can_pot",
+  "search": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 1.6027603405691881,
+    "centre_err_cm": 4.8230870988553445,
+    "reproj_px_median": 7.9319870858829375,
+    "reproj_px_p95": 21.82452340116302
+   }
+  },
+  "refined": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 1.6027603405691881,
+    "centre_err_cm": 4.8230870988553445,
+    "reproj_px_median": 7.9319870858829375,
+    "reproj_px_p95": 21.82452340116302
+   }
+  },
+  "refine": {
+   "method": "contour ICP on arm masks (R06)",
+   "episodes_fit": [
+    1,
+    6
+   ],
+   "episodes_heldout": [
+    5,
+    8
+   ],
+   "rounds": [
+    {
+     "round": 0,
+     "contour_px_fit": [
+      7.974252597822882,
+      7.961238022641165
+     ],
+     "contour_px_heldout": [
+      9.23199450108334,
+      9.305752588323351
+     ],
+     "adopted": false,
+     "params7": [
+      -0.044236979484495745,
+      0.04954148214921507,
+      -0.1331641063730664,
+      0.02140651150004591,
+      0.07380243636650324,
+      -0.07734858000935274,
+      -0.1110076793602231
+     ],
+     "frames_fit": 69,
+     "frames_heldout": 70
+    }
+   ],
+   "runtime_s": 784.1459457874298
+  },
+  "pass_5px": false,
+  "elapsed_s": 817.6901376247406
+ },
+ "aloha_stack_blocks_three +r15b": {
+  "name": "aloha_stack_blocks_three",
+  "config": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/configs/r15b/aloha_stack_blocks_three.yaml",
+  "start": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r15_refine/aloha_stack_blocks_three",
+  "search": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 0.25553665718025753,
+    "centre_err_cm": 0.9665498201627605,
+    "reproj_px_median": 2.5684441791728703,
+    "reproj_px_p95": 4.529630631601425
+   }
+  },
+  "refined": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 0.25553665718025753,
+    "centre_err_cm": 0.9665498201627605,
+    "reproj_px_median": 2.5684441791728703,
+    "reproj_px_p95": 4.529630631601425
+   }
+  },
+  "refine": {
+   "method": "contour ICP on arm masks (R06)",
+   "episodes_fit": [
+    0
+   ],
+   "episodes_heldout": [
+    7
+   ],
+   "rounds": [
+    {
+     "round": 0,
+     "contour_px_fit": [
+      11.6256053385672,
+      11.6419388087558
+     ],
+     "contour_px_heldout": [
+      9.018157810376477,
+      9.029553731905922
+     ],
+     "adopted": false,
+     "params7": [
+      -0.028445719578728195,
+      0.02643015428721629,
+      -0.1345103276857198,
+      -0.018165127631205036,
+      0.06432501810754884,
+      -0.03670944594356751,
+      0.01991198049355654
+     ],
+     "frames_fit": 115,
+     "frames_heldout": 114
+    }
+   ],
+   "runtime_s": 1183.380714416504
+  },
+  "pass_5px": true,
+  "elapsed_s": 1216.9805488586426
+ },
+ "aloha_stack_blocks_two +r15b": {
+  "name": "aloha_stack_blocks_two",
+  "config": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/configs/r15b/aloha_stack_blocks_two.yaml",
+  "start": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r15_refine/aloha_stack_blocks_two",
+  "search": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 1.0842969279584205,
+    "centre_err_cm": 2.2683744182136167,
+    "reproj_px_median": 4.211671706886117,
+    "reproj_px_p95": 7.2637779117554615
+   }
+  },
+  "refined": {
+   "initial_guess": {
+    "rot_err_deg": 7.999948524065675,
+    "centre_err_cm": 7.999954562370945,
+    "reproj_px_median": 81.06702537225804,
+    "reproj_px_p95": 107.52390222783723
+   },
+   "current": {
+    "rot_err_deg": 0.7927804424147812,
+    "centre_err_cm": 2.0083418813125222,
+    "reproj_px_median": 3.3001149712511824,
+    "reproj_px_p95": 8.50114439383088
+   }
+  },
+  "refine": {
+   "method": "contour ICP on arm masks (R06)",
+   "episodes_fit": [
+    0
+   ],
+   "episodes_heldout": [
+    7
+   ],
+   "rounds": [
+    {
+     "round": 0,
+     "contour_px_fit": [
+      8.585340728643672,
+      8.506830109604753
+     ],
+     "contour_px_heldout": [
+      8.83315006744248,
+      8.742868436883162
+     ],
+     "adopted": true,
+     "params7": [
+      -0.03322215810318278,
+      0.03937927591090136,
+      -0.1355182703416542,
+      0.0014132137448719106,
+      0.07037990201490868,
+      -0.05775303253851982,
+      -0.038836708266848534
+     ],
+     "frames_fit": 77,
+     "frames_heldout": 74
+    },
+    {
+     "round": 1,
+     "contour_px_fit": [
+      8.599678059734725,
+      8.66697206457755
+     ],
+     "contour_px_heldout": [
+      8.438843457923968,
+      8.347467889730623
+     ],
+     "adopted": true,
+     "params7": [
+      -0.031144634692181733,
+      0.04058574779355291,
+      -0.13597121585697472,
+      0.0003505945898826246,
+      0.07110212015239425,
+      -0.058248855218362205,
+      -0.038836708266848534
+     ],
+     "frames_fit": 77,
+     "frames_heldout": 74
+    },
+    {
+     "round": 2,
+     "contour_px_fit": [
+      8.65965251401598,
+      8.657402956782656
+     ],
+     "contour_px_heldout": [
+      8.35555515843486,
+      8.416405800849606
+     ],
+     "adopted": false,
+     "params7": [
+      -0.03099572062831987,
+      0.040795673100552016,
+      -0.13611954956669464,
+      0.0002924259156569242,
+      0.07123485798807391,
+      -0.05832357358995388,
+      -0.038836708266848534
+     ],
+     "frames_fit": 77,
+     "frames_heldout": 74
+    }
+   ],
+   "runtime_s": 2415.9154901504517
+  },
+  "pass_5px": true,
+  "elapsed_s": 2449.6151995658875
+ }
+}

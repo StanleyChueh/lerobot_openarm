@@ -1,0 +1,114 @@
+{
+ "collision": "decomp",
+ "usd": "/home/stanley/Stanley_ws/IsaacLab/source/isaaclab_assets/data/v1_camera_isaac/v1_camera_isaac.usd",
+ "views": {
+  "overview": [
+   [
+    1.25,
+    -0.95,
+    1.05
+   ],
+   [
+    0.25,
+    0.0,
+    0.45
+   ]
+  ],
+  "closeup": [
+   [
+    0.42,
+    -0.38,
+    0.52
+   ],
+   [
+    0.02,
+    0.0,
+    0.37
+   ]
+  ],
+  "bodycam": {
+   "pos": [
+    0.05621,
+    -0.00305,
+    0.83062
+   ],
+   "rot": [
+    0.1872,
+    -0.68244,
+    0.69543,
+    -0.1249
+   ]
+  }
+ },
+ "episodes": [
+  {
+   "episode": 1000,
+   "frames": 280,
+   "kin_min_sep_mm": -37.6,
+   "kin_penetrating_frames": 51,
+   "kin_first_last": [
+    64,
+    114
+   ],
+   "pd_max_force_N": 208.72,
+   "pd_force_frames": 51,
+   "pd_min_sep_mm": -1.9,
+   "pd_max_dev_deg": 16.64,
+   "worst_frame": 89
+  },
+  {
+   "episode": 1001,
+   "frames": 263,
+   "kin_min_sep_mm": -101.6,
+   "kin_penetrating_frames": 52,
+   "kin_first_last": [
+    51,
+    104
+   ],
+   "pd_max_force_N": 6997.02,
+   "pd_force_frames": 52,
+   "pd_min_sep_mm": -66.2,
+   "pd_max_dev_deg": 5.01,
+   "worst_frame": 76
+  },
+  {
+   "episode": 1002,
+   "frames": 273,
+   "kin_min_sep_mm": null,
+   "kin_penetrating_frames": 0,
+   "kin_first_last": null,
+   "pd_max_force_N": 0.0,
+   "pd_force_frames": 0,
+   "pd_min_sep_mm": null,
+   "pd_max_dev_deg": 4.18,
+   "worst_frame": 0
+  },
+  {
+   "episode": 1003,
+   "frames": 250,
+   "kin_min_sep_mm": -2.3,
+   "kin_penetrating_frames": 6,
+   "kin_first_last": [
+    85,
+    90
+   ],
+   "pd_max_force_N": 0.0,
+   "pd_force_frames": 0,
+   "pd_min_sep_mm": 0.6,
+   "pd_max_dev_deg": 4.45,
+   "worst_frame": 87
+  },
+  {
+   "episode": 1004,
+   "frames": 253,
+   "kin_min_sep_mm": null,
+   "kin_penetrating_frames": 0,
+   "kin_first_last": null,
+   "pd_max_force_N": 0.0,
+   "pd_force_frames": 0,
+   "pd_min_sep_mm": 1.6,
+   "pd_max_dev_deg": 4.74,
+   "worst_frame": 0
+  }
+ ]
+}

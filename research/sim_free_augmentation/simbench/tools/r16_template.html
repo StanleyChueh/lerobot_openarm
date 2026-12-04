@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R16 Camera and Render Fixes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1b1f24;--mute:#68717d;--line:#e2e5ea;--ok:#2f9e57;--okbg:#2f9e5720;--half:#9ecbb0;--bad:#d9483b;--warn:#c98a00;
+--start:#e63232;--refined:#286eff;--truth:#28c83c;--fit:#8a4fd8;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121518;--card:#1b1f24;--fg:#e8ebef;--mute:#9aa3ae;--line:#2c323a;--ok:#46b86e;--okbg:#46b86e26;--half:#3f6e52;--bad:#ec6457;--warn:#e0a52a;--start:#f05a5a;--refined:#5a8fff;--truth:#3fd655;--fit:#b38cf0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121518;--card:#1b1f24;--fg:#e8ebef;--mute:#9aa3ae;--line:#2c323a;--ok:#46b86e;--okbg:#46b86e26;--half:#3f6e52;--bad:#ec6457;--warn:#e0a52a;--start:#f05a5a;--refined:#5a8fff;--truth:#3fd655;--fit:#b38cf0;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Inter,system-ui,sans-serif;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1180px;margin:0 auto;display:grid;gap:22px}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;text-wrap:balance;margin:0}
+h1{font-size:1.9rem}h2{font-size:1.25rem;margin-bottom:6px}
+.sub{color:var(--mute);margin:4px 0 0}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font:700 1.6rem "Space Grotesk",sans-serif;color:var(--c)}.kpi span{color:var(--mute);font-size:.9rem}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(var(--w,260px),1fr))}
+figure{margin:0;min-width:0}figure img,figure video{width:100%;display:block;border-radius:8px;background:#000}
+figcaption{font-size:.85rem;color:var(--mute);margin-top:4px}
+svg{width:100%;height:auto;font:12px Inter,sans-serif;fill:var(--fg)}svg .m{fill:var(--mute);font-size:11px}svg .v{font-weight:600}svg .in{fill:#fff;font-weight:600}svg .w{fill:var(--warn);font-weight:600}
+.two{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--mute);margin:4px 0 10px}
+.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px;background:var(--c)}
+.okt{color:var(--ok);font-weight:600}.badt{color:var(--bad);font-weight:600}
+.probs{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.prob{border:1px solid var(--line);border-top:4px solid var(--bad);border-radius:10px;padding:12px;display:grid;gap:8px;align-content:start}
+.prob h3{margin:0;font:600 1rem "Space Grotesk",sans-serif}.prob p{margin:0;font-size:.9rem}.prob .nx{color:var(--mute)}
+.prob.new{border-top-color:var(--warn)}.tag{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--warn)}
+table{border-collapse:collapse;font-size:.88rem;width:100%}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+.tw{overflow-x:auto}.y{color:var(--ok);font-weight:700}.n{color:var(--bad);font-weight:700}.p{color:var(--warn);font-weight:700}
+ol{margin:0;padding-left:20px}a{color:var(--refined)}
+</style></head><body><main>
+</head><body><main>
+<header><h1>R16 · the three status-page problems</h1>
+<p class="sub">29 Nov 2026. Camera checked against RoboTwin's recorded camera (read only for scoring). Gate fixed before running: median ≤ 5 px. Earlier page: <a href="../r15/status.html">status</a>.</p></header>
+
+<div class="kpis">
+<div class="kpi" style="--c:var(--ok)"><b>7/7 · {{RIGPX}}</b><span>Aloha tasks pass with ONE camera for the rig (R15: 5/7); every per-task variant left one task failing</span></div>
+<div class="kpi" style="--c:var(--ok)"><b>17 → {{FR_R}}</b><span>Franka place_empty_cup camera error (R15 page said 39 px: it counted grid points outside the 320×240 image)</span></div>
+<div class="kpi" style="--c:var(--ok)"><b>5/5 · {{FRIG}}</b><span>Franka tasks pass with one rig camera (per-task rule on 4 unseen tasks: {{RULEPASS}})</span></div>
+<div class="kpi" style="--c:var(--ok)"><b>{{RA}} → {{RS}} min</b><span>R12 render time if we select before rendering; same coverage</span></div>
+</div>
+
+<section><h2>1 · Why move_can_pot failed</h2>
+<p class="sub">The silhouette fit (<code>--search</code>) trades zoom for distance: a wrongly zoomed camera a bit further away looks almost the same. <code>--refine</code> never fixed the zoom. move_can_pot had the worst zoom (11 % off): only one arm moves, near the image edge, so there is little depth change to tell zoom from distance.</p>
+<div class="two"><div>{{C1}}<p class="sub">Each dot: one Aloha task, R15. Zoom error predicts the final error.</p></div>
+<div>{{C2}}
+<div class="legend"><span><i style="--c:var(--start)"></i>R15</span><span><i style="--c:var(--refined)"></i>R16: zoom reset at refine only</span><span><i style="--c:var(--fit)"></i>R16 fit: zoom fitted from images</span><span><i style="--c:var(--ok)"></i>R16c: known zoom in search and refine (fix)</span></div></div></div>
+<div class="tw" style="margin-top:10px"><table><tr><th>what we tried for move_can_pot</th><th>result</th></tr>
+<tr><td>R16: reset the zoom only at <code>--refine</code> (search pose was fitted with the wrong zoom)</td><td class="n">{{MCPT}}</td></tr>
+<tr><td>R16 fit: fit zoom together with pose from the arm edges</td><td>{{MCPF}}, but handover drifted to {{HOF}} (zoom 0.70×): unsafe</td></tr>
+<tr><td>calibrate on all demos of the rig (no object model)</td><td class="n">{{RIGMCP}}</td></tr>
+<tr><td>R16c: known zoom in <code>--search</code> and <code>--refine</code></td><td class="y">{{MCPC}}, but place_empty_cup: search locked onto a camera 22° off ({{CUPC}})</td></tr>
+<tr><td><b>one camera for the rig</b> (below)</td><td class="y"><b>{{RIGPX}} for all 7 tasks</b></td></tr></table></div>
+<h3 style="margin-top:14px">The fix: the camera belongs to the rig, not to a task</h3>
+<p class="sub">Every per-task variant passed 6/7 and failed a different task: one task's images can leave the camera ambiguous (move_can_pot: two cameras 7.4 px and 2.75 px score the same on both image scores). All 7 RoboTwin Aloha tasks share one camera, so: (1) collect every camera any task produced ({{NCAND}} candidates); (2) pick the one with the lowest track cost pooled over all 7 tasks (a coarse guard: cameras 20–107 px off score 10.3–17.8, but everything from 0.7 to 17 px scores 7.8–9.1, so it only removes gross failures; its pick was 4.85 px); (3) refine ONE camera by contour ICP on edge frames pooled from all 7 tasks (~400 fit frames vs 60–130 per task), known zoom, held-out stop rule. Start {{RIGSTART}} → <b>{{RIGPX}}</b>. No step reads the recorded camera; it is used only for this score.</p>
+<p class="sub">Also learned: fitting the zoom from images alone is not safe (handover drifted to 0.70×); use the camera's own intrinsics (simulator config; RealSense factory values on OpenArm).</p>
+</section>
+
+<section><h2>2 · Franka: the arm is barely visible</h2>
+<figure><img src="media/franka_visibility_sheet.jpg" alt="Franka frames with recorded-camera outline"><figcaption>One demo, 8 frames, outline from the recorded camera. The arm is out of view for the first ~25 frames; later only the white hand shows, at the edge, on a white table.</figcaption></figure>
+<div class="two" style="margin-top:12px"><div>
+<h3>Silhouette score picks the wrong camera</h3>
+<table><tr><th>Franka, still frames</th><th>silhouette IoU (higher wins)</th></tr><tr><td>--search camera (17 px off)</td><td class="n">0.233</td></tr><tr><td>recorded camera</td><td>0.221</td></tr></table>
+<h3 style="margin-top:12px">Track score picks the right one</h3>
+<table><tr><th>Franka</th><th>track cost (lower wins)</th></tr><tr><td>guess</td><td>6.94</td></tr><tr><td>--search camera</td><td>6.47</td></tr><tr><td>recorded camera</td><td class="y">4.81</td></tr></table>
+<p class="sub">New <code>calibrate --tracks</code> (after Kalib): OpenCV point tracks on whatever moves; for a candidate camera each track is triangulated in each robot part's frame, using the part's exact pose from the recorded joints, and must lie on that part's URDF surface. No silhouette, works with any visibility. A first version without the surface term found a false optimum; rejected and kept.</p>
+</div><div>
+<figure><img src="media/cam_franka_place_empty_cup.jpg" alt="Franka camera overlay"><figcaption>green = recorded, red = R15 (17 px), blue = R16 tracks + refine: {{FR_R}} ({{FR_CM}})</figcaption></figure>
+</div></div>
+<h3>Rule (no ground truth used): <code>--search</code>; if its own held-out check does not adopt it → <code>--tracks</code>; then <code>--refine</code></h3>
+<div class="two"><div><div class="tw"><table><tr><th>unseen Franka task</th><th>start</th><th>start error</th><th>after refine</th></tr>{{RULEROWS}}</table></div>
+<p class="sub">Rule fixed before these 4 tasks ran (only place_empty_cup was seen). <b>move_can_pot fails:</b> the silhouette search improved its own held-out score with a camera 21° off, so the rule kept it; the tracks route also fails there ({{FMCP_TR}} after refine). Only the hand ever shows, cropped in a corner, carrying the can (below): one task's images cannot pin the camera. Remedy, run: the same per-rig step as Aloha (all Franka candidates → pooled track cost picks the {{FR_R}} camera, the recorded camera ranks next → pooled refine) gives one Franka camera at <b>{{FRIG}}</b>, so all 5 Franka tasks pass, move_can_pot included. (The pooled refine moved it from 0.95 to 1.6 px: still well inside the gate.)</p>
+<figure><img src="media/franka_move_can_pot_visibility.jpg" alt="Franka move_can_pot frames"><figcaption>Franka move_can_pot, recorded-camera outline: only the hand, in the top-left corner.</figcaption></figure></div>
+<div><div class="tw"><table><tr><th>tracks alone (from the 8 cm / 8° guess)</th><th>guess</th><th>tracks</th><th>time</th></tr>{{TRROWS}}</table></div>
+<p class="sub">Also a good start on most Aloha tasks; fails on move_can_pot (arm at the image edge; tracks fall on the can and pot).</p></div></div>
+</section>
+
+<section><h2>3 · 66 % of renders thrown away</h2>
+<p class="sub">These were not quality failures: R12 rendered every passing candidate, then the even-coverage rule kept 2 per 3 cm cell. The rule only needs positions, so it can run <b>before</b> rendering. The distortion tie-break it loses did not help (selected median 0.47 vs 0.45 for all candidates, handover).</p>
+<div class="two"><div>{{C3}}<div class="legend"><span><i style="--c:var(--bad)"></i>render all passing (R12)</span><span><i style="--c:var(--ok)"></i>render the selection only</span></div>
+<p class="sub">From R12's own per-episode render logs. Identical per-cell coverage on {{SAME}} tasks. <code>balanced_select.py --prerender</code> + <code>sfagen render --only</code>. End-to-end check (move_can_pot): only the 5 selected episodes were rendered, and the normal selection run afterwards picked exactly those 5.</p></div>
+<div><h3>The broken arm is mostly the camera</h3>
+<p class="sub">The renderer copies real pixels of the arm from the source frame. With R12's 35 px-off camera it copied table pixels as "arm", hence the white smear. Texture bank (<code>render.robot_texture</code>): fill remaining arm pixels with each surface point's colour from other frames of the same demo. On the broken episode, missing arm pixels {{TEX0}} % → {{TEX1}} %.</p>
+<div class="tw"><table><tr><th>render benchmark, handover (real frame re-rendered from another real frame)</th><th>base</th><th>+ texture bank</th><th>difference [95 % CI]</th></tr>{{BROWS}}</table></div>
+<p class="sub">Refined vs R12 camera: <b>+3.6 dB</b> [2.8, 4.7] (better in 84 % of 134 frame pairs); refined + texture bank vs R12: <b>+5.4 dB</b> (87 %). The texture bank only helps once the camera is right.</p>
+<figure><img src="media/bench_frames.jpg" alt="benchmark frame: real vs three renders"><figcaption>Median pair (handover demo 7, frame 130 → 145). Right camera puts the arm in the right place; the texture bank fills part of the remaining holes. White holes on the gripper are still there: not solved.</figcaption></figure>
+</div></div>
+</section>
+
+<section><h2>Papers used</h2><ul>
+<li><a href="https://arxiv.org/abs/2408.10562">Kalib</a>: track a point on the robot + forward kinematics + PnP; works with partial view → <code>--tracks</code>.</li>
+<li><a href="https://arxiv.org/abs/2410.09293">EasyHeC++</a>, <a href="https://arxiv.org/abs/2305.01191">EasyHeC</a>: mask render-and-compare (our <code>--search</code>/<code>--refine</code>); EasyHeC needs the full arm in view.</li>
+<li><a href="https://arxiv.org/abs/2409.10441">CtRNet-X</a>, <a href="https://arxiv.org/abs/2411.17662">RoboPEPP</a>: partly visible robots (learned keypoints; not used, need training).</li>
+<li><a href="https://arxiv.org/abs/2409.03403">RoVi-Aug</a>: inpaint + paste a rendered robot (generative); we keep real pixels and add a per-point texture bank instead.</li>
+</ul></section>
+</main></body></html>

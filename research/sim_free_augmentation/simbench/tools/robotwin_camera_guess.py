@@ -13,11 +13,12 @@ from scipy.spatial.transform import Rotation as Rot
 ap = argparse.ArgumentParser(); ap.add_argument("emb"); ap.add_argument("camcfg"); ap.add_argument("truth")
 ap.add_argument("--seed", type=int, default=0); ap.add_argument("--deg", type=float, default=8.0); ap.add_argument("--m", type=float, default=0.08)
 ap.add_argument("--width", type=int, default=640); ap.add_argument("--height", type=int, default=480)
+ap.add_argument("--type", default="D435")  # task config head_camera_type, used when the embodiment entry has no type
 a = ap.parse_args()
 cfg = yaml.safe_load((Path(a.emb) / "config.yml").read_text())
 head = next(c for c in cfg["static_camera_list"] if c["name"] == "head_camera")
-fovy = yaml.safe_load(Path(a.camcfg).read_text())[head["type"]]["fovy"]
-rp = np.asarray(cfg["robot_pose"][0], float); R_wb = Rot.from_quat(rp[3:], scalar_first=True).as_matrix(); p_wb = rp[:3]
+fovy = yaml.safe_load(Path(a.camcfg).read_text())[head.get("type", a.type)]["fovy"]
+rp = np.asarray(cfg["robot_pose"][0], float); R_wb = Rot.from_quat(rp[3:], scalar_first=True).as_matrix(); p_wb = rp[:3] * [1, 1, 0]  # benchmark frame: robot_pose x/y/yaw at floor height (aloha: unchanged, z = 0); make_dual_urdf.py root
 f = np.asarray(head["forward"], float); f /= np.linalg.norm(f); l = np.asarray(head["left"], float); l /= np.linalg.norm(l); up = np.cross(f, l)
 R_wc = np.stack([-l, -up, f], 1)                      # OpenCV axes (x right, y down, z forward) in the world
 R = R_wb.T @ R_wc; t = R_wb.T @ (np.asarray(head["position"], float) - p_wb)

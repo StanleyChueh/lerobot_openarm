@@ -9,14 +9,14 @@ of the spawn area falls in it).
                                          +-1 cm (inside the arena), one fill config per episode group (object targets
                                          only; same rules/gates; recon cache, rig files copied from the group dir)
 Usage: r11_arena.py {cells|coverage|fill} TASK ... (TASK_DIR = RUN/<task>, holding one dir per group)"""
-import collections, copy, json, shutil, sys
+import collections, copy, json, os, shutil, sys
 from pathlib import Path
 
 import numpy as np, yaml
 from scipy.spatial.transform import Rotation
 
-HERE = Path(__file__).resolve().parents[1]; C = HERE / "configs/robotwin"; STEP = 0.03
-A = yaml.safe_load((C / "arenas.yaml").read_text())
+HERE = Path(__file__).resolve().parents[1]; C = Path(os.environ.get("SFAGEN_RT_CONFIGS", HERE / "configs/robotwin")); STEP = 0.03  # R13: robot config dir
+A = yaml.safe_load((HERE / "configs/robotwin/arenas.yaml").read_text())  # spawn areas: task-level, same frame for every robot
 _p = np.array(A["robot_pose"], float); ROT = Rotation.from_quat(_p[3:], scalar_first=True).as_matrix()[:2, :2]; BASE = _p[:2]
 to_world = lambda xy: np.atleast_2d(xy) @ ROT.T + BASE  # noqa: E731  (robot frame -> world, yaw only)
 to_robot = lambda xy: (np.atleast_2d(xy) - BASE) @ ROT  # noqa: E731

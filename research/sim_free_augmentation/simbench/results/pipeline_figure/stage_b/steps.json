@@ -1,0 +1,55 @@
+{
+ "episode": 3,
+ "frames": 274,
+ "grasp_frame": 55,
+ "grasping_arm": "L",
+ "step2": {
+  "pipeline_lag": 0.0,
+  "best_lag_by_mask_iou": -0.25,
+  "iou_at_pipeline": 0.814346062555167,
+  "iou_at_0": 0.814346062555167,
+  "frame_shown": 122
+ },
+ "step3": {
+  "frame": 85,
+  "parts_visible": 7
+ },
+ "step5": {
+  "table_z_m": 0.736111640326567,
+  "rule": "lowest arm point - 5 mm",
+  "lowest_arm_z_m": 0.741111640326567
+ },
+ "step6": {
+  "box_dims_cm": [
+   22.5,
+   9.4,
+   20.0
+  ],
+  "proxy": "box",
+  "true_block_cm": "6 x 6 x 20 (RoboTwin handover block, from R12/R17 notes)"
+ },
+ "step7": {
+  "segments": [
+   [
+    "table",
+    0,
+    58
+   ],
+   [
+    "L",
+    58,
+    183
+   ],
+   [
+    "R",
+    183,
+    260
+   ],
+   [
+    "placed",
+    260,
+    274
+   ]
+  ]
+ }
+}

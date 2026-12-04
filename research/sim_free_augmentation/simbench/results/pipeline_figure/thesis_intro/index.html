@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>論文緒論草稿</title>
+<style>
+:root{--ink:#1d2433;--muted:#5b6475;--line:#d9dde4;--card:#f7f8fa;--blue:#2f5ea8;--green:#2f7d4a;--orange:#b0611a}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:16px/1.85 "Noto Sans TC","PingFang TC","Microsoft JhengHei",Helvetica,Arial,sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 16px 80px}h1{font-size:28px;margin:0 0 6px}h2{font-size:23px;margin:34px 0 10px;border-bottom:2px solid var(--line);padding-bottom:4px}
+h3{font-size:19px;margin:26px 0 6px}p{margin:8px 0;text-align:justify}.sub{color:var(--muted);font-size:14.5px}a{color:var(--blue)}
+figure{margin:16px 0;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}figure img{width:100%;display:block}figcaption{font-size:14px;color:var(--muted);margin-top:6px;text-align:justify}
+mark.todo{background:#fff1c2;color:#7a4b00;padding:0 3px;border-radius:3px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 6px;position:sticky;top:0;background:#fff;padding:8px 0;z-index:2;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;font-size:15px;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:4px 16px;cursor:pointer}.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ver{display:none}.ver.on{display:block}table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.6}th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}th{background:#f0f2f5}
+.note{background:#fff8e6;border:1px solid #f0d9a0;border-radius:8px;padding:10px 14px;font-size:14.5px;margin:12px 0}ol.ref{font-size:14px;line-height:1.6}ol.ref li{margin:4px 0}
+ul,ol{padding-left:24px}li{margin:3px 0}.chk{color:#b3261e;font-size:12.5px}
+@media print{.tabs{display:none}.ver{display:block!important;page-break-before:always}}
+</style></head><body><main>
+<h1>第一章 緒論：三個版本草稿</h1>
+<p class="sub">2026-11-30 草擬。內容依據目前專案的實驗紀錄（R01–R16、overview、shared log），沒有新增任何實驗。<mark class="todo">【待補】</mark>標示尚未有證據的數字或結論，定稿前必須以實驗結果取代或刪除。參考文獻見頁尾；所有書目資料請於送審前逐條核對。</p>
+
+<h2>三個版本怎麼選</h2>
+<table><tr><th>版本</th><th>定位</th><th>主要宣稱</th><th>目前缺的證據</th><th>適合時機</th></tr>
+<tr><td><b>理想版</b></td><td>研究目標全部達成時的緒論</td><td>只需 RGB 示範＋URDF；免相機校正；多任務、多機器人、多模擬器、真實機器人；策略成功率顯著提升</td><td>≥5 任務×3 種策略的成果、真實相機驗證、第二個模擬器、真實多任務實驗</td><td>寫作目標、與指導教授對齊研究範圍</td></tr>
+<tr><td><b>現況版</b></td><td>只寫目前已有證據的內容</td><td>方法完整、相機與影像品質在模擬中量化驗證、安全性檢查、初步策略效益（1 個模擬任務）</td><td>（無：只寫已有結果，並明列限制）</td><td>進度報告、期中審查、現在就要交的稿</td></tr>
+<tr><td><b>下一步版</b></td><td>完成下一階段規劃後的緒論</td><td>輸入改為「關節示範＋URDF＋校正相機（缺則自動估計）」；任務設定自動產生；兩種機器人多任務×三種策略；真實 OpenArm 2–3 任務</td><td>重新產生資料、主要基準測試、消融實驗、真實機器人校正與實驗</td><td>投稿論文與口試定稿的目標版本</td></tr></table>
+
+<div class="tabs"><button data-v="ideal" class="on">理想版</button><button data-v="current">現況版</button><button data-v="next">下一步版</button></div>
+
+<!-- ============================================================ 理想版 -->
+<section class="ver on" id="ideal">
+<h2>理想版：第一章 緒論</h2>
+
+<h3>1.1 研究背景</h3>
+<p>近年來，以模仿學習（imitation learning）訓練的機器人操作策略，以及結合視覺、語言與動作的大型模型（vision-language-action, VLA），已能完成抓取、放置、雙臂遞交等日常操作任務 [1–4]。這些方法的共同前提是大量且多樣的示範資料：Open X-Embodiment [5] 與 DROID [6] 等大型資料集顯示，示範的數量與涵蓋範圍直接決定策略的泛化能力。然而，真實示範必須由操作者遙控機器人逐條錄製，成本高、耗時，且難以系統性地涵蓋物體在桌面上的所有可能位置。當示範只有十條左右時，策略往往只在示範過的位置成功，物體一旦移到未見過的位置便失敗。</p>
+<p>為了降低資料成本，已有許多研究自動產生新的示範。第一類方法在模擬器中重新執行並改寫示範，例如 MimicGen [7] 與 DexMimicGen [8]，但需要為真實場景建立數位分身（digital twin）。第二類方法直接編輯三維觀測，例如 DemoGen [9] 與 R2RGen [10]，以點雲改寫物體位置，但需要深度相機與以點雲為輸入的策略。第三類方法編輯 RGB 影像，例如 Real2Edit2Real [11]、R2RDreamer [12]、ROPA [13] 與 RoboSplat [14]，它們依賴影片生成模型、擴散模型或多視角三維重建來產生新畫面，可能產生與實際不符的內容（hallucination）。Phantom [15] 與 Masquerade [16] 則把以 URDF 渲染的機器人疊加在人類影片上，需要事先校正的相機。</p>
+
+<h3>1.2 研究動機</h3>
+<p>許多實驗室與使用者實際擁有的只是一台機器人、一支第三人稱 RGB 相機，以及以 LeRobot [17] 格式錄製的少量示範；他們沒有物體的 CAD 模型、沒有深度相機，也沒有資源建立模擬場景。本論文因此提出一個問題：<b>能否只用約十條真實 RGB 示範與機器人的 URDF，自動產生大量物體位置不同、影像真實、且可在真實機器人上重放的新示範，並使標準二維 VLA 策略的成功率顯著提升？</b></p>
+
+<figure><img src="fig/fig_coverage.png" alt="10 條示範擴增為均勻分佈的新示範"><figcaption><b>圖 1-1</b>　本論文的目標示意（RoboTwin 2.0 雙臂遞交任務）。星號為 10 條原始示範中方塊的位置；藍點為本方法產生的新示範位置，均勻分佈於桌面上的生成範圍（黃點）。</figcaption></figure>
+
+<h3>1.3 研究挑戰</h3>
+<ol>
+<li><b>場景理解：</b>示範資料只記錄影像與關節角度。相機的位置與角度未知，物體沒有三維模型，而影像中哪些像素屬於手臂、哪些屬於物體，也必須自動判斷。</li>
+<li><b>軌跡改寫：</b>物體移到新位置後，手臂動作必須能到達、速度與原示範一致、且全程不發生碰撞。</li>
+<li><b>影像合成：</b>手臂在新姿態下的畫面從未被拍攝過，必須以真實像素重新組合，並處理原影片中看不到的表面。</li>
+<li><b>資料分佈：</b>新示範應均勻涵蓋桌面，而不是集中在原示範附近。</li>
+<li><b>驗證：</b>必須量化影像品質，並證明新資料確實提升策略在未見位置上的表現。</li></ol>
+
+<h3>1.4 研究方法概述</h3>
+<p>本論文提出 sfagen（simulation-free augmentation generator），流程如圖 1-2。(a) 輸入為少量 RGB 示範與機器人 URDF。(b) 場景重建：從示範影片本身估計相機位姿（追蹤機器人上的特徵點並結合已知關節運動，再以手臂輪廓對齊精修，同一機台的所有任務共用一支相機），以 SAM 2 [18] 取得手臂與物體遮罩，並以「物體被拿起後消失的區域」建立物體代理模型與乾淨背景。(c) 軌跡改寫：在 3 公分網格上選取新的物體位置，於抓取附近以逆向運動學精確對準，其餘時段在關節空間平滑混合，並維持原示範速度。所有候選軌跡須通過關節極限、速度與加速度、掃掠碰撞證明與可見性檢查，再以每格 Q 條的方式均勻選取。(d) 像素渲染：依每個手臂連桿與物體的三維運動搬移真實像素，並以其他影格與手臂色彩庫填補。(e) 輸出 LeRobot v3.0 格式資料集。整個流程不使用模擬器，也不使用任何生成模型。</p>
+<figure><img src="fig/fig_pipeline.png" alt="方法流程"><figcaption><b>圖 1-2</b>　sfagen 方法流程。(a) 原始示範；(b) 場景重建；(c) 軌跡改寫與檢查、均勻選取；(d) 以真實像素重新渲染；(e) 輸出對齊的資料集。</figcaption></figure>
+
+<h3>1.5 研究貢獻</h3>
+<ol>
+<li><b>只需 RGB 示範與 URDF 的免模擬器資料擴增框架：</b>每個新像素都來自真實相機影像，不依賴深度、模擬器或生成模型，可直接用於標準二維 VLA 策略。</li>
+<li><b>免標定的相機估計：</b>從示範影片自動估計相機，在模擬中與真實相機的誤差為 1.0 像素（Aloha，7 任務）與 1.6 像素（Franka，5 任務），在真實機器人上的誤差為 <mark class="todo">【待補：真實 OpenArm 與 ChArUco 標定的比較】</mark>。</li>
+<li><b>可重放的安全保證：</b>所有輸出軌跡都通過運動學與掃掠碰撞檢查，可直接於真實機器人重放。</li>
+<li><b>大規模驗證：</b>在 <mark class="todo">【待補：N】</mark> 個模擬任務、2 種雙臂機器人、<mark class="todo">【待補：2】</mark> 個模擬器，以及 <mark class="todo">【待補：K】</mark> 個真實任務上，以 ACT [1]、SmolVLA [3] 與 π0.5 [2] 三種策略驗證。只用 10 條示範時平均成功率為 <mark class="todo">【待補：a%】</mark>，加入本方法產生的資料後提升至 <mark class="todo">【待補：b%】</mark>，接近使用 50 條真實示範的 <mark class="todo">【待補：c%】</mark>。</li></ol>
+<figure><img src="fig/fig_multi_robot.jpg" alt="多任務多機器人"><figcaption><b>圖 1-3</b>　同一流程應用於 12 個任務、2 種機器人（上方 7 格為 Aloha-AgileX，下方 5 格為 Franka Panda）。綠線為模擬器記錄的真實相機下的機器人輪廓，藍線為本方法估計的相機。</figcaption></figure>
+
+<h3>1.6 論文架構</h3>
+<p>第二章回顧模仿學習、示範資料擴增與機器人相機校正的相關研究；第三章說明本方法各階段的設計；第四章介紹實驗設定、資料集與評估指標；第五章呈現模擬與真實機器人的實驗結果及消融分析；第六章討論限制並總結未來方向。</p>
+</section>
+
+<!-- ============================================================ 現況版 -->
+<section class="ver" id="current">
+<h2>現況版：第一章 緒論</h2>
+
+<h3>1.1 研究背景</h3>
+<p>以模仿學習訓練的機器人操作策略，以及視覺—語言—動作（VLA）模型 [1–4]，已能完成多種日常操作任務，但其表現高度依賴示範資料的數量與涵蓋範圍 [5, 6]。真實示範必須以遙操作逐條錄製，成本高且難以涵蓋物體在桌面上的所有位置。在本研究的初步實驗中，RoboTwin 2.0 [19] 雙臂遞交任務僅以 10 條示範訓練的策略，在 20 次測試中成功 0 次。</p>
+<p>自動產生示範的既有方法各有前提：模擬器重放 [7, 8] 需要數位分身；點雲編輯 [9, 10] 需要深度相機與三維策略；RGB 影像編輯 [11–14] 依賴生成模型或多視角重建；以 URDF 渲染機器人的方法 [15, 16] 需要事先校正的相機。</p>
+
+<h3>1.2 研究動機與問題</h3>
+<p>本論文探討：<b>只用約十條真實 RGB 示範與機器人 URDF，在不使用模擬器與生成模型的情況下，能否產生影像真實、可重放、且物體位置均勻分佈的新示範？</b>目前的研究以 RoboTwin 2.0 模擬資料作為可量化的測試平台（模擬器提供真實相機與真實畫面作為答案，但不提供給方法本身），並在真實雙臂機器人 OpenArm 上進行初步實驗。</p>
+<figure><img src="fig/fig_coverage.png" alt="10 條示範擴增為 89 個新位置"><figcaption><b>圖 1-1</b>　RoboTwin 2.0 雙臂遞交任務：10 條原始示範（星號）擴增為 89 個新的方塊位置（藍點），以 3 公分網格均勻涵蓋生成範圍（黃點）。</figcaption></figure>
+
+<h3>1.3 研究挑戰</h3>
+<p>(1) 示範資料不含相機位姿，物體也沒有三維模型；(2) 移動物體後，手臂必須以可達、等速、無碰撞的方式重新規劃；(3) 手臂在新姿態下的畫面從未被拍到，必須以真實像素重組；(4) 新資料需均勻涵蓋桌面；(5) 影像品質與策略效益需量化。研究過程中我們發現，<b>相機估計是影響後續所有步驟的關鍵</b>：以輪廓重疊度估計的相機在影像上看似正確，但實際偏差達 4–12 公分，導致手臂遮罩錯位與渲染破碎（圖 1-3）。</p>
+
+<h3>1.4 研究方法概述</h3>
+<p>本論文提出 sfagen，流程如圖 1-2：(a) 輸入少量 RGB 示範與 URDF；(b) 從示範中估計相機（特徵點追蹤結合已知關節運動，再以手臂輪廓對齊精修，同機台各任務共用一支相機），以 SAM 2 [18] 取得手臂與物體遮罩，並建立物體代理模型與乾淨背景；(c) 在 3 公分網格上選取新物體位置，於抓取附近以逆向運動學精確對準、其餘時段關節空間混合，維持原示範速度；候選軌跡須通過運動學與掃掠碰撞檢查，再以每格 2 條均勻選取；(d) 以三維網格引導的像素搬移重新渲染，並以其他影格與手臂色彩庫填補；(e) 輸出 LeRobot v3.0 資料集。</p>
+<figure><img src="fig/fig_pipeline.png" alt="方法流程"><figcaption><b>圖 1-2</b>　sfagen 方法流程（RoboTwin 2.0 雙臂遞交任務）。</figcaption></figure>
+<figure><img src="fig/fig_camera_compare.jpg" alt="舊相機與新相機比較"><figcaption><b>圖 1-3</b>　同一影格中，以前一版方法（左，紅線，誤差 35.3 像素）與本方法（右，藍線，誤差 1.0 像素）估計的相機所繪出的機器人輪廓；綠線為真實位置。</figcaption></figure>
+
+<h3>1.5 研究貢獻與目前成果</h3>
+<ol>
+<li><b>免模擬器、免生成模型的 RGB 示範擴增流程：</b>每個新像素皆來自真實影像，已在 RoboTwin 2.0 的 Aloha-AgileX 7 個任務上產生資料，在 Franka Panda 5 個任務上完成機器人模型與相機估計（尚未產生資料），並應用於真實 OpenArm（洋芋片罐遞交、白板擦拭）。</li>
+<li><b>從示範估計相機：</b>於模擬中與真實相機比較，誤差由舊方法的 7–83 像素降為 1.0 像素（Aloha）與 1.6 像素（Franka），通過 5 像素門檻的任務由 0/12 提升至 12/12。</li>
+<li><b>以真實畫面量化影像品質：</b>以「由另一真實影格重建目標影格」的基準評估（134 組影格），PSNR 由 15.0 dB 提升至 20.4 dB；遮罩在人工標註的 18 張影格中通過 17 張（相機修正前為 0–10 張）。</li>
+<li><b>可重放的安全檢查與均勻分佈：</b>掃掠碰撞證明使 OpenArm 資料中可通過證明的軌跡由 28/100 提升為 100/100；均勻選取使桌面後方的示範密度由每格 4.0 條提升至 9.7 條，並在渲染前選取以節省 64% GPU 時間。</li>
+<li><b>初步策略效益：</b>RoboTwin 遞交任務中，加入產生資料後成功率由 0/20 提升至 6/20（+30 個百分點，95% 信賴區間 [10, 50]，屬探索性結果）；真實 OpenArm 洋芋片罐任務的兩個版本（15/20 與 17/20）差異未達統計顯著。</li></ol>
+<div class="note"><b>目前限制（建議寫在 1.5 末段或第六章）：</b>物體代理框約為實際大小的 2–3 倍；手臂轉向原影片未拍到的面時仍有空洞；腕部相機影像為複製而非重新渲染；真實機器人上的相機估計尚未以標定板驗證；策略效益僅在 2 個任務上測試。</div>
+
+<h3>1.6 論文架構</h3>
+<p>第二章回顧相關研究；第三章說明方法；第四章介紹 RoboTwin 2.0 與 OpenArm 的實驗設定；第五章呈現相機、遮罩、影像品質、安全檢查與初步策略結果；第六章討論限制與未來工作。</p>
+</section>
+
+<!-- ============================================================ 下一步版 -->
+<section class="ver" id="next">
+<h2>下一步版：第一章 緒論</h2>
+<p class="sub">此版本假設完成下一階段規劃：(1) 以校正相機為標準輸入，自動相機估計作為缺少校正時的選項並做消融比較；(2) 任務設定自動產生；(3) 以新流程重新產生 Aloha 與 Franka 資料；(4) ≥5 任務×3 種策略的主要基準測試，含 50 條真實示範上限；(5) 真實 OpenArm 標定與 2–3 個任務實驗。</p>
+
+<h3>1.1 研究背景</h3>
+<p>模仿學習與 VLA 策略 [1–4] 的表現取決於示範資料的數量與涵蓋範圍 [5, 6]，而真實示範的錄製成本高昂。既有的自動擴增方法分別依賴模擬器與數位分身 [7, 8]、深度相機與三維策略 [9, 10]，或生成式影像模型與多視角重建 [11–14]。對只有單一 RGB 相機與少量示範的使用者而言，這些前提往往難以滿足。</p>
+
+<h3>1.2 研究動機與問題範圍</h3>
+<p>本論文的目標是：<b>給定一組以關節角度記錄的 LeRobot 格式示範（約 10 條）、機器人的描述檔（URDF 與關節對應），以及相機參數，自動產生大量物體位置不同、可重放、影像真實的新示範，並提升標準二維 VLA 策略的成功率。</b>若沒有校正過的相機，本方法可從示範影片自動估計；我們以消融實驗比較兩種情況。任務相關的設定（被操作的物體、抓取的手臂與順序）由夾爪開合事件自動推得，使用者不需逐任務標註。</p>
+<figure><img src="fig/fig_coverage.png" alt="10 條示範擴增"><figcaption><b>圖 1-1</b>　10 條原始示範（星號）擴增為均勻涵蓋桌面的新示範（藍點）。</figcaption></figure>
+
+<h3>1.3 研究挑戰</h3>
+<p>(1) 物體沒有三維模型，且需區分手臂、物體與陰影；(2) 移動物體後的手臂動作需可達、等速、無碰撞，包含物體間的預期接觸（如堆疊）；(3) 新姿態下手臂的畫面需以真實像素重組，並處理未曾拍到的表面；(4) 新資料需均勻涵蓋桌面；(5) 需在模擬與真實機器人上證明策略效益。</p>
+
+<h3>1.4 研究方法概述</h3>
+<p>sfagen 的流程如圖 1-2。(a) 輸入關節示範、機器人描述檔與相機參數。(b) 場景重建：以相機與 URDF 投影手臂、提示 SAM 2 [18] 取得遮罩，以「拿起後消失的區域」配合渲染比對擬合物體三維框；若無校正相機，則以特徵點追蹤與輪廓對齊自動估計。(c) 軌跡改寫：在 3 公分網格上選取新位置，抓取附近精確逆向運動學、其餘關節空間混合並維持原速度；通過運動學與掃掠碰撞檢查後每格均勻選取。(d) 依連桿與物體的三維運動搬移真實像素並填補。(e) 輸出 LeRobot v3.0 資料集。</p>
+<figure><img src="fig/fig_pipeline.png" alt="方法流程"><figcaption><b>圖 1-2</b>　sfagen 方法流程。</figcaption></figure>
+<figure><img src="fig/fig_render_qual.png" alt="渲染品質"><figcaption><b>圖 1-3</b>　同一合成影格與模擬器真實畫面的比較：前一版相機、本方法相機、本方法相機加手臂色彩庫。<mark class="todo">【定稿時換成以新流程重新產生的資料影格】</mark></figcaption></figure>
+
+<h3>1.5 研究貢獻</h3>
+<ol>
+<li><b>只需 RGB 示範、機器人描述檔與相機參數的免模擬器擴增框架，</b>不需深度、模擬器、生成模型或逐任務標註；所有像素來自真實影像。</li>
+<li><b>可選的自動相機估計：</b>無校正相機時從示範估計，模擬中誤差 1.0–1.6 像素；與給定相機相比，下游策略成功率差異為 <mark class="todo">【待補：消融結果】</mark>；在真實 OpenArm 上與標定板相比誤差為 <mark class="todo">【待補】</mark>。</li>
+<li><b>可重放的安全保證與均勻覆蓋：</b>掃掠碰撞證明、等速改寫與每格均勻選取。</li>
+<li><b>系統性驗證：</b>在 RoboTwin 2.0 的 <mark class="todo">【待補：≥5】</mark> 個任務、2 種雙臂機器人上，以 ACT、SmolVLA、π0.5 [1–3] 比較「10 條示範」「10 條＋產生資料」與「50 條真實示範（上限）」，每組 100 個配對測試場景：成功率由 <mark class="todo">【待補】</mark> 提升至 <mark class="todo">【待補】</mark>；並在真實 OpenArm 的 <mark class="todo">【待補：2–3】</mark> 個任務上驗證。</li>
+<li><b>消融分析：</b>每格條數 Q、時間長度（等速延長或等長加速）、相機來源（給定或估計）、手臂色彩庫等設計的影響 <mark class="todo">【待補】</mark>。</li></ol>
+<div class="note"><b>範圍說明（建議寫入 1.2 或第六章）：</b>本方法需要以關節角度記錄的示範；僅有末端執行器位姿的資料集（例如 LIBERO 的 LeRobot 版本）不在主要範圍內。腕部相機影像目前為複製而非重新渲染。</div>
+
+<h3>1.6 論文架構</h3>
+<p>第二章回顧相關研究；第三章說明方法；第四章介紹資料集、機器人與評估協定；第五章為模擬與真實實驗結果及消融分析；第六章討論限制與未來工作。</p>
+</section>
+
+<h2>參考文獻（三個版本共用）</h2>
+<p class="sub">編號依出現順序。標示 <span class="chk">[請核對]</span> 的條目只確認了 arXiv 編號與方法名稱，作者與完整標題請在送審前查證。</p>
+<ol class="ref">
+<li>T. Z. Zhao, V. Kumar, S. Levine, C. Finn. “Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware” (ACT). RSS 2023. arXiv:2304.13705.</li>
+<li>Physical Intelligence. “π0.5: a Vision-Language-Action Model with Open-World Generalization.” arXiv:2504.16054, 2025.</li>
+<li>M. Shukor et al. “SmolVLA: A Vision-Language-Action Model for Affordable and Efficient Robotics.” arXiv:2506.01844, 2025.</li>
+<li>NVIDIA. “GR00T N1: An Open Foundation Model for Generalist Humanoid Robots.” arXiv:2503.14734, 2025.</li>
+<li>Open X-Embodiment Collaboration. “Open X-Embodiment: Robotic Learning Datasets and RT-X Models.” ICRA 2024. arXiv:2310.08864.</li>
+<li>A. Khazatsky et al. “DROID: A Large-Scale In-The-Wild Robot Manipulation Dataset.” RSS 2024. arXiv:2403.12945.</li>
+<li>A. Mandlekar et al. “MimicGen: A Data Generation System for Scalable Robot Learning using Human Demonstrations.” CoRL 2023. arXiv:2310.17596.</li>
+<li>Z. Jiang et al. “DexMimicGen: Automated Data Generation for Bimanual Dexterous Manipulation via Imitation Learning.” ICRA 2025. arXiv:2410.24185.</li>
+<li>Z. Xue et al. “DemoGen: Synthetic Demonstration Generation for Data-Efficient Visuomotor Policy Learning.” RSS 2025. arXiv:2502.16932.</li>
+<li>R2RGen. RSS 2026. arXiv:2510.08547. <span class="chk">[請核對]</span></li>
+<li>Real2Edit2Real. CVPR 2026. arXiv:2512.19402. <span class="chk">[請核對]</span></li>
+<li>R2RDreamer. 2026. arXiv:2606.17040. <span class="chk">[請核對]</span></li>
+<li>ROPA. 2025. arXiv:2509.19454. <span class="chk">[請核對]</span></li>
+<li>RoboSplat. RSS 2025. arXiv:2504.13175. <span class="chk">[請核對]</span></li>
+<li>Phantom. 2025. arXiv:2503.00779. <span class="chk">[請核對]</span></li>
+<li>Masquerade. 2025. arXiv:2508.09976. <span class="chk">[請核對]</span></li>
+<li>R. Cadene et al. “LeRobot: State-of-the-art Machine Learning for Real-World Robotics in PyTorch.” GitHub, 2024. https://github.com/huggingface/lerobot</li>
+<li>N. Ravi et al. “SAM 2: Segment Anything in Images and Videos.” arXiv:2408.00714, 2024.</li>
+<li>T. Chen et al. “RoboTwin 2.0: A Scalable Data Generator and Benchmark with Strong Domain Randomization for Robust Bimanual Robotic Manipulation.” arXiv:2506.18088, 2025. <span class="chk">[請核對]</span></li>
+</ol>
+<p class="sub">第二章或第三章可能再引用：CtRNet（相機—機器人位姿估計，CVPR 2023，arXiv:2302.14332）、RoboPose（render-and-compare，CVPR 2021，arXiv:2104.09359）、Kalib（以追蹤點做手眼校正，arXiv:2408.10562）<span class="chk">[請核對]</span>、LIBERO（arXiv:2306.03310）。</p>
+
+<h2>圖檔</h2>
+<p class="sub">全部在 <code>fig/</code>：<code>fig_coverage.png</code>（圖 1-1）、<code>fig_pipeline.pdf/png</code>（圖 1-2，向量 PDF 適合論文）、<code>fig_camera_compare.jpg</code>（現況版圖 1-3）、<code>fig_render_qual.pdf/png</code>（下一步版圖 1-3）、<code>fig_multi_robot.jpg</code>（理想版圖 1-3）、<code>fig_seg_compare.jpg</code>（遮罩前後比較，第三章可用）。流程圖內的英文標籤若需中文化，可再產生中文版。</p>
+</main>
+<script>
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+document.querySelectorAll('.ver').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v));window.scrollTo({top:document.querySelector('.tabs').offsetTop-4})});
+</script></body></html>

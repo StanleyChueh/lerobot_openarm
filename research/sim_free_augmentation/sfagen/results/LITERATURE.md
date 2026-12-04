@@ -92,3 +92,81 @@ Implication for sfagen: discarding samples with no certified trajectory is stand
 certified trajectory are excluded and reported" is a defensible claim. Like MimicGen/SkillGen, sfagen copies the contact segment's hand
 pose, so when the hand itself is too close at the grasp no transit planner can help. The only general extension is a grasp set
 (TSR, e.g. symmetry yaw), which also changes the rendered wrist view. Step B tests whether that adds certified area.
+
+## R17 (2026-11-30): object proxy from demo video (box size + pose), multi-view masks
+| Weakness | Paper | What it does | Use here |
+|---|---|---|---|
+| Wrong / drifting SAM2 masks (shadow, table patch next to the gripper) | **CNOS** (arXiv 2307.11067, ICCVW 2023); **SAM-6D** (arXiv 2311.15707, CVPR 2024); NOCTIS (2507.01463) | Novel-object segmentation as SAM proposals + scoring against the object's rendered templates (semantic, appearance, geometry) | v3.2: proposals scored by IoU to the rendered box estimate + an appearance test against the object's own frame-0 colour (no CAD, no DINOv2) |
+| Prompt placement sensitivity of SAM2 | RP-SAM2 (2504.07117); prompt-robustness studies (2412.01240) | Small point shifts change SAM/SAM2 output; box prompts also fragile | v3.2: grid of single-point prompts over the visible estimate instead of 3 points that assume a good estimate |
+| Estimate off -> wrong view selection | CosyPose (multi-view refinement); FoundationPose / One View Many Worlds (2509.07978) render-and-compare-and-select; LocaliseBot (2311.08438) multi-view differentiable rendering | Iterative refinement with shared pose over several calibrated views | v3.2: wrist views re-selected around the refined estimate and refitted (2 rounds); cameras from URDF FK |
+| Occlusion by robot fingers | Geometrically plausible refinement (2603.20992) notes render-and-compare suffers from finger occlusion | - | v3: depth-aware occlusion (occluder in front of the box only); v3.2 same rule for the wrist-mask robot cover |
+| Single-image 3D (alternative) | SAM 3D Objects (Meta, 2025); SAM 3 (concept prompts) | Learned single-image 3D shape / text-prompted tracking | Not used: no metric scale guarantee; text prompts need per-task names. Candidate for non-box (mesh) objects later. |
+| SAM multimask granularity (sub-part / face / whole) | SAM (2304.02643) multimask ambiguity; CNOS / SAM-6D proposal scoring | Several valid masks per prompt; the pick must be scored, not taken by overlap with a possibly biased estimate | v3.4/v3.5: object-coloured minus non-object pixels (`colour_score`) among object-like proposals with IoU >= 0.3; v3.5 dropped the "inside the estimate" filter that re-introduced the bias |
+
+## R17b (2026-12-01): little robot in the camera -> end-effector-only cues and key frames
+User question: if the robot is barely visible in a dataset's cameras, can the pipeline use only the end-effector (EEF) or key frames?
+| Need | Paper | What it does | Use here |
+|---|---|---|---|
+| Camera extrinsics with only part of the robot visible | **CtRNet-X** (arXiv 2409.10441, ICRA 2025); **RoboPEPP** (2411.17662); FEEPE (2503.14051) | Use only keypoints on the links that are visible (CtRNet-X selects them; RoboPEPP drops low-confidence ones; FEEPE: training-free foundation features + PnP + multi-keyframe optimisation) | R16 body-camera fit uses whole-arm contours; a visible-link / gripper-only residual is the general fallback |
+| Extrinsics from the EEF alone | **Kalib** (2408.10562); **CalibAll** (2511.17001) | Track one reference point on the EEF (foundation tracker) + its 3D position from FK -> PnP over time; CalibAll: training-free, offline datasets, temporal PnP then render-based refinement; fails when the gripper leaves the view | Gripper-only calibration from existing demos (no board); only frames with the gripper visible are used (key frames) |
+| Eye-in-hand (wrist) camera from fingers only | Valassakis et al. (2111.01245) | Wrist-camera-to-EEF transform from one image showing part of the gripper | Matches R17 wrist rule: fingers rendered densely near the camera (v3.3) |
+| Key frames for object reconstruction under occlusion | AGILE (2602.04672); Grasp in Gaussians (2604.12929); HOSt3R (2508.16465) | Pick a few informative frames (largest visible object mask, or stability + diversity over features) before multi-view reconstruction | R17 already uses key frames: frame 0 (object unoccluded), <= 8 pre-grasp wrist frames spread evenly, carried frames gated by appearance |
+| EEF-only representation for policies / augmentation | Cloak (2606.22836); SHADOW (2503.00774); Rethinking embodiment dependence (2609.16815) | Mask or render only the gripper (from known geometry) instead of the whole arm | If the arm is mostly out of view, augmentation only needs the gripper rendered correctly |
+| Key-pose (waypoint) demonstrations | MimicGen (2310.17596); SkillMimicGen (2410.18907); PPI keypose + pointflow (2504.17784); CP-Gen (2508.03944) | Object-centric segments anchored at grasp / release key poses; object pose needed only at segment starts | Same assumption as sfagen: object pose at grasp key frame, EEF-relative pose copied |
+Implication: the R17 object fit does not need the arm to be visible (head frame 0 + wrist-camera views + grasp key frame; the robot is
+only an occluder to subtract), so low arm visibility helps it. What needs the robot visible is body-camera calibration (R16, arm
+contours); the general fallback is EEF-point / visible-link calibration over key frames (Kalib / CalibAll / CtRNet-X style).
+
+## 2026-12-01: near-body grasps, collision-aware IK (side session, Claude)
+- Weakness: object-centric transform keeps the source grasp yaw; near the body the forearm enters the column and the certificate discards the episode. Human demos rotate the grasp (approach yaw vs x: r = -0.85, 50 demos; simbench/results/grasp_strategy/).
+- SkillMimicGen / SkillGen (arXiv 2410.18907, CoRL 2025): MimicGen + collision-aware transit planning with cuRobo; failures abandoned. Shipped in Isaac Lab.
+- cuRobo (arXiv 2310.17274): GPU batched collision-free IK (>7000 queries/s), minimum-jerk motion generation ~50 ms; sphere robot model; NVIDIA research license.
+- PyRoki (arXiv 2505.03728): JAX IK / trajopt / retargeting with reusable capsule collision costs; CPU/GPU; slower than cuRobo when collision-heavy; Python >= 3.12.
+- Plan: use these to PROPOSE (free yaw for symmetric objects + collision cost + transit), keep the exact swept mesh certificate as the judge.
+
+## Speed (2026-12-02): generation throughput of comparable generators (from abstracts / project pages; not re-measured)
+| Generator | Reported throughput | Notes |
+|---|---|---|
+| Real2Render2Real (2505.09601) | ~1.3 s per demo (51/min) on 1 RTX 4090, + ~10 min setup | rasterised rendering, no dynamics |
+| Real2Sem2Real (2610.28880) | ~2000 episodes / ~2 h on 1 RTX 5090 (~3.6 s/episode) | 3D semantic augmentation |
+| DemoGen (2502.16932) | ~0.01 s per trajectory (point clouds); ~10 s video render per trajectory (repo README) | point-cloud editing |
+| Real2Edit2Real (2512.19402, CVPR 2026) | ~48.6 s per 20 s episode on 8 x H100 | depth-conditioned video model |
+| MimicGen in Isaac Lab (via DemoStream 2610.22020) | ~6-9 s per successful demo | needs a simulator |
+sfagen now (measured, see overview / plans/2026-12-02-after-r17-speed-and-all-green.md): per synthetic episode render ~35 s
+(R16 select-before-render); per task setup hours (camera ~1-1.5 h per rig once; reconstruct ~7.5 min/demo; R17 box fit
+19-55 min/demo Aloha, 8-12 min Franka). Target: setup << 1 h per task, render <= ~5 s per episode on one GPU.
+
+## 2026-12-03 — markerless camera calibration: accuracy and runtime standard (for sfagen rig_calib)
+| method | input | accuracy | runtime |
+|---|---|---|---|
+| EasyHeC (RA-L 2023, arXiv 2305.01191) | RGB masks, differentiable rendering | ~2 mm with 5 views (synthetic) | ~30 s per pose |
+| EasyHeC++ (IROS 2024, arXiv 2410.09293) | text-prompted masks, fully automatic | ~3 mm | – |
+| Kalib (arXiv 2408.10562) | keypoint tracking video | ~3 mm / 0.5 deg | 3 s of video |
+| Hydra (arXiv 2504.20584) | RGB-D, ICP | 5 mm | 0.8 s convergence |
+| HECK "Checkerboard No More" (arXiv 2611.41721) | depth + kinematics | 76 % of 25 cameras < 2 cm | 116 s median (8 frames, A6000) |
+| SyncHeC (arXiv 2611.02999) | masks + depth | joint extrinsics + time offset | – |
+| GISR (arXiv 2405.04890) | silhouettes | better segmentation alone -> much better pose | – |
+Lessons used: report metric error (mm on the work surface), not pixels; mask boundary quality limits accuracy (GISR);
+estimate time offset jointly (SyncHeC; we fit a per-demo lag).
+Standard set (2026-12-03 18:20, before the next runs): median table-plane error <= 3 mm on every test task from the
+100 mm-off guess; failures flagged, never silent; <= 10 min wall per camera on 2x RTX 4090 (stretch <= 5 min).
+Old pixel targets (Aloha ~1.0 px = 1.3 mm, Franka <= 1.6 px = 4 mm) were inconsistent across resolutions.
+
+## 2026-12-03 (evening) — rig_calib bottleneck study: is SAM2 the bottleneck? (measured, no pipeline change)
+| Option | Source | Claimed | Fit for sfagen (measured here) |
+|---|---|---|---|
+| Efficient-SAM2 | arXiv 2602.08224 (ICLR 2026) | 1.68x on SAM2.1-L, -1.0 J&F SA-V; encoder window routing + sparse memory; needs a trained shortcut + patched SAM2; only B+/L tested; no boundary metric | SAM2 is 18 % (Aloha) / 26 % (Franka) of calibration wall -> <=10 % saving; not in transformers |
+| EfficientTAM | arXiv 2411.18933 (ICCV 2025) | ~2x vs SAM2 B+ on A100, SA-V 74.5 vs 74.7 | not in transformers 5.5.4 |
+| EdgeTAM | arXiv 2501.07256 (CVPR 2025) | memory attention 8x faster; 16 FPS iPhone | in transformers 5.5.4 (EdgeTamVideoModel): drop-in, weights not downloaded |
+| SAM2 vos_optimized | facebookresearch/sam2 (12/2024) | full-model torch.compile, "major" FPS gain | official repo only, not the HF API we use |
+| RobotSeg | arXiv 2511.22950 (CVPR 2026) | robot-specific video segmenter, arm/gripper masks, 10 embodiments | candidate if gross misses are segmentation misses (not yet shown) |
+| SyncHeC | arXiv 2611.02999 | 0.21 cm, joint time offset | supports estimating the lag jointly / once per dataset |
+Measured: SAM2.1-large vs small (masks at the true camera, 6 demos): floor 1.02 vs 1.09 px (Franka stack-two), 1.28 vs 1.22 (Aloha cup); 1.5x slower. Capacity of the segmenter is not the error bottleneck.
+EdgeTAM measured (yonigozlan/EdgeTAM-hf, Apache-2.0, 13.9 M params; `--set sam2_model=...`; needs the score-shape fix in segment.py): masks at the true camera, 6 demos, error from coarse start EdgeTAM vs SAM2.1-small: Franka stack-two 1.56 vs 1.57 px, Aloha handover 1.02 vs 1.02, Aloha cup 1.38 vs 1.25, Franka cup 0.53 vs 0.33; segmentation 1.7-2.3x faster. Decision: SAM2.1-small stays default (2 ties, 2 losses; saving ~10-13 % of calibration wall).
+
+## 2026-12-04 — deep research: calibration accuracy and runtime (report: artifacts/reports/Markerless calibration error and speed.md; notes: artifacts/research_notes/Markerless calibration error and speed/)
+- Mask-only state of the art ~3 mm (EasyHeC++ 0.30 cm, controlled multi-view poses); SyncHeC mask-only 1.18 cm vs +depth 0.21 cm; nothing reported from passive demos or at ~320x240. No paper repairs masks missing whole parts (they filter: per-link boxes, visibility gating, dropping gripper links, human clip selection).
+- Basin: only CalibAll states one (~10 deg / 7.5 cm); global stage = sample hundreds of hypotheses, refine each, rank by a per-pixel-normalised score (MegaPose 520, FoundationPose 504, SurgiPose 324, EasyHeC++ 96).
+- Runtime: Kalib ~2 min, SyncHeC ~8 min (RTX 4090), EasyHeC++ ~12 min, EasyHeC 15-32 min; one constant time offset per rig/session (SyncHeC fits it inside the calibration on 60 high-motion frames); 8-60 frames typical.
+- Ranked for sfagen (inferences, to be gated): lag once per rig / as fit parameter; 30-60 keyframes; refine-then-rank multi-start with held-out residual; per-pixel in-image-normalised coarse ranking (move_can_pot); stop rerunning SAM2 each round; batched low-res coarse scoring; drop border-cut/gripper links.
+- Our caution: "one lag per rig" was rejected for GENERATION quality on 12-02 (Franka held-out 97 -> 95/100); for calibration it must pass its own gate.

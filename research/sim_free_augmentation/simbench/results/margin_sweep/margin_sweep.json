@@ -1,0 +1,78 @@
+{
+ "m20": {
+  "candidates": 895,
+  "certified": 157,
+  "certified_can": 135,
+  "target_positions": 154,
+  "target_positions_certified": 47,
+  "cells_3cm_proposed": 86,
+  "cells_3cm_certified": 29,
+  "q2_capped": 47,
+  "rear_left_within_4cm": [
+   0,
+   0,
+   0
+  ],
+  "reasons": {
+   "arm too close to the body": 262,
+   "other check (speed, IK, placement, schedule)": 280,
+   "repair needs a joint beyond its limit": 104,
+   "pass": 157,
+   "swept clearance (other)": 92
+  }
+ },
+ "m10": {
+  "candidates": 895,
+  "certified": 177,
+  "certified_can": 148,
+  "target_positions": 154,
+  "target_positions_certified": 52,
+  "cells_3cm_proposed": 86,
+  "cells_3cm_certified": 31,
+  "q2_capped": 52,
+  "rear_left_within_4cm": [
+   0,
+   0,
+   1
+  ],
+  "reasons": {
+   "arm too close to the body": 217,
+   "other check (speed, IK, placement, schedule)": 358,
+   "repair needs a joint beyond its limit": 35,
+   "pass": 177,
+   "swept clearance (other)": 108
+  }
+ },
+ "m05": {
+  "candidates": 895,
+  "certified": 188,
+  "certified_can": 157,
+  "target_positions": 154,
+  "target_positions_certified": 53,
+  "cells_3cm_proposed": 86,
+  "cells_3cm_certified": 31,
+  "q2_capped": 53,
+  "rear_left_within_4cm": [
+   0,
+   0,
+   1
+  ],
+  "reasons": {
+   "arm too close to the body": 189,
+   "other check (speed, IK, placement, schedule)": 366,
+   "repair needs a joint beyond its limit": 38,
+   "pass": 188,
+   "swept clearance (other)": 114
+  }
+ },
+ "flips_vs_20mm": {
+  "fail_to_pass": {
+   "m10": 20,
+   "m05": 31
+  },
+  "pass_to_fail": {
+   "m10": 0,
+   "m05": 0
+  }
+ }
+}

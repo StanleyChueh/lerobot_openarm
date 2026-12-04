@@ -1,0 +1,1528 @@
+{
+ "with_rule": {
+  "certified": 157,
+  "positions": 47,
+  "cells": 29
+ },
+ "without_rule": {
+  "certified": 257,
+  "positions": 73,
+  "cells": 44
+ },
+ "proposed_positions": 154,
+ "proposed_cells": 86,
+ "gained_episodes": 100,
+ "lost_episodes": 0,
+ "gained_by_class": {
+  "deep: arm > 10 mm inside the body": 41,
+  "clear but < 20 mm": 38,
+  "shallow: arm 0-10 mm inside (model-error range)": 21
+ },
+ "gained_positions_by_best_class": {
+  "clear but < 20 mm": 9,
+  "deep: arm > 10 mm inside the body": 12,
+  "shallow: arm 0-10 mm inside (model-error range)": 5
+ },
+ "gained": [
+  {
+   "key": [
+    "all",
+    "0",
+    "can_target_041"
+   ],
+   "pos_cm": [
+    21.0,
+    6.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -20.8,
+   "frame": 98,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "0",
+    "can_target_049"
+   ],
+   "pos_cm": [
+    24.0,
+    3.0
+   ],
+   "mesh_dist_mm": 6.2,
+   "column_depth_mm": 5.7,
+   "frame": 96,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "0",
+    "can_target_058"
+   ],
+   "pos_cm": [
+    27.0,
+    3.0
+   ],
+   "mesh_dist_mm": 15.4,
+   "column_depth_mm": 15.0,
+   "frame": 96,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "1",
+    "can_target_048"
+   ],
+   "pos_cm": [
+    24.0,
+    0.0
+   ],
+   "mesh_dist_mm": 9.3,
+   "column_depth_mm": 8.8,
+   "frame": 70,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "1",
+    "can_target_049"
+   ],
+   "pos_cm": [
+    24.0,
+    3.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -7.8,
+   "frame": 76,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "all",
+    "1",
+    "can_target_058"
+   ],
+   "pos_cm": [
+    27.0,
+    3.0
+   ],
+   "mesh_dist_mm": 2.4,
+   "column_depth_mm": 2.3,
+   "frame": 84,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "1",
+    "can_target_059"
+   ],
+   "pos_cm": [
+    27.0,
+    6.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -14.3,
+   "frame": 82,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "2",
+    "can_target_012"
+   ],
+   "pos_cm": [
+    12.0,
+    0.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -28.7,
+   "frame": 102,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "2",
+    "can_target_013"
+   ],
+   "pos_cm": [
+    12.0,
+    3.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -29.6,
+   "frame": 78,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "2",
+    "can_target_014"
+   ],
+   "pos_cm": [
+    12.0,
+    6.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -29.1,
+   "frame": 62,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "2",
+    "can_target_020"
+   ],
+   "pos_cm": [
+    15.0,
+    -3.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -3.6,
+   "frame": 100,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "all",
+    "2",
+    "can_target_021"
+   ],
+   "pos_cm": [
+    15.0,
+    0.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -10.0,
+   "frame": 94,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "2",
+    "can_target_022"
+   ],
+   "pos_cm": [
+    15.0,
+    3.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -17.3,
+   "frame": 80,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "2",
+    "can_target_023"
+   ],
+   "pos_cm": [
+    15.0,
+    6.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -24.3,
+   "frame": 74,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "2",
+    "can_target_030"
+   ],
+   "pos_cm": [
+    18.0,
+    0.0
+   ],
+   "mesh_dist_mm": 15.6,
+   "column_depth_mm": 15.0,
+   "frame": 80,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "2",
+    "can_target_031"
+   ],
+   "pos_cm": [
+    18.0,
+    3.0
+   ],
+   "mesh_dist_mm": 6.3,
+   "column_depth_mm": 6.0,
+   "frame": 74,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "2",
+    "can_target_032"
+   ],
+   "pos_cm": [
+    18.0,
+    6.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -4.1,
+   "frame": 70,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "all",
+    "3",
+    "can_target_032"
+   ],
+   "pos_cm": [
+    18.0,
+    6.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -29.6,
+   "frame": 60,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "3",
+    "can_target_041"
+   ],
+   "pos_cm": [
+    21.0,
+    6.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -5.7,
+   "frame": 58,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "all",
+    "3",
+    "interact_x-5_y+0_z+0"
+   ],
+   "pos_cm": [
+    26.7,
+    1.6
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -15.8,
+   "frame": 146,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "4",
+    "can_target_049"
+   ],
+   "pos_cm": [
+    24.0,
+    3.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -0.5,
+   "frame": 90,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "all",
+    "4",
+    "can_target_058"
+   ],
+   "pos_cm": [
+    27.0,
+    3.0
+   ],
+   "mesh_dist_mm": 9.2,
+   "column_depth_mm": 8.7,
+   "frame": 88,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "4",
+    "interact_x-3_y+0_z+0"
+   ],
+   "pos_cm": [
+    33.8,
+    -2.2
+   ],
+   "mesh_dist_mm": 19.1,
+   "column_depth_mm": 19.2,
+   "frame": 192,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "4",
+    "interact_x-5_y+0_z+0"
+   ],
+   "pos_cm": [
+    33.8,
+    -2.2
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -0.8,
+   "frame": 192,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "all",
+    "5",
+    "can_target_057"
+   ],
+   "pos_cm": [
+    27.0,
+    0.0
+   ],
+   "mesh_dist_mm": 2.0,
+   "column_depth_mm": 2.0,
+   "frame": 196,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "7",
+    "can_target_022"
+   ],
+   "pos_cm": [
+    15.0,
+    3.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -24.4,
+   "frame": 70,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "7",
+    "can_target_023"
+   ],
+   "pos_cm": [
+    15.0,
+    6.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -28.5,
+   "frame": 68,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "7",
+    "can_target_030"
+   ],
+   "pos_cm": [
+    18.0,
+    0.0
+   ],
+   "mesh_dist_mm": 6.3,
+   "column_depth_mm": 6.2,
+   "frame": 70,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "7",
+    "can_target_031"
+   ],
+   "pos_cm": [
+    18.0,
+    3.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -8.6,
+   "frame": 70,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "all",
+    "7",
+    "can_target_032"
+   ],
+   "pos_cm": [
+    18.0,
+    6.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -10.6,
+   "frame": 70,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "7",
+    "can_target_040"
+   ],
+   "pos_cm": [
+    21.0,
+    3.0
+   ],
+   "mesh_dist_mm": 14.3,
+   "column_depth_mm": 13.8,
+   "frame": 202,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "7",
+    "can_target_041"
+   ],
+   "pos_cm": [
+    21.0,
+    6.0
+   ],
+   "mesh_dist_mm": 14.3,
+   "column_depth_mm": 13.8,
+   "frame": 202,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "7",
+    "interact_x-3_y+0_z+0"
+   ],
+   "pos_cm": [
+    24.8,
+    3.3
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -5.8,
+   "frame": 202,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "all",
+    "7",
+    "interact_x+0_y+3_z+0"
+   ],
+   "pos_cm": [
+    24.8,
+    3.3
+   ],
+   "mesh_dist_mm": 10.0,
+   "column_depth_mm": 10.1,
+   "frame": 202,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "7",
+    "interact_x-5_y+0_z+0"
+   ],
+   "pos_cm": [
+    24.8,
+    3.3
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -14.9,
+   "frame": 202,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "7",
+    "interact_x+0_y+5_z+0"
+   ],
+   "pos_cm": [
+    24.8,
+    3.3
+   ],
+   "mesh_dist_mm": 10.0,
+   "column_depth_mm": 10.1,
+   "frame": 202,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "7",
+    "timing_+10"
+   ],
+   "pos_cm": [
+    24.8,
+    3.3
+   ],
+   "mesh_dist_mm": 14.3,
+   "column_depth_mm": 13.7,
+   "frame": 210,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "8",
+    "can_target_011"
+   ],
+   "pos_cm": [
+    12.0,
+    -3.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -13.1,
+   "frame": 80,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "8",
+    "can_target_012"
+   ],
+   "pos_cm": [
+    12.0,
+    0.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -23.6,
+   "frame": 80,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "8",
+    "can_target_013"
+   ],
+   "pos_cm": [
+    12.0,
+    3.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -28.9,
+   "frame": 78,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "8",
+    "can_target_014"
+   ],
+   "pos_cm": [
+    12.0,
+    6.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -28.4,
+   "frame": 62,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "8",
+    "can_target_020"
+   ],
+   "pos_cm": [
+    15.0,
+    -3.0
+   ],
+   "mesh_dist_mm": 7.3,
+   "column_depth_mm": 8.4,
+   "frame": 80,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "8",
+    "can_target_021"
+   ],
+   "pos_cm": [
+    15.0,
+    0.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -4.0,
+   "frame": 80,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "all",
+    "8",
+    "can_target_022"
+   ],
+   "pos_cm": [
+    15.0,
+    3.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -10.3,
+   "frame": 72,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "8",
+    "can_target_023"
+   ],
+   "pos_cm": [
+    15.0,
+    6.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -18.4,
+   "frame": 66,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "8",
+    "interact_x-3_y+0_z+0"
+   ],
+   "pos_cm": [
+    16.2,
+    3.6
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -3.6,
+   "frame": 148,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "all",
+    "8",
+    "interact_x+0_y+3_z+0"
+   ],
+   "pos_cm": [
+    16.2,
+    3.6
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -3.2,
+   "frame": 64,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "all",
+    "8",
+    "interact_x-5_y+0_z+0"
+   ],
+   "pos_cm": [
+    16.2,
+    3.6
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -16.1,
+   "frame": 156,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "8",
+    "interact_x+0_y+5_z+0"
+   ],
+   "pos_cm": [
+    16.2,
+    3.6
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -3.2,
+   "frame": 64,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "all",
+    "9",
+    "can_target_023"
+   ],
+   "pos_cm": [
+    15.0,
+    6.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -29.0,
+   "frame": 66,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "9",
+    "can_target_030"
+   ],
+   "pos_cm": [
+    18.0,
+    0.0
+   ],
+   "mesh_dist_mm": 5.9,
+   "column_depth_mm": 6.3,
+   "frame": 74,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "9",
+    "can_target_031"
+   ],
+   "pos_cm": [
+    18.0,
+    3.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -5.9,
+   "frame": 68,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "all",
+    "9",
+    "can_target_032"
+   ],
+   "pos_cm": [
+    18.0,
+    6.0
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -11.6,
+   "frame": 106,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "all",
+    "9",
+    "can_target_040"
+   ],
+   "pos_cm": [
+    21.0,
+    3.0
+   ],
+   "mesh_dist_mm": 20.0,
+   "column_depth_mm": 19.5,
+   "frame": 106,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "9",
+    "can_target_041"
+   ],
+   "pos_cm": [
+    21.0,
+    6.0
+   ],
+   "mesh_dist_mm": 15.1,
+   "column_depth_mm": 15.2,
+   "frame": 106,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "9",
+    "interact_x+0_y+3_z+0"
+   ],
+   "pos_cm": [
+    26.8,
+    5.5
+   ],
+   "mesh_dist_mm": 14.9,
+   "column_depth_mm": 14.5,
+   "frame": 192,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "all",
+    "9",
+    "interact_x+0_y+5_z+0"
+   ],
+   "pos_cm": [
+    26.8,
+    5.5
+   ],
+   "mesh_dist_mm": 14.0,
+   "column_depth_mm": 14.1,
+   "frame": 192,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "extra",
+    "0",
+    "can_target_035"
+   ],
+   "pos_cm": [
+    22.5,
+    1.5
+   ],
+   "mesh_dist_mm": 13.3,
+   "column_depth_mm": 12.6,
+   "frame": 88,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "extra",
+    "0",
+    "can_target_036"
+   ],
+   "pos_cm": [
+    22.5,
+    4.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -8.1,
+   "frame": 98,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "extra",
+    "0",
+    "can_target_044"
+   ],
+   "pos_cm": [
+    25.5,
+    4.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -1.7,
+   "frame": 96,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "extra",
+    "1",
+    "can_target_034"
+   ],
+   "pos_cm": [
+    22.5,
+    -1.5
+   ],
+   "mesh_dist_mm": 2.9,
+   "column_depth_mm": 2.9,
+   "frame": 62,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "extra",
+    "1",
+    "can_target_043"
+   ],
+   "pos_cm": [
+    25.5,
+    1.5
+   ],
+   "mesh_dist_mm": 9.8,
+   "column_depth_mm": 9.1,
+   "frame": 76,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "extra",
+    "1",
+    "can_target_044"
+   ],
+   "pos_cm": [
+    25.5,
+    4.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -10.4,
+   "frame": 84,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "extra",
+    "1",
+    "can_target_051"
+   ],
+   "pos_cm": [
+    28.5,
+    1.5
+   ],
+   "mesh_dist_mm": 16.6,
+   "column_depth_mm": 16.1,
+   "frame": 84,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "extra",
+    "2",
+    "can_target_003"
+   ],
+   "pos_cm": [
+    10.5,
+    1.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -29.5,
+   "frame": 86,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "extra",
+    "2",
+    "can_target_004"
+   ],
+   "pos_cm": [
+    10.5,
+    4.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -29.4,
+   "frame": 64,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "extra",
+    "2",
+    "can_target_010"
+   ],
+   "pos_cm": [
+    13.5,
+    -1.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -18.6,
+   "frame": 100,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "extra",
+    "2",
+    "can_target_011"
+   ],
+   "pos_cm": [
+    13.5,
+    1.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -25.0,
+   "frame": 94,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "extra",
+    "2",
+    "can_target_012"
+   ],
+   "pos_cm": [
+    13.5,
+    4.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -29.4,
+   "frame": 80,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "extra",
+    "2",
+    "can_target_018"
+   ],
+   "pos_cm": [
+    16.5,
+    -1.5
+   ],
+   "mesh_dist_mm": 5.0,
+   "column_depth_mm": 5.0,
+   "frame": 94,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "extra",
+    "2",
+    "can_target_019"
+   ],
+   "pos_cm": [
+    16.5,
+    1.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -2.3,
+   "frame": 80,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "extra",
+    "2",
+    "can_target_020"
+   ],
+   "pos_cm": [
+    16.5,
+    4.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -9.3,
+   "frame": 74,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "extra",
+    "2",
+    "can_target_028"
+   ],
+   "pos_cm": [
+    19.5,
+    4.5
+   ],
+   "mesh_dist_mm": 12.0,
+   "column_depth_mm": 11.8,
+   "frame": 70,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "extra",
+    "3",
+    "can_target_028"
+   ],
+   "pos_cm": [
+    19.5,
+    4.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -15.5,
+   "frame": 60,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "extra",
+    "3",
+    "can_target_036"
+   ],
+   "pos_cm": [
+    22.5,
+    4.5
+   ],
+   "mesh_dist_mm": 5.2,
+   "column_depth_mm": 5.2,
+   "frame": 58,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "extra",
+    "4",
+    "can_target_043"
+   ],
+   "pos_cm": [
+    25.5,
+    1.5
+   ],
+   "mesh_dist_mm": 14.5,
+   "column_depth_mm": 14.2,
+   "frame": 88,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "extra",
+    "4",
+    "can_target_044"
+   ],
+   "pos_cm": [
+    25.5,
+    4.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -4.7,
+   "frame": 88,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "extra",
+    "5",
+    "can_target_042"
+   ],
+   "pos_cm": [
+    25.5,
+    -1.5
+   ],
+   "mesh_dist_mm": 2.0,
+   "column_depth_mm": 2.0,
+   "frame": 196,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "extra",
+    "5",
+    "can_target_043"
+   ],
+   "pos_cm": [
+    25.5,
+    1.5
+   ],
+   "mesh_dist_mm": 2.0,
+   "column_depth_mm": 2.0,
+   "frame": 196,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "extra",
+    "7",
+    "can_target_011"
+   ],
+   "pos_cm": [
+    13.5,
+    1.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -29.3,
+   "frame": 80,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "extra",
+    "7",
+    "can_target_012"
+   ],
+   "pos_cm": [
+    13.5,
+    4.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -28.5,
+   "frame": 66,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "extra",
+    "7",
+    "can_target_019"
+   ],
+   "pos_cm": [
+    16.5,
+    1.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -9.4,
+   "frame": 70,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "extra",
+    "7",
+    "can_target_020"
+   ],
+   "pos_cm": [
+    16.5,
+    4.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -23.6,
+   "frame": 70,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "extra",
+    "7",
+    "can_target_027"
+   ],
+   "pos_cm": [
+    19.5,
+    1.5
+   ],
+   "mesh_dist_mm": 9.0,
+   "column_depth_mm": 8.5,
+   "frame": 70,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "extra",
+    "7",
+    "can_target_028"
+   ],
+   "pos_cm": [
+    19.5,
+    4.5
+   ],
+   "mesh_dist_mm": 4.3,
+   "column_depth_mm": 4.4,
+   "frame": 70,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "extra",
+    "8",
+    "can_target_001"
+   ],
+   "pos_cm": [
+    10.5,
+    -4.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -18.2,
+   "frame": 80,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "extra",
+    "8",
+    "can_target_002"
+   ],
+   "pos_cm": [
+    10.5,
+    -1.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -28.1,
+   "frame": 80,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "extra",
+    "8",
+    "can_target_003"
+   ],
+   "pos_cm": [
+    10.5,
+    1.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -29.5,
+   "frame": 76,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "extra",
+    "8",
+    "can_target_004"
+   ],
+   "pos_cm": [
+    10.5,
+    4.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -29.6,
+   "frame": 68,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "extra",
+    "8",
+    "can_target_009"
+   ],
+   "pos_cm": [
+    13.5,
+    -4.5
+   ],
+   "mesh_dist_mm": 1.9,
+   "column_depth_mm": 1.9,
+   "frame": 80,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "extra",
+    "8",
+    "can_target_010"
+   ],
+   "pos_cm": [
+    13.5,
+    -1.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -8.6,
+   "frame": 80,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "extra",
+    "8",
+    "can_target_011"
+   ],
+   "pos_cm": [
+    13.5,
+    1.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -19.0,
+   "frame": 80,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "extra",
+    "8",
+    "can_target_012"
+   ],
+   "pos_cm": [
+    13.5,
+    4.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -25.3,
+   "frame": 72,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "extra",
+    "8",
+    "can_target_018"
+   ],
+   "pos_cm": [
+    16.5,
+    -1.5
+   ],
+   "mesh_dist_mm": 12.9,
+   "column_depth_mm": 12.3,
+   "frame": 80,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "extra",
+    "8",
+    "can_target_020"
+   ],
+   "pos_cm": [
+    16.5,
+    4.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -3.4,
+   "frame": 66,
+   "cls": "shallow: arm 0-10 mm inside (model-error range)"
+  },
+  {
+   "key": [
+    "extra",
+    "9",
+    "can_target_019"
+   ],
+   "pos_cm": [
+    16.5,
+    1.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -10.5,
+   "frame": 74,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "extra",
+    "9",
+    "can_target_020"
+   ],
+   "pos_cm": [
+    16.5,
+    4.5
+   ],
+   "mesh_dist_mm": 0.0,
+   "column_depth_mm": -20.9,
+   "frame": 68,
+   "cls": "deep: arm > 10 mm inside the body"
+  },
+  {
+   "key": [
+    "extra",
+    "9",
+    "can_target_027"
+   ],
+   "pos_cm": [
+    19.5,
+    1.5
+   ],
+   "mesh_dist_mm": 12.6,
+   "column_depth_mm": 12.5,
+   "frame": 72,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "extra",
+    "9",
+    "can_target_028"
+   ],
+   "pos_cm": [
+    19.5,
+    4.5
+   ],
+   "mesh_dist_mm": 2.5,
+   "column_depth_mm": 2.1,
+   "frame": 106,
+   "cls": "clear but < 20 mm"
+  },
+  {
+   "key": [
+    "extra",
+    "9",
+    "can_target_029"
+   ],
+   "pos_cm": [
+    19.5,
+    7.5
+   ],
+   "mesh_dist_mm": 1.8,
+   "column_depth_mm": 1.8,
+   "frame": 106,
+   "cls": "clear but < 20 mm"
+  }
+ ]
+}

@@ -1,0 +1,124 @@
+{
+ "bar_centre_world_m": [
+  0.0474,
+  -0.039,
+  0.8754
+ ],
+ "lens_face_centre_world_m": [
+  0.0536,
+  -0.0385,
+  0.8631
+ ],
+ "view_dir_world": [
+  0.456,
+  0.034,
+  -0.889
+ ],
+ "cameras": {
+  "isaac_mount_fit": {
+   "position_m": [
+    0.0562,
+    -0.0031,
+    0.8306
+   ],
+   "pitch_down_deg": 64.0,
+   "iou_R": 0.65,
+   "iou_L": 0.718,
+   "vs_isaac_fit": {
+    "centre_cm": 0.0,
+    "rot_deg": 0.0,
+    "dz_cm": 0.0
+   },
+   "quat_wxyz": [
+    0.1872,
+    -0.68244,
+    0.69543,
+    -0.1249
+   ]
+  },
+  "r16_tracks_icp": {
+   "position_m": [
+    0.0676,
+    0.0047,
+    0.835
+   ],
+   "pitch_down_deg": 69.1,
+   "iou_R": 0.589,
+   "iou_L": 0.693,
+   "vs_isaac_fit": {
+    "centre_cm": 1.4,
+    "rot_deg": 5.2,
+    "dz_cm": 0.4
+   },
+   "quat_wxyz": [
+    0.14754,
+    -0.68451,
+    0.70605,
+    -0.10569
+   ]
+  },
+  "urdf_lens_-35mm": {
+   "position_m": [
+    0.0531,
+    -0.0035,
+    0.8642
+   ],
+   "pitch_down_deg": 62.8,
+   "iou_R": 0.246,
+   "iou_L": 0.66,
+   "vs_isaac_fit": {
+    "centre_cm": 3.4,
+    "rot_deg": 3.9,
+    "dz_cm": 3.4
+   },
+   "quat_wxyz": [
+    -0.17762,
+    0.69017,
+    -0.68432,
+    0.15436
+   ]
+  },
+  "urdf_lens_+0mm": {
+   "position_m": [
+    0.0536,
+    -0.0385,
+    0.8631
+   ],
+   "pitch_down_deg": 62.8,
+   "iou_R": 0.089,
+   "iou_L": 0.425,
+   "vs_isaac_fit": {
+    "centre_cm": 4.8,
+    "rot_deg": 3.9,
+    "dz_cm": 3.3
+   },
+   "quat_wxyz": [
+    -0.17762,
+    0.69017,
+    -0.68432,
+    0.15436
+   ]
+  },
+  "urdf_lens_+35mm": {
+   "position_m": [
+    0.0542,
+    -0.0735,
+    0.8621
+   ],
+   "pitch_down_deg": 62.8,
+   "iou_R": 0.049,
+   "iou_L": 0.191,
+   "vs_isaac_fit": {
+    "centre_cm": 7.7,
+    "rot_deg": 3.9,
+    "dz_cm": 3.1
+   },
+   "quat_wxyz": [
+    -0.17762,
+    0.69017,
+    -0.68432,
+    0.15436
+   ]
+  }
+ }
+}

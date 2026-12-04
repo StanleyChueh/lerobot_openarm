@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why Calibrate the Camera</title>
+<style>
+:root{--ink:#1d2433;--muted:#5b6475;--line:#e2e5ea;--bg:#fff;--card:#f7f8fa;--red:#d33333;--green:#2f9e44;--blue:#2f5ea8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e7e9ee;--muted:#a3abba;--line:#2e3440;--bg:#14171c;--card:#1b1f26}}
+:root[data-theme="dark"]{--ink:#e7e9ee;--muted:#a3abba;--line:#2e3440;--bg:#14171c;--card:#1b1f26}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:24px 16px 60px}
+main{max-width:1060px;margin:0 auto}h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:30px 0 8px}
+p.lede{color:var(--muted);margin:0 0 16px;max-width:840px}.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}td.num{font-variant-numeric:tabular-nums;white-space:nowrap}.wrap{overflow-x:auto}
+img,video{width:100%;border:1px solid var(--line);border-radius:8px;display:block}.cap{color:var(--muted);font-size:13px;margin:6px 0 14px}code{font-size:13px}
+.bad{color:var(--red);font-weight:600}.ok{color:var(--green);font-weight:600}
+.k{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:760px){.k{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>Camera from the URDF only vs a calibrated camera</h1>
+<p class="lede">The pipeline draws the robot model and the object back into the real video, so it must know where every 3D point lands in the image to within 1-2 pixels. A URDF with a camera mount gives the <i>designed</i> camera pose; the real camera differs by mounting tolerance, bracket play, and a lens position the URDF does not contain. This page shows what that difference does, on OpenArm (your URDF with the camera mount) and on RoboTwin (where the true camera is known).</p>
+
+<div class="box"><b>Short answer: the URDF camera alone is ~40 px off on OpenArm. That is far beyond what rendering can tolerate, so calibration cannot simply be skipped. But it can be made much cheaper: once per rig, starting from the URDF camera, or replaced by a 10-30 minute checkerboard measurement.</b>
+<ul style="margin:6px 0 0 18px;padding:0">
+<li><b>OpenArm:</b> URDF-only camera vs the fitted camera (your Isaac <code>body_cam</code>, used by the pipeline): 3.4 cm higher, 3.9° rotated. Every table point is drawn a <b>median 40 px</b> off (up to 61-71 px). Model-to-real arm overlap drops from 0.65 → <b>0.25</b> (right arm) and 0.72 → 0.66 (left).</li>
+<li><b>Segmentation, scored on 12 hand-checked OpenArm frames:</b> right-arm IoU <b>0.21 with the URDF-only camera</b> (11 of 12 frames below 0.5) vs 0.79 (Isaac-fitted) and 0.86 (R16 calibration). Left arm: 0.60 vs 0.74 / 0.62.</li>
+<li><b>RoboTwin (true camera known):</b> an uncalibrated-quality camera at 35 px error vs the calibrated 1.0 px. Robot outline overlap 0.40 → 0.91, arm-mask overlap 0.39 → 0.83, render PSNR 15.0 → 20.4 dB (134 pairs).</li>
+</ul></div>
+
+<h2>When is the calibration stage needed?</h2>
+<div class="wrap"><table><thead><tr><th>where the camera pose comes from</th><th>example</th><th>calibration stage</th></tr></thead><tbody>
+<tr><td>recorded by the simulator</td><td>RoboTwin raw data (every camera's pose per frame)</td><td class="ok">skip: use the recorded camera</td></tr>
+<tr><td>URDF/config with the <b>measured</b> camera pose (checkerboard hand-eye, once per rig)</td><td>OpenArm after a 10-30 min ChArUco session</td><td class="ok">skip: use it; re-check only if the camera is bumped or remounted</td></tr>
+<tr><td>URDF with the <b>CAD</b> camera mount only</td><td>OpenArm today (<code>openarm_r2r2r_description</code>): 3.4 cm / 3.9° off, ~40 px</td><td class="bad">needed: refine from the URDF pose (fine fit only), or measure</td></tr>
+<tr><td>nothing about the camera</td><td>most public LeRobot datasets, RoboTwin's LeRobot conversions</td><td class="bad">needed: full estimation (once per rig)</td></tr>
+</tbody></table></div>
+<p class="cap">"Correct URDF" for a real robot means the <i>as-built</i> camera pose (the lens, not just the bracket) has been measured, not the design pose. The arm model must match too: on OpenArm the right arm is still ~2-3° off (a separate check, <a href="../isaac_replay_video/index.html">Isaac replay page</a>), which a perfect camera does not fix.</p>
+
+<h2>1. How far off is the URDF-only camera? (OpenArm)</h2>
+<img src="urdf_vs_fitted_shift.jpg" alt="Arrow map: where table-height points are drawn with the fitted camera (blue) vs the URDF-only camera (arrow tip)">
+<p class="cap">Body camera, real frame. Each blue dot is a 3D point at gripper height (z = 0.30 m), drawn with the fitted camera; the red arrow points to where the URDF-only camera draws the same point. Median shift at table / gripper / can-top height: 40.5 / 39.7 / 40.7 px (max 61 / 65 / 71). The fitted camera is our best estimate, not a measured truth (no checkerboard yet), but it lines both arms up at rest, and the URDF camera does not (next figure).</p>
+
+<div class="wrap"><table><thead><tr><th>OpenArm body camera</th><th>position z</th><th>tilt down</th><th>vs fitted</th><th>right-arm overlap</th><th>left-arm overlap</th></tr></thead><tbody>
+<tr><td>fitted (calibrated, used by the pipeline)</td><td class="num">0.831 m</td><td class="num">64.0°</td><td class="num">—</td><td class="num ok">0.65</td><td class="num ok">0.72</td></tr>
+<tr><td>URDF mount only (lens from the RealSense in the mesh)</td><td class="num">0.864 m</td><td class="num">62.8°</td><td class="num">3.4 cm, 3.9°</td><td class="num bad">0.25</td><td class="num">0.66</td></tr>
+</tbody></table></div>
+<p class="cap">Overlap = mean IoU of each arm's model outline with its real SAM2 mask over 434 frames of the 10 Pringles demos. Details and the height sweep: <a href="../isaac_replay_video/index.html">Isaac replay page</a>.</p>
+
+<h2>2. What the pipeline "sees" with each camera</h2>
+<img src="../isaac_replay_video/urdf_camera/overlay/ep8_f000_links.jpg" alt="Per-link outlines of the robot model at rest: fitted camera vs URDF-only camera">
+<p class="cap">Demo 8, frame 0 (robot at rest). Each robot link outlined in its own colour (thick = right arm). Left: fitted camera, the outlines sit on the real arms. Right: URDF-only camera, both arms are drawn pulled toward the image centre. Everything downstream uses these outlines: where SAM2 is prompted for the arm masks, where the arm is erased, and where the edited arm is drawn back. Also: <a href="../isaac_replay_video/urdf_camera/overlay/ep8_f065_links.jpg">frame 65</a>, <a href="../isaac_replay_video/urdf_camera/overlay/ep8_f120_links.jpg">frame 120</a>.</p>
+<video src="../isaac_replay_video/camcompare/ep8_replay.mp4" controls muted playsinline preload="metadata"></video>
+<p class="cap">Demo 8: the same recorded joint angles rendered in Isaac Sim through the fitted camera (middle) and the URDF-only camera (right), each blended 50/50 with the real frame below.</p>
+
+<h2>3. What a wrong camera does to the synthetic video (RoboTwin, true camera known)</h2>
+<div class="box" style="margin-top:0"><b>Note:</b> RoboTwin itself does <b>not</b> need the calibration stage. Its raw data records every camera's exact pose, and the pipeline can use that directly. Here RoboTwin is only a test bench: green = the true recorded camera (the reference), red and blue = two cameras <i>estimated</i> by our pipeline (old R12 estimate, new R16 estimate). The truth lets us measure how much a wrong camera hurts. The estimator is needed only for data that stores no camera (most public LeRobot datasets, including RoboTwin's LeRobot conversions) and for real robots whose CAD camera mount is off.</div>
+<div class="k">
+<div><video src="../pipeline_figure/compare/camera_side_by_side.mp4" controls muted playsinline preload="metadata"></video><p class="cap">RoboTwin handover demo 3. Left: the previous camera (35 px off), red outline vs the true robot (green). Right: the calibrated camera (1.0 px).</p></div>
+<div><img src="../pipeline_figure/compare/compare_chart.png" alt="Outline overlap and object pixels over the episode, previous vs calibrated camera"><p class="cap">Over the whole episode: overlap with the true robot outline (median 0.40 → 0.91), and how much is labelled "object".</p></div>
+</div>
+<p class="cap">A 35 px camera error on RoboTwin gives ghost arms, wrongly erased background and smeared objects; that is the same size as the 40 px URDF-only error on OpenArm. Calibration (R16) took all 12 RoboTwin tasks from 0/12 to 12/12 within 5 px, and render PSNR from 15.0 to 20.4 dB.</p>
+
+<h2>4. Effect on segmentation, scored on hand-checked masks (OpenArm)</h2>
+<p class="cap" style="margin-top:0">The pipeline's own SAM2 arm segmentation (prompts placed from the robot model projected with the camera, current settings) was run on real demos 0, 3, 5 and 8 three times. Only the body camera changed. Each run was scored against the 12 hand-clicked gold frames (R06 gold set: 3 frames per demo, right and left arm masks, an edge band ignored). IoU 1.0 = identical to the hand mask. These are raw SAM2 masks; the pipeline's later mask repair also uses the camera and would add to the differences.</p>
+<div class="wrap"><table><thead><tr><th>body camera used for the prompts</th><th>right arm IoU</th><th>right recall / precision</th><th>left arm IoU</th><th>left recall / precision</th><th>frames with IoU &lt; 0.5 (R / L, of 12)</th></tr></thead><tbody>
+<tr><td><b>URDF camera mount only</b></td><td class="num bad">0.21</td><td class="num">0.28 / 0.44</td><td class="num">0.60</td><td class="num">0.64 / 0.90</td><td class="num bad">11 / 0</td></tr>
+<tr><td>Isaac-fitted (calibrated by silhouettes)</td><td class="num ok">0.79</td><td class="num">0.86 / 0.91</td><td class="num ok">0.74</td><td class="num">0.81 / 0.91</td><td class="num">0 / 0</td></tr>
+<tr><td>R16 pipeline calibration (tracks + contour ICP)</td><td class="num ok">0.86</td><td class="num">0.92 / 0.93</td><td class="num">0.62</td><td class="num">0.76 / 0.77</td><td class="num">0 / 0</td></tr>
+</tbody></table></div>
+<img src="segmentation/sheets/openarm_e8_f72.jpg" alt="Demo 8 frame 72: SAM2 arm masks prompted with the URDF-only, Isaac-fitted and R16 cameras, with the hand-drawn gold outline">
+<p class="cap">Demo 8, frame 72. Yellow = hand-drawn gold outline; blue = right-arm mask, green = left-arm mask. With the URDF-only camera, the right-arm prompt lands on the table next to the gripper, so SAM2 segments a dark table patch and misses the gripper (IoU 0.13). Both calibrated cameras cover it (0.75 / 0.83). The R16 camera's left mask leaks onto the wall at the top left. That fits the earlier finding that no single camera fits both arms perfectly.</p>
+<img src="segmentation/sheets/openarm_e3_f71.jpg" alt="Demo 3 frame 71: masks per camera vs gold" style="margin-top:10px">
+<p class="cap">Demo 3, frame 71: right arm 0.16 (URDF only) vs 0.89 / 0.92 (calibrated). All 12 sheets: <a href="segmentation/sheets/openarm_e0_f50.jpg">e0 f50</a>, <a href="segmentation/sheets/openarm_e0_f86.jpg">f86</a>, <a href="segmentation/sheets/openarm_e0_f110.jpg">f110</a>, <a href="segmentation/sheets/openarm_e3_f43.jpg">e3 f43</a>, <a href="segmentation/sheets/openarm_e3_f71.jpg">f71</a>, <a href="segmentation/sheets/openarm_e3_f95.jpg">f95</a>, <a href="segmentation/sheets/openarm_e5_f45.jpg">e5 f45</a>, <a href="segmentation/sheets/openarm_e5_f75.jpg">f75</a>, <a href="segmentation/sheets/openarm_e5_f99.jpg">f99</a>, <a href="segmentation/sheets/openarm_e8_f43.jpg">e8 f43</a>, <a href="segmentation/sheets/openarm_e8_f72.jpg">f72</a>, <a href="segmentation/sheets/openarm_e8_f96.jpg">f96</a>. Per-frame numbers: <a href="segmentation/camera_seg_compare.json">camera_seg_compare.json</a>.</p>
+<p class="cap"><b>Why the right arm suffers most:</b> the URDF camera's 40 px shift moves the right-arm prompts off the arm (it sits near the image edge and moves the most), while the left arm, in the upper left, still overlaps its prompts partly. A wrong arm mask means the arm is not erased cleanly and the moved arm is drawn over a ghost of the old one.</p>
+
+<h2>5. What calibration costs, and how to make it cheaper</h2>
+<div class="wrap"><table><thead><tr><th>step</th><th>OpenArm</th><th>Aloha (move_can_pot)</th><th>needed with a URDF camera?</th></tr></thead><tbody>
+<tr><td>global search: roughly where is the camera?</td><td class="num">7.6 min (point tracks)</td><td class="num">66 min</td><td><b>no</b>: start from the URDF camera instead (probably saves most of the hour; to verify)</td></tr>
+<tr><td>fine fit: contour ICP on the arm masks</td><td class="num">30 min</td><td class="num">45 min</td><td><b>yes</b> (3.4 cm / 3.9° must be closed); can run on fewer frames</td></tr>
+<tr><td>how often</td><td colspan="2">once per rig (camera not moved), shared by every task and dataset on it</td><td></td></tr>
+</tbody></table></div>
+<div class="box"><b>Options, cheapest first</b>
+<ol style="margin:6px 0 0 18px;padding:0">
+<li><b>The dataset records the camera</b> (RoboTwin raw HDF5 has every camera's pose per frame): use it, no calibration at all.</li>
+<li><b>Measure once with a checkerboard</b> (ChArUco photos with the robot at a few poses, 10-30 min, once per rig): a measured camera, more trustworthy than any estimate. On OpenArm it would also settle whether the right-arm mismatch is the arm or the camera.</li>
+<li><b>URDF camera + fine fit only</b> (skip the global search): ~30-45 min once per rig; shorter on a frame subset.</li>
+<li><b>Full estimation</b> (search + fine fit, 1-1.5 h once per rig): the fallback for public datasets that store no camera and no camera mount.</li>
+</ol>
+<p style="margin:8px 0 0">For the paper: <i>the camera is an input (measured, or recorded in the dataset); our estimator is an optional fallback</i>. The same applies to the wrist cameras, which are bolted to the wrist: measure them once.</p></div>
+
+<h2>Reproduce</h2>
+<p class="cap">URDF camera: <code>tools/urdf_bodycam.py</code> (mount from the user's URDF, RealSense bar found in <code>body_camera.stl</code>, lens at the −35 mm end). Shift map: projection of a 15×19 grid at z = 0.20 / 0.30 / 0.43 m with both cameras (<code>urdf_vs_fitted_shift.json</code>). Overlaps: <code>tools/urdf_bodycam.py</code>, <code>tools/arm_consistency.py</code>. RoboTwin: <code>pipeline_figure/compare_pipelines.py</code>. Calibration timings: R16 calibration logs (<code>artifacts/simbench_runs/r16_openarm_tracks</code>, <code>r16_rig_trusted</code>).</p>
+</main></body></html>

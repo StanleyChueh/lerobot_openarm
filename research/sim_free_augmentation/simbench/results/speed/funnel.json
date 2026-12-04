@@ -1,0 +1,148 @@
+{
+ "aloha_handover": {
+  "source_demos": 10,
+  "candidates": 504,
+  "passing": 323,
+  "selected": 99,
+  "cells_with_episodes": 56,
+  "verify_pass": null,
+  "first_reason": {
+   "speed": 125,
+   "accel": 42,
+   "collision (swept certificate)": 12,
+   "timing": 2
+  },
+  "any_reason": {
+   "accel": 164,
+   "speed": 125,
+   "ik": 97,
+   "ik_blend": 82,
+   "collision (swept certificate)": 12,
+   "timing": 2
+  },
+  "per_source": {
+   "0": [
+    26,
+    66
+   ],
+   "1": [
+    24,
+    31
+   ],
+   "2": [
+    29,
+    42
+   ],
+   "3": [
+    30,
+    35
+   ],
+   "4": [
+    29,
+    43
+   ],
+   "5": [
+    70,
+    82
+   ],
+   "6": [
+    24,
+    68
+   ],
+   "7": [
+    30,
+    40
+   ],
+   "8": [
+    25,
+    33
+   ],
+   "9": [
+    36,
+    64
+   ]
+  },
+  "swept_certificate": true,
+  "stage_seconds": {
+   "reconstruct": 4619.3,
+   "generate": 2056.6,
+   "select_prerender": 0.2,
+   "render": 2218.8,
+   "select_export": 0.2,
+   "build": 753.5,
+   "verify": 225.1
+  },
+  "profile_seconds": {
+   "replay-check envelope (all source": 68.2,
+   "reconstruct": 810.1,
+   "plan+check": 1956.1,
+   "render": 2152.8,
+   "render wrist": 3.0
+  }
+ },
+ "franka_stack_blocks_two": {
+  "source_demos": 6,
+  "candidates": 357,
+  "passing": 235,
+  "selected": 124,
+  "cells_with_episodes": 73,
+  "verify_pass": null,
+  "first_reason": {
+   "no schedule": 60,
+   "speed": 55,
+   "placement (view/support)": 6,
+   "accel": 1
+  },
+  "any_reason": {
+   "no schedule": 60,
+   "speed": 55,
+   "accel": 19,
+   "placement (view/support)": 6,
+   "ik_blend": 3,
+   "ik": 3
+  },
+  "per_source": {
+   "1": [
+    40,
+    60
+   ],
+   "2": [
+    41,
+    61
+   ],
+   "3": [
+    37,
+    56
+   ],
+   "6": [
+    38,
+    59
+   ],
+   "7": [
+    37,
+    61
+   ],
+   "8": [
+    42,
+    60
+   ]
+  },
+  "swept_certificate": false,
+  "stage_seconds": {
+   "reconstruct": 14.1,
+   "generate": 42.7,
+   "select_prerender": 0.1,
+   "render": 352.2,
+   "select_export": 0.1,
+   "build": 271.7,
+   "verify": 63.1
+  },
+  "profile_seconds": {
+   "replay-check envelope (all source": 0.8,
+   "reconstruct": 25.2,
+   "plan+check": 70.7,
+   "render": 336.2,
+   "render wrist": 1.8
+  }
+ }
+}

@@ -1,0 +1,220 @@
+"""Speed driver: the whole generation (reconstruct -> plan+check -> render -> build -> verify) with several worker processes
+per GPU, same outputs as the stage-by-stage pipeline.
+  reconstruct  one job per source episode (recon cache), sharded over the workers
+  plan+check   speculative lazy selection: sfagen.lazy.select is run with every unknown candidate assumed to pass, which
+               lists the candidates it would ask for; that batch is planned + checked in parallel by the workers that own
+               the source episodes; repeat until the selector asks for nothing unknown. The selector only ever consumes real
+               results, so the kept set equals the eager / lazy one; evaluated candidates write the same npz and checks records.
+  render       selected episodes, grouped per source episode (one Renderer per source), sharded over the workers
+  build        one LeRobot export per episode group (streaming encoding), then verify
+Usage: python -m sfagen.fast RUN_DIR SELECT_CFG N CFG [CFG ...] [--workers 8] [--gpus 0,1] [--stages recon,plan,render,build]
+Writes RUN_DIR/fast_timing.json (wall seconds per stage) and RUN_DIR/lazy_selection.json."""
+from __future__ import annotations
+import collections, json, multiprocessing as mp, os, sys, time, traceback
+from pathlib import Path
+
+
+def _worker(wid, gpu, inbox, outbox):
+    os.environ["CUDA_VISIBLE_DEVICES"] = str(gpu)
+    import numpy as np
+    from .context import Context
+    ctxs, gens, checkers = {}, {}, {}
+
+    def ctx_of(cf):
+        if cf not in ctxs:
+            ctxs[cf] = Context(cf)
+        return ctxs[cf]
+    while True:
+        msg = inbox.get()
+        if msg is None:
+            break
+        kind, payload = msg
+        try:
+            if kind == "recon":
+                from .recon import Recon
+                cf, e = payload; t0 = time.time(); Recon(ctx_of(cf), e, "cuda:0"); outbox.put(("recon", wid, (cf, e, time.time() - t0)))
+            elif kind == "own":            # load the generators of the source episodes this worker owns
+                ctxs.clear(); checkers.clear()   # configs were rewritten after reconstruction (frozen source positions)
+                from .checks import Checker
+                from .recon import Recon
+                from .generate import EpisodeGenerator
+                for cf, e in payload:
+                    ctx = ctx_of(cf)
+                    if cf not in checkers:
+                        checkers[cf] = Checker(ctx); checkers[cf].envelope(ctx.episodes())
+                    gens[(cf, e)] = EpisodeGenerator(ctx, Recon(ctx, e, "cuda:0"), checkers[cf], log=lambda *a: None)
+                outbox.put(("own", wid, {f"{cf}|{e}": [(k, fam, obj, np.asarray(d, float).tolist()) for k, fam, obj, d in gens[(cf, e)].variations()] for cf, e in payload}))
+            elif kind == "eval":
+                out = []
+                for cf, e, key, fam, obj, d in payload:
+                    ck = gens[(cf, e)].evaluate(key, fam, obj, np.asarray(d, float))
+                    out.append(((cf, e, key), bool(ck["pass"]), "swept_clearance" in ck))
+                outbox.put(("eval", wid, out))
+            elif kind == "finish":
+                for cf, e, extra, order in payload:
+                    gens[(cf, e)].finish(extra, order)
+                outbox.put(("finish", wid, len(payload)))
+            elif kind == "render":
+                from .recon import Recon
+                from . import render_stage
+                cf, e, keys = payload; t0 = time.time(); ctx = ctx_of(cf); rec = Recon(ctx, e, "cuda:0")
+                n = render_stage.run_episode(ctx, rec, "cuda:0", log=lambda *a: None, keys=keys); outbox.put(("render", wid, (cf, e, n, time.time() - t0)))
+        except Exception:
+            outbox.put(("error", wid, (wid, kind, traceback.format_exc())))
+
+
+class Pool:
+    def __init__(self, n, gpus):
+        cx = mp.get_context("spawn"); self.out = cx.Queue(); self.ins = []; self.procs = []
+        for i in range(n):
+            q = cx.Queue(); p = cx.Process(target=_worker, args=(i, gpus[i % len(gpus)], q, self.out), daemon=True); p.start()
+            self.ins.append(q); self.procs.append(p)
+
+    def get(self):
+        kind, wid, payload = self.out.get()
+        if kind == "error":
+            raise RuntimeError(f"worker {payload[0]} failed in {payload[1]}:\n{payload[2]}")
+        return kind, wid, payload
+
+    def map(self, jobs):                   # jobs: list of (worker index or None, kind, payload); returns results in finish order
+        free = list(range(len(self.ins))); pending = list(jobs); res = []; busy = {}
+        while pending or busy:
+            while pending and free:
+                job = next((j for j in pending if j[0] is None or j[0] in free), None)
+                if job is None:
+                    break
+                pending.remove(job); w = job[0] if job[0] is not None else free[0]; free.remove(w); self.ins[w].put((job[1], job[2])); busy[w] = job
+            kind, w, payload = self.get(); res.append((kind, payload)); busy.pop(w); free.append(w)
+        return res
+
+    def close(self):
+        for q in self.ins:
+            q.put(None)
+        for p in self.procs:
+            p.join(timeout=60)
+
+
+def main():
+    import numpy as np, yaml
+    from .lazy import select
+    a = sys.argv[1:]; opt = lambda k, d: a[a.index(k) + 1] if k in a else d  # noqa: E731
+    W = int(opt("--workers", 8)); gpus = [int(g) for g in opt("--gpus", "0,1").split(",")]
+    stages = opt("--stages", "recon,plan,render,build").split(",")
+    pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or not a[i - 1].startswith("--"))]
+    run, sel_cfg, N, cfgs = Path(pos[0]).resolve(), pos[1], int(pos[2].split("=")[-1]), [str(Path(c).resolve()) for c in pos[3:]]
+    scfg = yaml.safe_load(Path(sel_cfg).read_text()); step = .03
+    src = {int(k): np.asarray(v, float) for k, v in scfg["variations"]["object_targets"]["source_positions_xy_m"].items()}
+    cell = lambda p: tuple(int(v) for v in np.round(np.asarray(p, float) / step))  # noqa: E731
+    grp = {cf: Path(yaml.safe_load(Path(cf).read_text())["work_dir"]).name for cf in cfgs}
+    def episodes(cf):          # same as Context.episodes() without loading the robot
+        c = yaml.safe_load(Path(cf).read_text()); e = c["source"].get("episodes", "all")
+        if e != "all":
+            return [int(x) for x in e]
+        return list(range(json.loads((Path(c["source"]["root"]) / "meta/info.json").read_text())["total_episodes"]))
+    eps = {cf: episodes(cf) for cf in cfgs}
+    timing = {}; pool = Pool(W, gpus); T0 = time.time()
+    items = [(cf, int(e)) for cf in cfgs for e in eps[cf]]
+    # longest jobs first is not knowable; keep source order
+    if "recon" in stages:
+        t0 = time.time(); r = pool.map([(None, "recon", it) for it in items]); timing["reconstruct"] = round(time.time() - t0, 1)
+        timing["reconstruct_per_episode_s"] = {f"{grp[cf]}:{e}": round(s, 1) for _, (cf, e, s) in r}
+        print("reconstruct", timing["reconstruct"], "s", flush=True)
+
+    if "plan" in stages:
+        # target assignment needs each source object position exactly as reconstructed: freeze them (as the serial pipeline does)
+        pos = {}
+        for cf in cfgs:
+            c = yaml.safe_load(Path(cf).read_text()); obj = c["variations"]["object_targets"]["object"]; cache = Path(c["work_dir"]) / "cache"
+            for e in eps[cf]:
+                z = np.load(cache / f"recon_ep{e}.npz", allow_pickle=True)
+                o = next(o for o in json.loads(str(z["objects"])) if o["name"] == obj); pos[int(e)] = [float(v) for v in np.asarray(o["table"])[:2, 3]]
+        shift = {}
+        for f in dict.fromkeys(cfgs + [str(Path(sel_cfg).resolve())]):
+            c = yaml.safe_load(Path(f).read_text()); old = c["variations"]["object_targets"].get("source_positions_xy_m", {})
+            shift.update({e: round(100 * float(np.hypot(*(np.array(p) - np.array(old[e])))), 4) for e, p in pos.items() if e in old})
+            c["variations"]["object_targets"]["source_positions_xy_m"] = {**{int(k): v for k, v in old.items()}, **{e: p for e, p in pos.items() if f == str(Path(sel_cfg).resolve()) or e in eps.get(f, [])}}
+            Path(f).write_text(yaml.safe_dump(c, sort_keys=False))
+        src = {int(k): np.asarray(v, float) for k, v in yaml.safe_load(Path(sel_cfg).read_text())["variations"]["object_targets"]["source_positions_xy_m"].items()}
+        timing["source_position_shift_cm_max"] = max(shift.values()) if shift else None
+        t0 = time.time(); owner = {it: i % W for i, it in enumerate(items)}
+        res = pool.map([(w, "own", [it for it in items if owner[it] == w]) for w in range(W) if any(owner[it] == w for it in items)])
+        var = {}
+        for _, d in res:
+            for k, v in d.items():
+                cf, e = k.rsplit("|", 1); var[(cf, int(e))] = v
+        timing["plan_setup"] = round(time.time() - t0, 1)
+        rows = []
+        for cf in sorted(cfgs, key=lambda c: grp[c]):
+            for e in sorted((it[1] for it in items if it[0] == cf), key=lambda e: f"ep{e}"):
+                for key, fam, obj, d in var[(cf, e)]:
+                    shift = np.zeros(3) if fam == "interaction_timing" else np.asarray(d, float)
+                    p = src[e] + shift[:2] if fam in ("object_workspace", "object_position") else src[e]
+                    rows.append({"group": grp[cf], "cfg": cf, "source": e, "key": key, "family": fam, "obj": obj, "d": d, "score": 0.0,
+                                 "shift_cm": 100 * float(np.hypot(*shift[:2])), "pos": [float(x) for x in p], "cell": cell(p)})
+        known = {}; stats = collections.Counter(); rounds = 0
+        while True:
+            need = []
+
+            def ev(r):
+                k = (r["cfg"], r["source"], r["key"])
+                if k in known:
+                    return known[k]
+                need.append(r); return True          # speculative: assume it passes, to see what the selector asks next
+            keep = select([dict(r) for r in rows], src, N, step, ev)
+            if not need:
+                break
+            rounds += 1; batches = collections.defaultdict(list)
+            for r in need:
+                batches[owner[(r["cfg"], r["source"])]].append((r["cfg"], r["source"], r["key"], r["family"], r["obj"], r["d"]))
+            jobs = []
+            for w, b in batches.items():                       # split big batches so one worker is not the tail
+                jobs += [(w, "eval", b[i:i + 4]) for i in range(0, len(b), 4)]
+            for _, out in pool.map(jobs):
+                for k, ok, cert in out:
+                    known[k] = ok; stats["evaluated"] += 1; stats["passed"] += ok; stats["certificate_runs"] += cert
+            print("round", rounds, "asked", len(need), "evaluated so far", stats["evaluated"], flush=True)
+        fin = collections.defaultdict(list)
+        for it in items:
+            v = var[it]; extra = {k: {"pass": False, "family": fam, "shift_m": np.asarray(d, float).tolist(), "lazy_unevaluated": True} for k, fam, obj, d in v}
+            fin[owner[it]].append((it[0], it[1], extra, [k for k, *_ in v]))
+        pool.map([(w, "finish", f) for w, f in fin.items()])
+        timing["plan_check"] = round(time.time() - t0, 1)
+        sel = {"rule": f"N={N} speculative lazy (sfagen.fast)", "planned_candidates": len(rows), **stats, "rounds": rounds, "selected": len(keep),
+               "selection": [{k: v for k, v in r.items() if k not in ("cell", "obj", "d", "cfg")} for r in keep]}
+        (run / "lazy_selection.json").write_text(json.dumps(sel, indent=1, default=float))
+        print("plan+check", timing["plan_check"], "s", {k: v for k, v in sel.items() if k != "selection"}, flush=True)
+    if "render" in stages:
+        t0 = time.time(); sel = json.loads((run / "lazy_selection.json").read_text())["selection"]
+        cf_of = {grp[cf]: cf for cf in cfgs}; per = collections.defaultdict(list)
+        for r in sel:
+            per[(cf_of[r["group"]], r["source"])].append(r["key"])
+        jobs = sorted(per.items(), key=lambda kv: -len(kv[1]))          # biggest source first
+        r = pool.map([(None, "render", (cf, e, keys)) for (cf, e), keys in jobs]); timing["render"] = round(time.time() - t0, 1)
+        print("render", timing["render"], "s", flush=True)
+    pool.close()
+    if "build" in stages:
+        import subprocess
+        t0 = time.time(); here = Path(__file__).resolve().parents[1]
+        sel = json.loads((run / "lazy_selection.json").read_text())["selection"]; groups = sorted({r["group"] for r in sel})
+        tools = here.parent / "simbench/tools"
+        env = {**os.environ, "CUDA_VISIBLE_DEVICES": str(gpus[0])}
+        subprocess.run([sys.executable, "-B", str(tools / "balanced_select.py"), str(run), sel_cfg, f"N={N}"], check=True, env=env, cwd=str(tools.parent), capture_output=True)
+        procs = []
+        for g in groups:
+            cf = next(c for c in cfgs if grp[c] == g)
+            procs.append(subprocess.Popen([sys.executable, "-B", "-m", "sfagen", "build", cf, "--work-dir", str(run / f"{g}_export"), "--repo-id", f"local/{run.name}_{g}"],
+                                          cwd=str(here), env=env, stdout=open(run / f"build_{g}.log", "w"), stderr=subprocess.STDOUT))
+        for p in procs:
+            assert p.wait() == 0, "build failed"
+        timing["build"] = round(time.time() - t0, 1); t1 = time.time()
+        procs = [subprocess.Popen([sys.executable, "-B", "-m", "sfagen", "verify", next(c for c in cfgs if grp[c] == g), "--work-dir", str(run / f"{g}_export")],
+                                  cwd=str(here), env=env, stdout=open(run / f"verify_{g}.log", "w"), stderr=subprocess.STDOUT) for g in groups]
+        for p in procs:
+            assert p.wait() == 0, "verify failed"
+        timing["verify"] = round(time.time() - t1, 1)
+    timing["total"] = round(time.time() - T0, 1); timing["workers"] = W; timing["gpus"] = gpus
+    (run / "fast_timing.json").write_text(json.dumps(timing, indent=1)); print(json.dumps({k: v for k, v in timing.items() if not k.endswith("per_episode_s")}), flush=True)
+
+
+if __name__ == "__main__":
+    main()

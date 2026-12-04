@@ -54,12 +54,15 @@ class Clearance:
         bounds[bounds <= 1e-12] = -np.inf
         return bounds
 
-    def nearest(self, bounds, indices, target=None):
+    def nearest(self, bounds, indices, target=None, sign_only=False):
+        """minimum (distance - target) over the pairs `indices` and its pair. sign_only (speed, swept certificate): once the best
+        value found is >= 0 and every remaining lower bound is >= 0, the minimum is known to be >= 0 and the search stops (the
+        returned value is then >= 0 but may exceed the minimum); a negative minimum is always searched to the end, as before."""
         if target is not None:
             bounds = bounds - target
         best, winner = np.inf, -1
         for i in indices[np.argsort(bounds[indices], kind="stable")]:
-            if bounds[i] > best + 1e-12:
+            if bounds[i] > best + 1e-12 or (sign_only and best >= 0 and bounds[i] >= 0):
                 break
             distance = pin.computeDistance(self.cm, self.cd, int(i)).min_distance
             if not np.isfinite(distance):

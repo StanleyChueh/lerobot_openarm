@@ -1,0 +1,23 @@
+<section class=card><h2>Findings (read this first)</h2>
+<p><b>Does the rejection standard match "the arm must not collide with itself or the objects"? Only for place_empty_cup and move_can_pot.</b></p>
+<div class=tw><table><tr><th>task</th><th>pass</th><th>what is rejected</th><th>the same pair in the 10 real demos</th><th>verdict</th></tr>
+<tr><td>place_empty_cup</td><td>224 / 277</td><td>same-arm link2 vs link5, 10.0 mm</td><td>never closer than 11.7 mm</td><td>matches: arm folds 1&#8211;2 mm tighter than any real demo (tiny)</td></tr>
+<tr><td>move_can_pot</td><td>103 / 108</td><td>same-arm link2 vs link5, 10.6 mm</td><td>never closer than 11.7 mm</td><td>matches (tiny, 0.1&#8211;1 mm)</td></tr>
+<tr><td>handover_block</td><td>31 / 298</td><td>wrist (link5) vs block, 15&#8211;20 mm</td><td class=bad>&#8722;11.5 mm (wrist &#8220;inside&#8221; the block)</td><td class=bad>does not match: object model error</td></tr>
+<tr><td>stack_blocks_two</td><td>0 / 351</td><td>block vs block</td><td class=bad>&#8722;10.8 mm (stacked blocks overlap)</td><td class=bad>does not match: intended contact + object model error</td></tr>
+<tr><td>stack_blocks_three</td><td>0 / 321</td><td>block vs block</td><td class=bad>&#8722;20.3 mm</td><td class=bad>does not match: intended contact + object model error</td></tr>
+<tr><td>pick_dual_bottles</td><td>0 / 319</td><td>bottle vs bottle, wrist vs bottle</td><td class=bad>&#8722;64.6 mm (bottles overlap)</td><td class=bad>does not match: object model error</td></tr>
+</table></div>
+<p>The RoboTwin demos are physically simulated, so nothing in them really overlaps. Negative distances in the real demos therefore show that
+the certificate's <b>object model</b> is wrong, not the trajectories. The object collision boxes are estimated from the object's footprint in the
+camera image and are far larger than the real objects (RoboTwin task code gives the true sizes):</p>
+<div class=tw><table><tr><th>object</th><th>true size</th><th>collision box used</th></tr>
+<tr><td>handover block</td><td>6 &#215; 6 &#215; 20 cm</td><td class=bad>17.3 &#215; 12.3 &#215; 20 cm</td></tr>
+<tr><td>stack block_a / block_b</td><td>5 &#215; 5 &#215; 5 cm</td><td class=bad>10.6 &#215; 5.4 &#215; 5 / 8.4 &#215; 6.7 &#215; 5 cm</td></tr>
+<tr><td>bottle_l / bottle_r (001_bottle)</td><td>upright bottles</td><td class=bad>19 &#215; 5.5 &#215; 8 / 27.5 &#215; 9.2 &#215; 8 cm</td></tr></table></div>
+<p>Second cause: stacking (block on block) and holding two bottles together are <b>intended</b> contacts. The certificate excuses only the holding
+fingers/hand vs its own object, so a fixed 20 mm between objects forbids the task itself. The robot&#8211;robot part of the certificate behaves as
+intended. A &#8220;margin from the real demos&#8221; rule cannot fix the object part: the demo minima are negative, so it would allow overlaps
+of up to 65 mm.</p>
+<p class=mute>The stack_blocks_two video at frame ~261 also shows the second block's model position several cm away from the block in the image
+(the line does not end on the red block): object pose in the model is also approximate.</p></section>

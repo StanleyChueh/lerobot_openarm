@@ -1,0 +1,156 @@
+{
+ "handover_block": {
+  "R11 (same length, 12 cm cap)": {
+   "synthetic": 74,
+   "outside_arena": 0,
+   "arena_cells": 63,
+   "cells_empty": 20,
+   "cells_with_2": 41,
+   "nn_median": 1.3,
+   "nn_p95": 4.5,
+   "nn_max": 7.1
+  },
+  "R12 (same speed, longer allowed, no cap)": {
+   "synthetic": 89,
+   "outside_arena": 0,
+   "arena_cells": 63,
+   "cells_empty": 10,
+   "cells_with_2": 46,
+   "nn_median": 1.0,
+   "nn_p95": 2.4,
+   "nn_max": 4.1
+  }
+ },
+ "move_can_pot": {
+  "R11 (same length, 12 cm cap)": {
+   "synthetic": 7,
+   "outside_arena": 0,
+   "arena_cells": 15,
+   "cells_empty": 9,
+   "cells_with_2": 5,
+   "nn_median": 3.2,
+   "nn_p95": 5.7,
+   "nn_max": 6.2
+  },
+  "R12 (same speed, longer allowed, no cap)": {
+   "synthetic": 5,
+   "outside_arena": 0,
+   "arena_cells": 15,
+   "cells_empty": 10,
+   "cells_with_2": 4,
+   "nn_median": 3.8,
+   "nn_p95": 5.8,
+   "nn_max": 6.6
+  }
+ },
+ "pick_dual_bottles": {
+  "R11 (same length, 12 cm cap)": {
+   "synthetic": 89,
+   "outside_arena": 0,
+   "arena_cells": 49,
+   "cells_empty": 0,
+   "cells_with_2": 49,
+   "nn_median": 1.1,
+   "nn_p95": 1.7,
+   "nn_max": 2.5
+  },
+  "R12 (same speed, longer allowed, no cap)": {
+   "synthetic": 89,
+   "outside_arena": 0,
+   "arena_cells": 49,
+   "cells_empty": 0,
+   "cells_with_2": 49,
+   "nn_median": 1.1,
+   "nn_p95": 2.0,
+   "nn_max": 2.5
+  }
+ },
+ "place_container_plate": {
+  "R11 (same length, 12 cm cap)": {
+   "synthetic": 62,
+   "outside_arena": 0,
+   "arena_cells": 36,
+   "cells_empty": 1,
+   "cells_with_2": 35,
+   "nn_median": 1.1,
+   "nn_p95": 1.8,
+   "nn_max": 3.5
+  },
+  "R12 (same speed, longer allowed, no cap)": {
+   "synthetic": 62,
+   "outside_arena": 0,
+   "arena_cells": 36,
+   "cells_empty": 1,
+   "cells_with_2": 35,
+   "nn_median": 1.0,
+   "nn_p95": 1.8,
+   "nn_max": 3.1
+  }
+ },
+ "place_empty_cup": {
+  "R11 (same length, 12 cm cap)": {
+   "synthetic": 137,
+   "outside_arena": 0,
+   "arena_cells": 108,
+   "cells_empty": 33,
+   "cells_with_2": 71,
+   "nn_median": 1.2,
+   "nn_p95": 3.6,
+   "nn_max": 6.5
+  },
+  "R12 (same speed, longer allowed, no cap)": {
+   "synthetic": 148,
+   "outside_arena": 0,
+   "arena_cells": 108,
+   "cells_empty": 25,
+   "cells_with_2": 74,
+   "nn_median": 1.0,
+   "nn_p95": 3.4,
+   "nn_max": 7.1
+  }
+ },
+ "stack_blocks_three": {
+  "R11 (same length, 12 cm cap)": {
+   "synthetic": 84,
+   "outside_arena": 0,
+   "arena_cells": 54,
+   "cells_empty": 6,
+   "cells_with_2": 46,
+   "nn_median": 1.1,
+   "nn_p95": 3.1,
+   "nn_max": 4.8
+  },
+  "R12 (same speed, longer allowed, no cap)": {
+   "synthetic": 79,
+   "outside_arena": 0,
+   "arena_cells": 54,
+   "cells_empty": 8,
+   "cells_with_2": 43,
+   "nn_median": 1.1,
+   "nn_p95": 3.2,
+   "nn_max": 4.6
+  }
+ },
+ "stack_blocks_two": {
+  "R11 (same length, 12 cm cap)": {
+   "synthetic": 97,
+   "outside_arena": 0,
+   "arena_cells": 54,
+   "cells_empty": 0,
+   "cells_with_2": 52,
+   "nn_median": 1.1,
+   "nn_p95": 1.8,
+   "nn_max": 2.2
+  },
+  "R12 (same speed, longer allowed, no cap)": {
+   "synthetic": 99,
+   "outside_arena": 0,
+   "arena_cells": 54,
+   "cells_empty": 0,
+   "cells_with_2": 54,
+   "nn_median": 0.9,
+   "nn_p95": 1.8,
+   "nn_max": 2.4
+  }
+ }
+}

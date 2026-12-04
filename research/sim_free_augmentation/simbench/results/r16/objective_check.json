@@ -1,0 +1,15 @@
+{
+ "what": "score of each objective at the configured guess, the --search camera, a wrong optimum and the recorded (true) camera; the true camera should score best",
+ "iou_silhouette_objective (higher = better; tools/r16_diag_iou_objective.py)": {
+  "franka_place_empty_cup": {"still frames": {"guess": 0.1774, "search": 0.2331, "truth": 0.221}, "visible frames": {"guess": 0.2335, "search": 0.3034, "truth": 0.3196}},
+  "aloha_move_can_pot": {"still frames": {"guess": 0.1835, "search": 0.4158, "R15 refined (7.9 px)": 0.4894, "truth": 0.4915}},
+  "aloha_pick_dual_bottles": {"still frames": {"guess": 0.2315, "search": 0.4523, "R15 refined (2.3 px)": 0.4589, "truth": 0.4595}}
+ },
+ "track_objective_v1_free_point (lower = better; rejected)": {
+  "franka_place_empty_cup": {"guess": 3.33, "search": 3.13, "truth": 2.88, "optimum found (30.2 px off)": 2.69}
+ },
+ "track_objective_v2_on_surface (lower = better; tools/r16_diag_track_objective.py)": {
+  "franka_place_empty_cup": {"guess": 6.94, "search": 6.47, "v1 optimum (30.2 px off)": 7.31, "truth": 4.81},
+  "aloha_move_can_pot": {"guess": 16.05, "search": 13.1, "v2 optimum (55.5 px off)": 9.22, "truth": 11.52}
+ }
+}

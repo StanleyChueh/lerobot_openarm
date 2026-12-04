@@ -1,0 +1,15 @@
+<b>Short answer: mostly yes on Aloha, no on Franka, and on real OpenArm it runs but cannot be verified.</b>
+<ul>
+<li><b>Aloha, pre-registered 2 rounds: 5/7 tasks reach ≤ 5 px.</b> The median error over the 7 tasks drops from 14.6 px (the <code>--search</code> camera that R11/R12 used) to 4.5 px. The camera centre error drops from 4–13 cm to 0.8–4.9 cm. The 2 failures are handover_block (6.5 px) and move_can_pot (7.9 px).</li>
+<li><b>R15b, same command, rounds continue until the image-only stop rule ends them:</b>
+<ul>
+<li>handover_block reaches 3.4 px (pass);</li>
+<li>move_can_pot stays at 7.9 px (still fails);</li>
+<li>stack_blocks_three stays at 2.6 px;</li>
+<li>stack_blocks_two 4.2 → 3.3 px.</li>
+</ul>
+That makes <b>6/7 Aloha tasks under 5 px</b> with a rule that never looks at the true camera.</li>
+<li><b>Franka (place_empty_cup): fails, unchanged at 39.2 px.</b> Its <code>--search</code> had not been adopted, so refine started from the raw guess (8 cm, 8° off). Its table fit also failed. The first ICP round got worse even on its own fit frames, so nothing was adopted. Refinement needs a start that is already roughly right. One case cannot tell whether the 8° rotation, the wrong table, or Franka-specific masks is to blame.</li>
+<li><b>OpenArm real (real_10_v00): same command, no code change, 27 min.</b> The camera moved 2.2° / 2.2 cm. The held-out edge distance stayed about 15 px (14.6 → 14.3, then 15.3 → 15.0 after re-reconstruction), 1.5–4× the Aloha range (3.6–9.6 px). With no recorded camera we cannot say whether it improved. The ~2 cm right-arm model error found in R10 is the most likely floor.</li>
+</ul>
+<b>What this means for "sim and real in one pipeline":</b> the code path is the same. The <i>check</i> is not: the edge distance cannot certify a camera on its own. stack_blocks_three ends at 9.6 px edge distance but only 2.6 px true error, while move_can_pot ends at 8.8 px edge and 7.9 px true error. So real data needs one external reference per camera setup. The cheapest is a single photo of a printed calibration board (ChArUco) in the scene, or the camera recorded by the rig. Recommended rule: use a recorded or board-measured camera when one exists; otherwise <code>--refine</code> from <code>--search</code> with the stop rule, and report it as unverified.

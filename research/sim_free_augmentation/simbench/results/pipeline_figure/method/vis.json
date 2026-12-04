@@ -1,0 +1,51 @@
+{
+ "episode": 2,
+ "frames": [
+  0,
+  14,
+  26,
+  89
+ ],
+ "out_of_view_frames": [
+  3,
+  25
+ ],
+ "grasp_frame": 43,
+ "right_arm_mask_px_max": 0,
+ "frame0_mask_px": 1351,
+ "frame0_model_px": 0,
+ "transfer": {
+  "source": 14,
+  "target": 89,
+  "exclude": [
+   84,
+   94
+  ],
+  "psnr_db": 15.496784144467473,
+  "copy_psnr_db": 9.364678824734234,
+  "target_arm_px": 14298,
+  "arm_pixel_source_share": {
+   "warped": 0.09357952161141418,
+   "borrowed (other frames)": 0.05497272345782627,
+   "arm colour bank": 0.7986431668764862,
+   "part fill": 0.0,
+   "inpainted": 0.004476150510560917,
+   "background plate": 0.0,
+   "unfilled / not arm": 0.04832843754371241
+  },
+  "render_info": {
+   "moved_parts": 13,
+   "warped_px": 4552,
+   "atlas_px": 0,
+   "borrowed_px": 831,
+   "robot_atlas_px": 11695,
+   "part_filled_px": 0,
+   "inpainted_px": 93,
+   "tmask_px": 17071,
+   "miss_px": 1353,
+   "spill_px": 0
+  }
+ },
+ "camera": "R16 tracks + contour refine (calibration.json of artifacts/simbench_runs/r16_tracks/franka_place_empty_cup)",
+ "cache": "recon_ep2.npz + sam2_none_obj_select_armselect_ep2.npz copied from r16_tracks/franka_place_empty_cup/cache_table"
+}

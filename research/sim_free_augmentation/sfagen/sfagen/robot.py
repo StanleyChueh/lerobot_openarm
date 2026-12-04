@@ -124,7 +124,8 @@ class Robot:
                 out[s] += self.joint_offsets[s]
             g = self.grip[s]
             if g:
-                out["g" + s] = np.clip((x[:, g["state_index"]] - g.get("closed_raw", 0.0)) / (g["open_raw"] - g.get("closed_raw", 0.0)), 0, 1)
+                den = g["open_raw"] - g.get("closed_raw", 0.0)   # 0 when the gripper never moves in the demos: it stays open (demos start open)
+                out["g" + s] = np.clip((x[:, g["state_index"]] - g.get("closed_raw", 0.0)) / den, 0, 1) if den else np.ones(len(x))
         return out
 
     def q_full(self, q: dict, g: dict | None = None):

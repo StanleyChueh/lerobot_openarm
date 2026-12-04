@@ -13,7 +13,7 @@ class ExposureTests(unittest.TestCase):
    def frame(self,fid):
     x=self.angle;T=np.eye(4);T[:2,:2]=[[np.cos(x),-np.sin(x)],[np.sin(x),np.cos(x)]];return T
   X=np.eye(4);X[0,3]=1.;S=np.array([[0.],[np.pi/2]]);r=Robot()
-  rec=SimpleNamespace(T=2,lag=.5,arms=['R'],robot=r,holder_at=lambda k,t:'R',objects=[{'holder':[('R',0,2)],'X':[X]}])
+  rec=SimpleNamespace(T=2,lag=.5,arms=['R'],robot=r,holder_at=lambda k,t:'R',tool_local=lambda s,t:np.eye(4),objects=[{'holder':[('R',0,2)],'X':[X]}])
   poses=[]
   for angle in S[:,0]:r.fk({'R':np.array([angle])},{});poses.append(r.frame(0)@X)
   c={'state':S,'q':{'R':S},'objects':[np.array(poses)]}

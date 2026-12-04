@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sfagen Benchmark Map</title>
+<style>
+:root{--bg:#f7f6f2;--fg:#1c1e21;--mute:#626872;--line:#dad6cc;--card:#fff;--ok:#2e8b6e;--weak:#d39a2c;--bad:#c4473a;--none:#b9bcc2;--acc:#3b5fa8;--b1:#9aa7c7;--b2:#3b5fa8}
+@media (prefers-color-scheme:dark){:root{--bg:#141619;--fg:#e7e5e0;--mute:#9ba1a9;--line:#30343a;--card:#1c1f23;--ok:#4fb895;--weak:#e4b04e;--bad:#e2685a;--none:#575c64;--acc:#7f9de0;--b1:#56627f;--b2:#7f9de0;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:28px max(16px,env(safe-area-inset-left)) 70px max(16px,env(safe-area-inset-right))}
+main{max-width:1080px;margin:auto}
+h1{font-size:1.7rem;margin:0 0 4px}h2{font-size:1.2rem;margin:42px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.mute{color:var(--mute)}.sm{font-size:.84rem}
+.flow{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;counter-reset:s}
+.st{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:8px;padding:10px 11px;font-size:.84rem;min-width:0}
+.st b{display:block;font-size:.93rem;margin-bottom:2px}.st .n{color:var(--mute);font-size:.75rem}
+.st i{display:block;color:var(--c);font-style:normal;font-weight:600;margin-top:5px;font-size:.78rem}
+.in{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.pill{border:1px dashed var(--line);border-radius:20px;padding:4px 12px;font-size:.84rem;background:var(--card)}
+.legend span{display:inline-flex;align-items:center;gap:5px;margin-right:14px;font-size:.84rem}
+.dot{width:11px;height:11px;border-radius:3px;display:inline-block;background:var(--c)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;font-size:.86rem;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
+.hm td.c{text-align:center;font-weight:600;font-size:.78rem;color:#fff;border:2px solid var(--bg);border-radius:6px;background:var(--c);min-width:92px}
+.hm td.c small{display:block;font-weight:400;opacity:.92}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.card h3{margin:0 0 8px;font-size:.98rem}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--fg);font-size:11px}
+.tl td:first-child{font-weight:700;white-space:nowrap;color:var(--acc)}
+.road{counter-reset:r;display:grid;gap:8px}
+.road div{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:6px;padding:8px 12px;font-size:.88rem}
+.road b{margin-right:6px}
+</style></head><body><main>
+
+<h1>sfagen in the simulation benchmark: where we are</h1>
+<p class="mute">Updated 2026-12-02 evening (Aloha + Franka datasets with the latest pipeline published; R04 vs R17 comparison; texture bank; Franka fixes; speed plan, paused; previous: <a href="index.pre_20261202c.html">index.pre_20261202c.html</a>); 2026-12-02 (3b accepted at 97/100; first measured processing times; OpenArm camera check; previous: <a href="index.pre_20261202.html">index.pre_20261202.html</a>); 2026-12-01 (stage 3b, R17: <a href="index.pre_20261201.html">index.pre_20261201.html</a>); 2026-11-30 with R15–R16 (first version 2026-11-28: <a href="index.pre_20261130.html">index.pre_20261130.html</a>). Built from reports R01–R16 and the shared log. Status colours: <span style="color:var(--ok)">■ works</span> <span style="color:var(--weak)">■ works with known errors</span> <span style="color:var(--bad)">■ broken / blocks results</span> <span style="color:var(--none)">■ not tested</span>.</p>
+
+<div class="card" style="margin-top:18px;border-left:5px solid var(--ok)"><h3>What changed since 2026-11-28</h3>
+<div class="grid2" style="align-items:start">
+<div><ul class="sm" style="margin:0;padding-left:18px;display:grid;gap:5px">
+<li><b>Camera solved in simulation (P1).</b> One camera per rig, refined on all of the rig's tasks: Aloha 8.4 → <b>1.0 px</b> (7/7 tasks), Franka <b>1.6 px</b> (5/5). The old per-task <code>--search</code> camera was within 5 px on 0/12 tasks.</li>
+<li><b>New <code>calibrate --tracks</code></b>: camera from point tracks + the recorded joints (after Kalib). Rescues a barely visible arm (Franka 17 → 0.95 px).</li>
+<li><b>Select before render</b>: 726 → 260 GPU-min for the same coverage (7/7 tasks).</li>
+<li><b>Render quality</b>: right camera +3.6 dB, texture bank +1.7 dB (15.0 → 20.4 dB vs the real frame). Gripper holes remain.</li>
+<li>Still open: real camera (OpenArm) unverifiable; the R12 datasets still use the old camera (regeneration needs a go).</li>
+</ul>
+<p class="sm mute" style="margin-top:8px">Details: <a href="../r16/showcase.html">R16 showcase (videos)</a> · <a href="../r16/index.html">R16 report</a> · <a href="../r15/status.html">R15 status</a></p></div>
+<figure style="margin:0"><img src="../r16/showcase_media/grid_cameras.jpg" alt="robot outline per task: recorded, old and rig camera" style="width:100%;border-radius:6px;border:1px solid var(--line)"><figcaption class="sm mute">Green = recorded camera, red = old camera, blue = R16 rig camera (on top of green).</figcaption></figure>
+</div></div>
+
+<h2>1. The pipeline (one config per task; no simulator used for generation)</h2>
+<div class="in"><span class="pill">IN: ~10 source demos (LeRobot)</span><span class="pill">IN: robot URDF</span><span class="pill">IN: task config (object, which arm grasps)</span><span class="pill">OUT: even-coverage LeRobot dataset → policy training → <code>lerobot-eval</code></span></div>
+<div class="flow">
+<div class="st" style="--c:var(--ok)"><span class="n">1 · calibrate</span><b>Camera per rig</b>Tracks + joints, then contour ICP pooled over the rig's tasks.<i>sim 1.0–1.6 px; real unverified</i></div>
+<div class="st" style="--c:var(--weak)"><span class="n">2 · table</span><b>Table height</b>From the lowest arm contact.<i>fallback rule used</i></div>
+<div class="st" style="--c:var(--ok)"><span class="n">3 · reconstruct</span><b>Masks + holder timeline</b>SAM2 arm/object tracks; who holds the object when.<i>17/18 gold (good camera)</i></div>
+<div class="st" style="--c:var(--weak)"><span class="n">3b · object proxy</span><b>3D object box</b>Box fitted to head + wrist + carried views (R17 v3.8).<i>dev 110/110; held-out 97/100, accepted 12-02 (3 heights ≤ 2.6 cm)</i></div>
+<div class="st" style="--c:var(--ok)"><span class="n">4 · targets</span><b>3 cm cells</b>Spawn area, cells within reach of demos.<i>general (R03/R11)</i></div>
+<div class="st" style="--c:var(--ok)"><span class="n">5 · generate</span><b>Edit the motion</b>Shift object; exact pose near grasp, joint blend elsewhere; same speed, longer.<i>R02/R12</i></div>
+<div class="st" style="--c:var(--weak)"><span class="n">6 · checks</span><b>Gates</b>IK, joint speed/accel vs demos, collision certificate, visibility, timing.<i>accel gate too strict?</i></div>
+<div class="st" style="--c:var(--weak)"><span class="n">7 · render</span><b>Warp pixels</b>Move object + arm pixels; texture bank fills the arm; inpaint the rest.<i>+5.4 dB; gripper holes</i></div>
+<div class="st" style="--c:var(--ok)"><span class="n">8 · select</span><b>Q = 2 per cell</b>Fill the emptiest cell first; now <b>before</b> rendering.<i>726 → 260 GPU-min</i></div>
+<div class="st" style="--c:var(--ok)"><span class="n">9 · build/verify</span><b>LeRobot export</b>Loads, labels match, no real copies.<i>all tasks pass</i></div>
+<div class="st" style="--c:var(--weak)"><span class="n">10 · evaluate</span><b>Policy eval</b>Train source vs source+synthetic.<i>1 sim task, 1 real task</i></div>
+</div>
+
+<div class="card" style="margin-top:18px"><h3>Processing time per stage (measured 2026-12-02)</h3>
+<p class="sm mute">One task (Aloha handover_block), 10 source demos, 1 GPU, full current pipeline (rig camera, R17 v3.8 box fit, select before render). Output: 99 kept episodes from 504 candidates (323 passing); verify all pass. Total <b>165 min = 100 s per kept episode</b>.</p>
+<svg viewBox="0 0 440 112" role="img" aria-label="minutes per stage" style="width:100%;max-width:560px">
+<g font-size="11" fill="var(--fg)">
+<text x="0" y="16">3b box fit</text><rect x="92" y="6" width="260" height="14" fill="var(--bad)"/><text x="358" y="17">90 min · 47 %</text>
+<text x="0" y="38">7 render</text><rect x="92" y="28" width="107" height="14" fill="var(--weak)"/><text x="205" y="39">37 min · 22 %</text>
+<text x="0" y="60">5–6 plan+check</text><rect x="92" y="50" width="99" height="14" fill="var(--weak)"/><text x="197" y="61">34 min · 21 %</text>
+<text x="0" y="82">9 build</text><rect x="92" y="72" width="36" height="14" fill="var(--weak)"/><text x="134" y="83">13 min · 8 %</text>
+<text x="0" y="104">9 verify</text><rect x="92" y="94" width="11" height="14" fill="var(--ok)"/><text x="109" y="105">4 min · 2 %</text>
+</g></svg>
+<div class="tw"><table>
+<tr><th>stage</th><th>per unit</th><th>published reference</th></tr>
+<tr><td>3b box fit (setup)</td><td>≈ 8.6 min per source demo (≈ 90 min per task)</td><td>Real2Render2Real ≈ 10 min setup per task</td></tr>
+<tr><td>5–6 plan + check</td><td>4.1 s per candidate (20 % of candidates kept)</td><td>MimicGen ≈ 6–9 s per demo (incl. sim)</td></tr>
+<tr><td>7 render</td><td>22 s per kept episode</td><td>DemoGen ≈ 10 s per trajectory; R2R2R ≈ 1.3 s per demo</td></tr>
+<tr><td>9 build + verify</td><td>10 s per kept episode</td><td>–</td></tr>
+</table></div>
+<p class="sm">We are ≈ 10× slower per episode and ≈ 9× slower in setup. Franka stack_blocks_two (6 demos, 124 kept, same pipeline) took 33 min: box fit 3.6 min/demo, plan+check 43 s in total (no swept certificate in its config), render 2.7 s/episode (320×240 images vs Aloha's 640×480). Log: <code>artifacts/simbench_runs/speed/LOG.md</code>.</p>
+</div>
+
+<div class="card" style="margin-top:18px"><h3>Success rate per stage (same two runs)</h3>
+<div class="tw"><table>
+<tr><th>stage</th><th>Aloha handover (10 demos)</th><th>Franka stack two (6 demos)</th><th>time it costs</th></tr>
+<tr><td>3b box fit</td><td>10/10 demos</td><td>6/6 demos</td><td>8.6 / 3.6 min per demo</td></tr>
+<tr><td>5 plan (candidates)</td><td>504 planned</td><td>357 planned, 60 no valid schedule (17 %)</td><td>&lt; 1 s each</td></tr>
+<tr><td>6a fast checks (speed, accel, IK)</td><td>167 rejected (33 %), cheap</td><td>56 rejected (16 %)</td><td>&lt; 1 s each</td></tr>
+<tr><td>6b collision certificate + placement</td><td>14 rejected (3 %)</td><td>6 rejected (2 %)</td><td><b>≈ 6 s per candidate (Aloha)</b> — 70–88 % of plan+check</td></tr>
+<tr><td>passing</td><td>323 (64 %)</td><td>235 (66 %)</td><td></td></tr>
+<tr><td>8 select (Q = 2 per 3 cm cell)</td><td><b>99 kept = 31 % of passing</b></td><td>124 kept = 53 % of passing</td><td>0.2 s</td></tr>
+<tr><td>7 render (kept only)</td><td>99/99</td><td>124/124</td><td>22 / 2.7 s per episode</td></tr>
+<tr><td>9 build + verify</td><td>all pass</td><td>373/373 checks pass</td><td>10 / 2.7 s per episode</td></tr>
+</table></div>
+<p class="sm"><b>Reading:</b> the pass rate (≈ 65 %) is not the problem, and selection itself takes 0.2 s. The waste is <i>where</i> the checks run: every candidate gets the full collision certificate (≈ 6 s on Aloha) before selection, and then 224 of 323 passing Aloha episodes are never used. About 70 % of Aloha's plan+check time is spent on candidates that never reach the dataset. Profile: <code>sfagen/clearance.py nearest()</code> 138 s of 183 s for one demo.</p>
+<p class="sm"><b>Speed-up priority</b> (measured share of the Aloha total, then expected cut):</p>
+<ol class="sm">
+<li><b>3b box fit — 47 %.</b> Fewer Nelder-Mead restarts, coarse-to-fine, cached wrist masks. Target &lt; 1 min per demo. Must re-pass the truth sets (Aloha 30/30, Franka 97/100).</li>
+<li><b>5–6 plan by need — part of 21 %.</b> Check candidates in selection order and stop a cell once Q pass; ≈ 70 % fewer certificate runs. The kept set must be bit-identical to today's.</li>
+<li><b>6 certificate cost.</b> Skip intervals identical to the (already certified) source demo; vectorise the broad phase. Must give the same verdict on every candidate.</li>
+<li><b>7 render — 22 %.</b> Already renders only edited frames (57 % on Aloha); next batch frames on the GPU (0.13 s per 640×480 frame).</li>
+<li><b>9 build — 8 %.</b> Encode cameras in parallel.</li>
+</ol>
+<p class="sm mute">Also found: the Franka configs have no swept collision certificate (Aloha does), so Franka episodes get the weaker mesh check — to be unified for the "any robot" claim. Data: <code>simbench/results/speed/funnel.json</code> (<code>tools/stage_funnel.py</code>).</p>
+</div>
+
+<div class="grid2" style="margin-top:18px">
+<div class="card"><h3>Where candidates are rejected (handover, 3 demos, 378 candidates)</h3>
+<svg viewBox="0 0 420 150" role="img" aria-label="candidate outcomes per episode">
+<g font-size="11">
+<text x="0" y="32">ep 0</text><text x="0" y="72">ep 3</text><text x="0" y="112">ep 6</text>
+<!-- 126 = 360 px -->
+<rect x="40" y="20" width="97" height="20" fill="var(--ok)"/><rect x="137" y="20" width="243" height="20" fill="var(--bad)"/><rect x="380" y="20" width="20" height="20" fill="var(--weak)"/>
+<rect x="40" y="60" width="223" height="20" fill="var(--ok)"/><rect x="263" y="60" width="31" height="20" fill="var(--bad)"/><rect x="294" y="60" width="106" height="20" fill="var(--weak)"/>
+<rect x="40" y="100" width="109" height="20" fill="var(--ok)"/><rect x="149" y="100" width="217" height="20" fill="var(--bad)"/><rect x="366" y="100" width="34" height="20" fill="var(--weak)"/>
+<text x="44" y="34" fill="#fff">34</text><text x="141" y="34" fill="#fff">85 speed/accel</text><text x="44" y="74" fill="#fff">78 pass</text><text x="298" y="74" fill="#fff">37 timing</text><text x="44" y="114" fill="#fff">38</text><text x="153" y="114" fill="#fff">76 speed/accel</text>
+<text x="40" y="142" class="mute">■ pass ■ joint speed/accel (mostly + IK miss) ■ timing/other — R14 pilot, fitted camera</text>
+</g></svg>
+<p class="sm mute">Joint speed/acceleration is the main reason. It does not depend on the camera: with the true camera the same targets fail (82/85, 74/76).</p></div>
+
+<div class="card"><h3>Why spawn cells stay empty after R12 (54 empty cells, 7 tasks)</h3>
+<svg viewBox="0 0 420 120" role="img" aria-label="empty cell causes">
+<rect x="0" y="20" width="326" height="30" fill="var(--bad)"/><rect x="326" y="20" width="52" height="30" fill="var(--weak)"/><rect x="378" y="20" width="7" height="30" fill="var(--acc)"/><rect x="385" y="20" width="15" height="30" fill="var(--none)"/>
+<text x="6" y="40" fill="#fff">44 joint speed/accel gate</text><text x="330" y="40" fill="#fff">7</text>
+<text x="0" y="72">■ 44 speed/accel (handover 10, cup 24, can-pot 10)</text>
+<text x="0" y="88">■ 7 object overlap: oversized boxes (stack three)</text>
+<text x="0" y="104">■ 1 out of view (container) · ■ 2 other</text>
+</svg></div>
+</div>
+<div class="card" style="margin-top:22px"><h3>Datasets published with the latest pipeline (2026-12-02, for SmolVLA training)</h3>
+<div class="tw"><table>
+<tr><th>dataset (train on the mixed one)</th><th>episodes</th><th>checks</th><th>notes</th></tr>
+<tr><td><a href="https://huggingface.co/datasets/ethanCSL/robotwin_handover_block_lerobot_source_and_sim_aug_10_r17">ethanCSL/robotwin_handover_block_lerobot_source_and_sim_aug_10_r17</a> (+ <code>_sim_aug_10_r17</code>)</td><td>10 source + 100 synthetic (31,770 frames)</td><td>verify 301/0; Hub = local bytes</td><td>v3.0 = texture bank on (<code>e2743a9</code>); first upload kept at tag <code>r17-notexture</code>. Same size, sources and N=100 rule as the old R04 set.</td></tr>
+<tr><td><a href="https://huggingface.co/datasets/ethanCSL/robotwin_franka_stack_blocks_two_lerobot_source_and_sim_aug_10_r17">ethanCSL/robotwin_franka_stack_blocks_two_lerobot_source_and_sim_aug_10_r17</a> (+ <code>_sim_aug_10_r17</code>)</td><td>10 source + 100 synthetic (22,483 frames)</td><td>verify 304/0; every episode/camera decoded; Hub = local SHA-256</td><td>all 10 demos in 4 arm groups; swept certificate now on for Franka; R12 target rules; ep 28 (28.9 cm move) has a broken arm mid-episode (stated in the card)</td></tr>
+</table></div>
+<p class="sm"><b>Old R04 vs new R17 (handover, same 10 sources, 100 synthetic each):</b> camera 35 → <b>1.0 px</b>; object box ~3× too long → <b>within ~0.5 cm</b>; frame-0 render artifacts median 6,206 → <b>0 px</b> (94 → 2 episodes over 200 px); collision certificate no → yes.
+Trade-offs: smaller moves (median 7.0 → 5.0 cm), no hand-over location/timing episodes, faint ghost at the old block place in more episodes (94 vs 67 over 50 px; worst cases smaller).
+Texture bank: bright 'hole' pixels on the gripper −98.8 %, only arm pixels change (R16 benchmark +1.74 dB).
+Pages: <a href="../compare_r04_r17/index.html">R04 vs R17</a> · <a href="../texture_ab/index.html">texture off/on</a> · <a href="../review5/index.html">review clips</a> · <a href="../next_plan/index.html">decision page</a>.</p>
+<p class="sm"><b>Found and fixed while building Franka:</b> carried objects used the uncorrected hand pose (0/357 candidates passed → 235/357 after the fix, exact zero-move check); the Franka config was one generation behind (12 cm cap, fixed duration, no certificate) → aligned with the R12 rules; source/synthetic <code>robot_type</code> mismatch blocked packaging.</p>
+</div>
+
+<h2>2. Problems already solved</h2>
+<div class="grid2">
+<div class="card"><h3>Timeline</h3>
+<div class="tw"><table class="tl">
+<tr><td>R01→R02</td><td>RoboTwin 0/439 pass (folded start pose) → <b>joint-space blend</b>. OpenArm 92→154/416.</td></tr>
+<tr><td>R03</td><td>Targets <b>auto from demos</b> (3 cm lattice) + partial visibility. 154→166/416.</td></tr>
+<tr><td>R04</td><td><b>Even quota</b>: rear cells 4.0→9.7 episodes (front was 6× denser).</td></tr>
+<tr><td>R05–R06</td><td><b>Masks</b>: SAM2 track per object, prompts by agreement. Gold 0/18→17/18 (RoboTwin, refined camera).</td></tr>
+<tr><td>R07</td><td><b>New task</b> (OpenArm wipe-board) with a 5-line config change + 2 general flags.</td></tr>
+<tr><td>R08</td><td><b>Collision certificate</b>: arm–body was never checked (name bug) → swept clearance.</td></tr>
+<tr><td>R09–R13</td><td>OpenArm "contact" = robot-model error (~2 cm, right arm), found; not fixed.</td></tr>
+<tr><td>R11</td><td>Even arena, <b>7 RoboTwin tasks</b>, Q=2.</td></tr>
+<tr><td>R12</td><td><b>Same speed, longer episodes</b>: empty cells reduced (chart →).</td></tr>
+<tr><td>R13</td><td><b>Franka</b> robot model transfers: FK 0.5–1.5 mm.</td></tr>
+<tr><td>R14 pilot</td><td>Cause of "gripper next to object at frame 0" = <b>wrong camera</b>. True camera removes it.</td></tr>
+<tr><td>R15</td><td>Contour <b><code>--refine</code></b> on all tasks: Aloha 6/7 within 5 px; Franka and move_can_pot fail (zoom/distance ambiguity).</td></tr>
+<tr><td>R16</td><td><b>Camera per rig</b> → Aloha 7/7 (1.0 px), Franka 5/5 (1.6 px); <b><code>--tracks</code></b> calibration; <b>select before render</b> (−64 % GPU time); <b>texture bank</b> (+1.7 dB).</td></tr>
+</table></div></div>
+
+<div class="card"><h3>Empty spawn cells, R11 → R12 (% of each task's cells)</h3>
+<svg viewBox="0 0 420 230" role="img" aria-label="empty cells R11 vs R12">
+<g font-size="11">
+<!-- 70% = 260px; x0=130 -->
+<text x="0" y="22">handover (63)</text><rect x="130" y="12" width="118" height="9" fill="var(--b1)"/><rect x="130" y="22" width="59" height="9" fill="var(--b2)"/><text x="252" y="21">32%</text><text x="193" y="31">16%</text>
+<text x="0" y="52">empty cup (108)</text><rect x="130" y="42" width="114" height="9" fill="var(--b1)"/><rect x="130" y="52" width="86" height="9" fill="var(--b2)"/><text x="248" y="51">31%</text><text x="220" y="61">23%</text>
+<text x="0" y="82">move can-pot (15)</text><rect x="130" y="72" width="223" height="9" fill="var(--b1)"/><rect x="130" y="82" width="248" height="9" fill="var(--b2)"/><text x="357" y="81">60%</text><text x="382" y="91">67%</text>
+<text x="0" y="112">stack three (54)</text><rect x="130" y="102" width="41" height="9" fill="var(--b1)"/><rect x="130" y="112" width="55" height="9" fill="var(--b2)"/><text x="175" y="111">11%</text><text x="189" y="121">15%</text>
+<text x="0" y="142">container (36)</text><rect x="130" y="132" width="10" height="9" fill="var(--b1)"/><rect x="130" y="142" width="10" height="9" fill="var(--b2)"/><text x="144" y="146">3% → 3%</text>
+<text x="0" y="172">stack two (54)</text><text x="130" y="172">0 → 0</text>
+<text x="0" y="192">dual bottles (49)</text><text x="130" y="192">0 → 0</text>
+<rect x="0" y="210" width="10" height="9" fill="var(--b1)"/><text x="14" y="219">R11</text><rect x="50" y="210" width="10" height="9" fill="var(--b2)"/><text x="64" y="219">R12</text>
+</g></svg></div>
+</div>
+
+<div class="grid2" style="margin-top:18px">
+<div class="card"><h3>Masks: RoboTwin gold frames passing (of 18)</h3>
+<svg viewBox="0 0 420 140" role="img" aria-label="gold frames">
+<g font-size="11">
+<text x="0" y="24">baseline v1</text><rect x="150" y="14" width="2" height="14" fill="var(--bad)"/><text x="158" y="25">0</text>
+<text x="0" y="52">R06 masks, fitted cam</text><rect x="150" y="42" width="139" height="14" fill="var(--weak)"/><text x="294" y="53">10</text>
+<text x="0" y="80">R06 + refined cam</text><rect x="150" y="70" width="236" height="14" fill="var(--ok)"/><text x="390" y="81">17</text>
+<text x="0" y="108">R06 + true cam</text><rect x="150" y="98" width="250" height="14" fill="var(--ok)"/><text x="404" y="109">18</text>
+</g></svg>
+<p class="sm mute">The masks are good once the camera is right. R11/R12 used the <i>search-fitted</i> camera; the R16 rig camera (1.0 px) now matches the "refined cam" row, but the gold check has not been re-run with it.</p></div>
+
+<div class="card"><h3>Pixels moved as "object" before grasp (handover, median)</h3>
+<svg viewBox="0 0 420 140" role="img" aria-label="object label size">
+<g font-size="11">
+<!-- 50k = 250px -->
+<text x="0" y="24">R12 (fitted cam)</text><rect x="150" y="14" width="197" height="14" fill="var(--bad)"/><text x="352" y="25">39k</text>
+<text x="0" y="52">R06 masks, fitted cam</text><rect x="150" y="42" width="193" height="14" fill="var(--bad)"/><text x="348" y="53">38k</text>
+<text x="0" y="80">R06 masks, true cam</text><rect x="150" y="70" width="85" height="14" fill="var(--weak)"/><text x="240" y="81">17k</text>
+<text x="0" y="108">the block itself</text><rect x="150" y="98" width="41" height="14" fill="var(--ok)"/><text x="196" y="109">7–15k</text>
+</g></svg>
+<p class="sm mute">The remaining extra pixels with the true camera are the arm's shadow.</p></div>
+</div>
+
+<h2>3. Readiness for the paper's four axes</h2>
+<p class="sm mute">Each cell: does this pipeline component work on this setup? Numbers come from R-reports and the log.</p>
+<div class="tw"><table class="hm">
+<tr><th>component</th><th>RoboTwin · Aloha<br>(7 tasks)</th><th>RoboTwin · Franka<br>(5 tasks)</th><th>2nd simulator<br>(LIBERO)</th><th>Real · OpenArm<br>(Pringles, wipe)</th></tr>
+<tr><td>camera</td><td class="c" style="--c:var(--ok)">ok<small>rig 1.0 px, 7/7 (R16)</small></td><td class="c" style="--c:var(--ok)">ok<small>rig 1.6 px, 5/5 (R16)</small></td><td class="c" style="--c:var(--none)">–</td><td class="c" style="--c:var(--weak)">weak<small>2 estimates differ 5 cm / 7°</small></td></tr>
+<tr><td>robot model (URDF)</td><td class="c" style="--c:var(--ok)">ok</td><td class="c" style="--c:var(--ok)">ok<small>FK 0.5–1.5 mm</small></td><td class="c" style="--c:var(--none)">–</td><td class="c" style="--c:var(--bad)">broken<small>right arm ~2 cm</small></td></tr>
+<tr><td>masks</td><td class="c" style="--c:var(--ok)">ok<small>17/18 gold</small></td><td class="c" style="--c:var(--none)">–</td><td class="c" style="--c:var(--none)">–</td><td class="c" style="--c:var(--bad)">broken<small>0/12 gold</small></td></tr>
+<tr><td>object model</td><td class="c" style="--c:var(--weak)">weak<small>box tasks 60/60 ≤ 1.5 cm (R17); non-box tasks untested</small></td><td class="c" style="--c:var(--weak)">weak<small>dev 50/50 ≤ 1.1 cm; held-out 43/50 (v3.5) → 97/100 (v3.8, 3 height misses)</small></td><td class="c" style="--c:var(--none)">–</td><td class="c" style="--c:var(--weak)">weak<small>size errors (wipe)</small></td></tr>
+<tr><td>motion + speed gate</td><td class="c" style="--c:var(--weak)">weak<small>accel gate empties cells</small></td><td class="c" style="--c:var(--none)">–</td><td class="c" style="--c:var(--none)">–</td><td class="c" style="--c:var(--ok)">ok<small>v04 even</small></td></tr>
+<tr><td>collision certificate</td><td class="c" style="--c:var(--weak)">weak<small>object pairs wrong</small></td><td class="c" style="--c:var(--none)">–</td><td class="c" style="--c:var(--none)">–</td><td class="c" style="--c:var(--weak)">weak<small>model error kills rear-left</small></td></tr>
+<tr><td>render</td><td class="c" style="--c:var(--weak)">weak<small>+5.4 dB (R16); gripper holes</small></td><td class="c" style="--c:var(--none)">–</td><td class="c" style="--c:var(--none)">–</td><td class="c" style="--c:var(--weak)">weak<small>smear at 10–12 cm</small></td></tr>
+<tr><td>policy evaluation</td><td class="c" style="--c:var(--weak)">1 task<small>0/20 → 6/20</small></td><td class="c" style="--c:var(--none)">–</td><td class="c" style="--c:var(--none)">–</td><td class="c" style="--c:var(--weak)">1 task<small>15/20 vs 17/20, p=0.70</small></td></tr>
+</table></div>
+
+<div class="card" style="margin-top:18px"><h3>Policy evidence so far (success rate, 95% Wilson interval, n = 20 each)</h3>
+<svg viewBox="0 0 520 150" role="img" aria-label="policy success with confidence intervals">
+<g font-size="11">
+<line x1="190" y1="10" x2="190" y2="122" stroke="var(--line)"/><line x1="490" y1="10" x2="490" y2="122" stroke="var(--line)"/>
+<text x="186" y="138">0%</text><text x="478" y="138">100%</text>
+<!-- x = 190 + 300*p -->
+<text x="0" y="26">RoboTwin handover · source</text><line x1="190" y1="22" x2="238" y2="22" stroke="var(--mute)" stroke-width="2"/><circle cx="190" cy="22" r="5" fill="var(--bad)"/>
+<text x="0" y="52">RoboTwin handover · +synthetic</text><line x1="234" y1="48" x2="346" y2="48" stroke="var(--mute)" stroke-width="2"/><circle cx="280" cy="48" r="5" fill="var(--weak)"/>
+<text x="0" y="86">OpenArm Pringles · v00 (+65 syn)</text><line x1="349" y1="82" x2="456" y2="82" stroke="var(--mute)" stroke-width="2"/><circle cx="415" cy="82" r="5" fill="var(--weak)"/>
+<text x="0" y="112">OpenArm Pringles · v04 (+100 even)</text><line x1="382" y1="108" x2="474" y2="108" stroke="var(--mute)" stroke-width="2"/><circle cx="445" cy="108" r="5" fill="var(--ok)"/>
+</g></svg>
+<p class="sm mute">The RoboTwin gain is significant but comes from one task and one policy. The OpenArm v00 vs v04 difference is within noise. A top-venue paper needs several tasks × several policies × both settings.</p></div>
+
+<h2>4. Open problems, ranked by what they block</h2>
+<div class="tw"><table>
+<tr><th>#</th><th>problem</th><th>evidence</th><th>blocks</th><th>general fix (candidate)</th></tr>
+<tr style="opacity:.75"><td>P1</td><td><b>Camera from images is wrong</b> <span style="color:var(--ok);font-weight:600">· solved in sim (R16)</span></td><td>was Aloha 4–12 cm, Franka 16 cm → now 1.0 / 1.6 px with one camera per rig</td><td>real world only</td><td>real: one ChArUco board photo to verify the OpenArm camera</td></tr>
+<tr><td>P2</td><td><b>Object box 2–3× too big</b> <span style="color:var(--weak);font-weight:600">· fixed (R17); held-out 97/100 accepted</span></td><td>was block 17×12 cm vs 6×6 → R17 v3.8 box fit: Aloha 60/60, Franka dev 50/50 within 1.5 cm (worst 1.1). First Franka held-out failed 43/50 (commanded vs measured arm pose, arm shadows, per-object table planes; all fixed). Boxes only.</td><td>render, certificate, coverage</td><td>accepted at 97/100 (user, 12-02). Next: size-varied held-out (a fixed 5 cm cube also passes Franka), non-box objects, regenerate with the new boxes (source positions move 1–7 cm)</td></tr>
+<tr><td>P3</td><td><b>Joint accel gate</b> rejects most far targets</td><td>44/54 empty cells; cup wrist 4.7× of a joint that barely moves. R17 handover: 18/126 arena targets (14 %) fail all 4 tries (back edge, front-left corner), only 2–7 cm from a source (<a href="../compare_r04_r17/arena_coverage.jpg">map</a>)</td><td>even coverage</td><td>one robot-level limit (URDF or demo-wide max) as pre-registered run + ablation</td></tr>
+<tr><td>P4</td><td>Intended object contact not modelled</td><td>stacking / bottles: 0/351, 0/319 certified</td><td>stacking tasks</td><td>allow contact only for the grasped/placed pair at its demo contact depth</td></tr>
+<tr><td>P5</td><td>Shadows and ghosts</td><td>arm shadow 18–22% of object label; ghost at old spot</td><td>image realism</td><td>shadow-aware label; better inpaint</td></tr>
+<tr><td>P5b</td><td>Holes on the rendered gripper <span class="sm mute">(new, R16)</span></td><td>up to 30 % of the arm missing on the worst frames; texture bank now on: bright holes −98.8 %, specks remain; Franka ep 28 (28.9 cm) arm broken; ghost at old block place in 94/100 handover episodes</td><td>image realism</td><td>pre-registered render-quality gate; grow the erase region by the shadow margin; de-speckle</td></tr>
+<tr><td>P5c</td><td>R12 datasets use the old camera <span class="sm mute">(new, R16)</span></td><td>camera now fixed, data not regenerated</td><td>policy evals</td><td>regenerate 7 tasks: rig camera + select-before-render + texture bank (~4.3 GPU-h, needs go)</td></tr>
+<tr><td>P6</td><td>OpenArm robot model ~2 cm</td><td>J1 +1.4° or mount +1 cm fit; not identifiable from data</td><td>real world</td><td>one 3D measurement (ChArUco / probe)</td></tr>
+<tr><td>P9</td><td><b>Generation is slow</b> <span class="sm mute">(new, measured 12-02)</span></td><td>107 s/ep cold (Aloha); box fit 51 %, render 21 %, plan+check 19 %. Lazy checking (replay): same 100 episodes, certificate runs 337 → 109. Render source-state cache: warm episode 23 → 10.5 s (within the old code's own GPU noise)</td><td>publication (vs DemoGen ≈ 10 s, MimicGen 6–9 s)</td><td>hard goal: ≤ 10 s/ep wall and ≤ 10 GPU-s/ep cold, setup ≤ 10 min, no quality loss (<a href="../next_plan/index.html">plan</a>); work paused 12-02</td></tr>
+<tr><td>P10</td><td><b>Integration bugs surface only when a new robot runs</b> <span class="sm mute">(new, 12-02)</span></td><td>Franka: hand-pose attach (0/357), stale config, robot_type mismatch, export re-selection</td><td>"any robot/task" claim</td><td>zero-move round-trip test per robot; one config generator for every robot/task</td></tr>
+<tr><td>P7</td><td>Only one simulator</td><td>LIBERO not started; the LeRobot LIBERO copy has no joint angles (R08 note)</td><td>multi-sim</td><td>same recipe on LIBERO (Franka, single arm)</td></tr>
+<tr><td>P8</td><td>Thin policy evidence</td><td>2 tasks, 1–2 policies, n=20</td><td>the claim</td><td>≥5 tasks × 3 policies (ACT, SmolVLA, π0.5) with intervals</td></tr>
+</table></div>
+
+<h2>5. Path to a submission</h2>
+<div class="road">
+<div style="--c:var(--ok)"><b>Step 1 · Camera — done in sim (R16).</b> Camera per rig: 12/12 tasks ≤ 5 px vs the recorded camera. Real: one board photo still needed. OpenArm check (12-02): a camera from the URDF alone is ≈ 40 px off and drops right-arm mask IoU 0.79 → 0.21, so the real camera must be fitted or measured (<a href="../camera_calibration/index.html">camera_calibration</a>).</div>
+<div style="--c:var(--weak)"><b>Step 2 · Object size — accepted (R17 v3.8).</b> Box fit to head, wrist and carried views. Gate: centre and every side within 1.5 cm of RoboTwin truth. Dev 110/110; fresh Franka held-out 97/100 (centre + footprint 100/100, 3 height misses up to 2.6 cm, caused by ≈ 0.3–0.75 cm wrist-camera error). Accepted by the user 2026-12-02. Still open: size-varied held-out (all Franka blocks are 5 cm cubes), non-box objects.</div>
+<div style="--c:var(--weak)"><b>Step 2b · Speed (paused 12-02).</b> 107 s/ep cold vs 1–49 s published. Hard goal ≤ 10 s/ep and ≤ 10 GPU-s/ep with no quality loss. Done so far: render source-state cache (exact within GPU noise); lazy checking written, not yet verified on a full run; box-fit profile pending. Order: parallel demos → lazy checking → box fit → certificate → render → build.</div>
+<div style="--c:var(--weak)"><b>Step 3 · Speed rule.</b> Your choice: per-demo envelope (now) vs one robot-level limit. Pre-registered as R15, plus ablation.</div>
+<div style="--c:var(--weak)"><b>Step 4 · Regeneration + policy evals.</b> Done for Aloha handover and Franka stack-two (published <code>_r17</code>, above); SmolVLA training by the user is running. Still: other tasks, and source vs +synthetic vs RoboTwin's own 50 sim demos (upper bound).</div>
+<div style="--c:var(--none)"><b>Step 5 · Second simulator</b> (LIBERO), same recipe, no per-sim code.</div>
+<div style="--c:var(--none)"><b>Step 6 · Real world.</b> Fix the OpenArm model (one measurement), 2–3 real tasks, 20+ trials per policy on a position grid.</div>
+</div>
+
+<div class="card" style="margin-top:22px"><h3>Paper claim → evidence status</h3>
+<div class="tw"><table>
+<tr><th>claim</th><th>now</th><th>needed</th></tr>
+<tr><td>Needs only demos + URDF</td><td style="color:var(--ok)">true in sim: camera from demos + URDF, 12/12 tasks ≤ 5 px (R16)</td><td>verify on a real camera (board photo)</td></tr>
+<tr><td>Multi-task</td><td style="color:var(--ok)">7 Aloha tasks generated, 1 OpenArm new task</td><td>policy gains on ≥5</td></tr>
+<tr><td>Multi-embodiment</td><td style="color:var(--weak)">Aloha + Franka datasets published (latest pipeline, 12-02)</td><td>policy eval on both</td></tr>
+<tr><td>Multi-simulator</td><td style="color:var(--bad)">RoboTwin only</td><td>LIBERO</td></tr>
+<tr><td>Real world</td><td style="color:var(--weak)">OpenArm 17/20, not significant vs 15/20</td><td>more tasks/trials; robot-model fix</td></tr>
+<tr><td>Even coverage improves robustness</td><td style="color:var(--weak)">coverage shown; policy link not yet</td><td>success per position cell</td></tr>
+</table></div></div>
+
+<p class="sm mute" style="margin-top:26px">Sources: <code>simbench/results/reports/R01–R07*.md</code>, <code>results/r11/even_arena</code>, <code>results/r12/{distribution,speed_rejections,cert_failures}</code>, <code>results/r13/</code>, <code>results/r14_pilot/index.html</code>, <code>results/r15/</code>, <code>results/r16/</code>, <code>~/agent-shared/projects/StanleyChueh__lerobot_openarm/log.md</code>. Nothing was run for this page.</p>
+</main></body></html>

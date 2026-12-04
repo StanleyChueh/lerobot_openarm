@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real demos in Isaac Sim</title>
+<style>
+:root{--ink:#1d2433;--muted:#5b6475;--line:#e2e5ea;--bg:#fff;--card:#f7f8fa;--red:#d33333;--green:#2f9e44;--blue:#2f5ea8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e7e9ee;--muted:#a3abba;--line:#2e3440;--bg:#14171c;--card:#1b1f26}}
+:root[data-theme="dark"]{--ink:#e7e9ee;--muted:#a3abba;--line:#2e3440;--bg:#14171c;--card:#1b1f26}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:24px 16px 60px}
+main{max-width:1000px;margin:0 auto}h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:34px 0 8px}
+p.lede{color:var(--muted);margin:0 0 18px;max-width:780px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bad{color:var(--red);font-weight:600}.ok{color:var(--green);font-weight:600}
+video,img{width:100%;border:1px solid var(--line);border-radius:8px;display:block}
+.cap{color:var(--muted);font-size:13px;margin:6px 0 0}code{font-size:13px}
+.wrap{overflow-x:auto}
+.k{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.k{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>Real demos replayed in Isaac Sim</h1>
+<p class="lede">Real Pringles demos 8, 5 and 0 replayed in Isaac Sim with your IsaacLab robot (<code>OPENARM_BI_CFG</code>, <code>v1_camera_isaac.usd</code>, self-collision on). Arm and body collision shapes are re-cooked as detailed convex decompositions. Real arm never touched the body. Videos play at half speed (15 fps).</p>
+
+<div class="box"><b>Short answer.</b> Your replays looked normal because they <b>were</b> almost normal:
+<ul style="margin:6px 0 0 18px;padding:0">
+<li><b>Joints set to the recorded angles</b>: Isaac puts the right finger into the column in <b>one demo only</b> (demo 8). That is <b>2 frames</b> (65 and 67, 10.9 and 13.1 mm deep). By eye this is a finger brushing the column for 1/15 s.</li>
+<li><b>PD replay</b>: the arm is driven by the recorded actions, as in your experiment. <b>No contact force in any of the 3 demos</b> (closest gap +3.0 mm). The simulated arm trails the command by about 2–7°, so it never quite reaches the contact pose.</li>
+<li>So the model error is <b>about 1 cm, not a visible crash</b>. It still matters because the collision certificate keeps a 20 mm margin from the body, and a 1 cm model error uses half of it.</li>
+</ul></div>
+
+<h2>Update (Dec 1): is the mismatch the camera or the arm?</h2>
+<div class="box"><b>Short answer: both, and they are separate problems.</b>
+<ul style="margin:6px 0 0 18px;padding:0">
+<li><b>The camera from your URDF is about 3.4 cm too high.</b> Even with the robot at rest, both arms appear pulled toward the image centre. It fits the real arms worse than the fitted camera at every height (chart below). So the URDF mount alone is not a better camera: either the real camera sits lower than in CAD, or the lens is not where the mesh suggests.</li>
+<li><b>The right arm is off by itself, whichever camera you use.</b> A camera fitted only to the left arm and one fitted only to the right arm differ by <b>1.9 cm and 2.8°</b>. No single camera lines up both arms, and the right arm always fits worse (best 0.71 vs 0.81 for the left). That is the gripper-pose mismatch you saw, and it is the same problem as the false body contact.</li>
+<li><b>Lead: right shoulder joint 2.</b> With the left-arm camera, a +3.1° offset on right joint 2 alone lifts the right-arm overlap 0.60 → 0.71 (all 7 joints together: 0.72). It does not explain everything: it shrinks the demo 8 contact (−6.6 → −2.4 mm) but makes demo 5 worse (+2.0 → −2.3 mm). Masks and outlines are approximate, so this is a lead, not proof.</li>
+</ul></div>
+
+<h3 style="font-size:16px;margin:18px 0 6px">The body camera from your URDF</h3>
+<p class="cap" style="margin-top:0">The URDF has the camera <i>mount</i> only (<code>openarm_body_camera</code>, joint at z 0.758 m) and no lens frame. The lens was taken from the RealSense bar in <code>body_camera.stl</code>: viewing direction = its forward-down short axis, image x along the bar. The lens position along the 9 cm bar is not in the URDF, so 3 positions were tried; the −35 mm end is the only one close to the images. Intrinsics = the real RealSense. Overlap = mean IoU of each arm's model outline with its SAM2 mask over 434 frames (10 demos, every 6th frame).</p>
+<div class="wrap"><table><thead><tr><th>body camera</th><th>position x, y, z (m)</th><th>tilt down</th><th>vs fitted</th><th>right arm overlap</th><th>left arm overlap</th></tr></thead><tbody>
+<tr><td>fitted mount (your Isaac <code>body_cam</code>, used so far)</td><td class="num">0.056, −0.003, 0.831</td><td class="num">64.0°</td><td class="num">—</td><td class="num">0.65</td><td class="num">0.72</td></tr>
+<tr><td>R16 tracks + contour ICP</td><td class="num">0.068, 0.005, 0.835</td><td class="num">69.1°</td><td class="num">1.4 cm, 5.2°</td><td class="num">0.59</td><td class="num">0.69</td></tr>
+<tr><td><b>your URDF</b>, lens at the −35 mm end</td><td class="num">0.053, −0.004, <b>0.864</b></td><td class="num">62.8°</td><td class="num">3.4 cm (all height), 3.9°</td><td class="num bad">0.25</td><td class="num">0.66</td></tr>
+<tr><td>your URDF, lens at bar centre / +35 mm</td><td class="num">y −0.039 / −0.074</td><td class="num">62.8°</td><td class="num">4.8 / 7.7 cm</td><td class="num bad">0.09 / 0.05</td><td class="num">0.43 / 0.19</td></tr>
+</tbody></table></div>
+<img src="urdf_camera/height_sweep.png" alt="Arm overlap vs body camera height for the URDF camera" style="max-width:640px">
+<p class="cap">The URDF camera with only its height changed. It never reaches the fitted camera's fit (dotted lines). Lowering it helps the right arm but the left arm peaks at 0.85 m, so height alone does not fix it.</p>
+
+<video src="camcompare/ep8_replay.mp4" controls muted playsinline preload="metadata" style="margin-top:12px"></video>
+<img src="camcompare/ep8_worst_frame.jpg" alt="Demo 8 frame 67: real, Isaac with the fitted camera, Isaac with the URDF camera, blends and close-up" style="margin-top:12px">
+<p class="cap">Demo 8: the same recorded joint angles rendered by Isaac through the fitted camera (middle) and the URDF camera (right), with 50/50 blends below. Demos 5 and 0: <a href="camcompare/ep5_replay.mp4">ep5</a>, <a href="camcompare/ep0_replay.mp4">ep0</a>.</p>
+
+<h3 style="font-size:16px;margin:18px 0 6px">Per-link outlines over the real frame</h3>
+<p class="cap" style="margin-top:0">Each link of the model at the recorded angles, outlined in its own colour (thick = right arm). <b>Fitted vs URDF camera</b>: <a href="urdf_camera/overlay/ep8_f000_links.jpg">frame 0 (rest)</a>, <a href="urdf_camera/overlay/ep8_f065_links.jpg">frame 65</a>, <a href="urdf_camera/overlay/ep8_f120_links.jpg">frame 120</a>. <b>Fitted vs R16 camera</b>: <a href="link_overlay/ep8_f000_links.jpg">0</a>, <a href="link_overlay/ep8_f040_links.jpg">40</a>, <a href="link_overlay/ep8_f065_links.jpg">65</a>, <a href="link_overlay/ep8_f120_links.jpg">120</a>.</p>
+<img src="urdf_camera/overlay/ep8_f000_links.jpg" alt="Per-link outlines at rest: fitted camera vs URDF camera">
+<p class="cap">At rest, the fitted camera lines up both arms. The URDF camera pulls both toward the centre: that is a camera-height error, not an arm error.</p>
+
+<h3 style="font-size:16px;margin:18px 0 6px">Camera or arm: one camera per arm</h3>
+<div class="wrap"><table><thead><tr><th>camera fitted to…</th><th>right arm overlap</th><th>left arm overlap</th></tr></thead><tbody>
+<tr><td>left arm only</td><td class="num">0.60</td><td class="num"><b>0.81</b></td></tr>
+<tr><td>right arm only</td><td class="num"><b>0.71</b></td><td class="num">0.68</td></tr>
+</tbody></table></div>
+<p class="cap">If only the camera were wrong, one camera would fit both arms. The two per-arm cameras differ by 1.9 cm / 2.8° (16 px on the table). Right-joint offsets with the left-arm camera, one joint at a time: joint 2 +3.1° → 0.71; joints 1, 3, 4, 5, 6, 7 → 0.60–0.67. Files: <code>arm_consistency/arm_consistency.json</code>, <code>arm_consistency/right_joint_offsets.json</code>.</p>
+
+<div class="box"><b>Cheap measurements that settle both questions (no motion needed for the first):</b>
+<ul style="margin:6px 0 0 18px;padding:0">
+<li><b>Camera height:</b> measure the RealSense lens centre (left edge of the front glass, the RGB lens) to the top of the arm-mount plate or to the floor, with a tape. The fitted camera says z = 0.831 m above the robot base; the URDF says 0.864 m.</li>
+<li><b>Right joint 2:</b> put a phone inclinometer app on the right upper arm, command RJ2 = 0° and then 30°, and compare with the logged angle. Do the same on the left arm as a control. Also gauge-measure probe episode 7 (RJ2 + 5°).</li>
+</ul></div>
+
+<h2>Through the body camera, like the real robot</h2>
+<p class="cap" style="margin-top:0">Isaac renders with your env's <code>body_cam</code> (<code>stack_ik_abs_visuomotor_env_cfg.py</code>): mount fitted to the real silhouettes (IoU 0.71), 640×480, fx 607 px, same as the real RealSense. A visual-only table is placed at the rig's table height (z 0.200 m). Top row: real | Isaac with the recorded angles | 50/50 blend. Bottom row: Isaac PD replay | close-ups of the body column. The point where the finger touches the column (z ≈ 0.35 m) is <b>directly below the body camera, out of its view</b>. The close-ups show the contact; the body-camera blend shows whether the sim arm is where the real arm is.</p>
+<video src="bodycam/ep8_replay.mp4" controls muted playsinline preload="metadata"></video>
+<img src="bodycam/ep8_worst_frame.jpg" alt="Demo 8 frame 67 through the body camera: real, Isaac, blend, PD replay and column close-ups" style="margin-top:12px">
+<p class="cap">Demo 8, frame 67 (deepest model contact). In the blend, Isaac's right gripper (bottom right) sits about 40–60 px lower, toward the body, than the real gripper. That matches R12's finding (model gripper 25–50 px toward the body in all 10 demos). Isaac's left arm is also slightly off, so part of the shift may be the camera fit rather than the arm. This is a lead, not proof.</p>
+<div class="k"><div><video src="bodycam/ep5_replay.mp4" controls muted playsinline preload="metadata"></video><p class="cap">Demo 5, body camera.</p></div>
+<div><video src="bodycam/ep0_replay.mp4" controls muted playsinline preload="metadata"></video><p class="cap">Demo 0 (control), body camera.</p></div></div>
+
+<h2>Numbers</h2>
+<table><thead><tr><th>demo</th><th>Isaac, recorded angles: deepest</th><th>frames inside</th><th>Isaac, PD replay: max force</th><th>PD arm off recorded path (max)</th><th>our pinocchio model (same demo)</th></tr></thead><tbody>
+<tr><td>8</td><td class="num bad">−13.1 mm (right finger, f67)</td><td class="num">2 (f65, f67)</td><td class="num ok">0 N (gap ≥ +3.0 mm)</td><td class="num">3.7°</td><td class="num">−6.6 mm, 11 frames</td></tr>
+<tr><td>5</td><td class="num ok">+2.4 mm (f196)</td><td class="num">0</td><td class="num ok">0 N (gap ≥ +3.7 mm)</td><td class="num">6.9°</td><td class="num">−4.4 mm, 3 frames (rail fix: +2.0)</td></tr>
+<tr><td>0 (control)</td><td class="num ok">no body contact shape within reach</td><td class="num">0</td><td class="num ok">0 N</td><td class="num">4.1°</td><td class="num">clear</td></tr>
+</tbody></table>
+<p class="cap">Gap is PhysX's signed separation between the right arm links 3–7 and fingers and the body (negative means overlapping). R10 ran all 10 demos with the same setup: only demo 8 overlaps (−13.1 mm). With the asset's shipped single-hull colliders, 9/10 overlap, because those hulls are much bigger than the real parts (<code>results/r10/isaac_replay/</code>).</p>
+
+<h2>Demo 8: the only real contact in the model</h2>
+<video src="ep8_replay.mp4" controls muted playsinline preload="metadata"></video>
+<p class="cap">Top left: the real body camera. Top right and bottom left: Isaac with the joints set to the recorded angles. Bottom right: Isaac PD replay. A red border marks contact. The timeline underneath shows the gap per frame (red = inside, yellow = within 10 mm) and the PD contact force.</p>
+<img src="ep8_worst_frame.jpg" alt="Demo 8 frame 67: real body camera, Isaac overview, Isaac close-up with the right finger inside the column, and PD replay close-up 5 mm clear" style="margin-top:12px">
+<p class="cap">Frame 67. With the recorded angles, the right finger goes 13.1 mm into the column. In the PD replay at the same moment, the arm is 2.2° off the recorded path and 5.0 mm clear. Nothing pushes back, so it looks normal.</p>
+
+<h2>Demo 5 and demo 0</h2>
+<div class="k"><div><video src="ep5_replay.mp4" controls muted playsinline preload="metadata"></video><p class="cap">Demo 5: closest 2.4 mm at frame 196 in Isaac, no overlap. Our pinocchio model overlapped by 4.4 mm (finger rail too long, fixed in v1.1).</p></div>
+<div><video src="ep0_replay.mp4" controls muted playsinline preload="metadata"></video><p class="cap">Demo 0: control, never near the body.</p></div></div>
+
+<h2>What this means</h2>
+<div class="box"><ul style="margin:0 0 0 18px;padding:0">
+<li><b>Isaac, our model and the official Enactic model agree</b>: the false contact is about 1 cm, in demo 8 (and in demo 5 only with the long rail). It is not a gross URDF error, and a camera mount would not fix it.</li>
+<li><b>A PD replay cannot show this kind of error.</b> The simulated arm lags its commands by a few degrees, and that lag is larger than the error. Use the recorded measured angles (the kinematic mode) to judge the model.</li>
+<li><b>The remaining 1 cm in demo 8</b>: real arm pose (joint zero or sag) or real column/finger size versus CAD. The model-gap probe in <code>results/r12/HANDOFF_model_contact.md</code> separates these; it needs the robot and your go.</li>
+</ul></div>
+
+<h2>Reproduce</h2>
+<p class="cap">Isaac (env_isaaclab): <code>python -I tools/isaac_replay_video.py --demos results/r10/isaac_replay/demos.json --calib ~/Stanley_ws/lerobot_openarm/calibration.json --episodes 8,5,0 --out_dir artifacts/simbench_runs/isaac_replay_video --headless --enable_cameras</code><br>
+Compose (lerobot venv): <code>python -I tools/isaac_replay_compose.py artifacts/simbench_runs/isaac_replay_video 8,5,0 results/isaac_replay_video</code><br>
+Source <code>ethanCSL/openarm_pringles_lerobot_real_10_v00@cebdee98</code>; physics 120 Hz, 4 substeps per 30 fps frame; IsaacLab fork branch <code>openarm-dev</code> @ 4aa5e026 (not modified).</p>
+</main></body></html>

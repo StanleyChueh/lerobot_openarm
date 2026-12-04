@@ -1,0 +1,48 @@
+{
+ "cams": {
+  "aloha_handover_block": "cam_aloha_handover_block.jpg",
+  "aloha_move_can_pot": "cam_aloha_move_can_pot.jpg",
+  "aloha_pick_dual_bottles": "cam_aloha_pick_dual_bottles.jpg",
+  "aloha_place_container_plate": "cam_aloha_place_container_plate.jpg",
+  "aloha_place_empty_cup": "cam_aloha_place_empty_cup.jpg",
+  "aloha_stack_blocks_three": "cam_aloha_stack_blocks_three.jpg",
+  "aloha_stack_blocks_two": "cam_aloha_stack_blocks_two.jpg",
+  "franka_place_empty_cup": "cam_franka_place_empty_cup.jpg",
+  "openarm_pringles": "cam_openarm_pringles.jpg"
+ },
+ "clips": {
+  "place_empty_cup": {
+   "file": "clip_place_empty_cup.mp4",
+   "source_episode": 8,
+   "len_src": 165,
+   "len_syn": 264,
+   "shift_cm": 24.26245773283781,
+   "fps": 30
+  },
+  "stack_blocks_two": {
+   "file": "clip_stack_blocks_two.mp4",
+   "source_episode": 7,
+   "len_src": 299,
+   "len_syn": 299,
+   "shift_cm": 10.976412664991427,
+   "fps": 30
+  },
+  "handover_block": {
+   "file": "clip_handover_block.mp4",
+   "source_episode": 9,
+   "len_src": 277,
+   "len_syn": 362,
+   "shift_cm": 15.245755105520853,
+   "fps": 30
+  }
+ },
+ "dots": {
+  "handover_block": "dots_handover_block.png",
+  "move_can_pot": "dots_move_can_pot.png",
+  "pick_dual_bottles": "dots_pick_dual_bottles.png",
+  "place_container_plate": "dots_place_container_plate.png",
+  "place_empty_cup": "dots_place_empty_cup.png",
+  "stack_blocks_three": "dots_stack_blocks_three.png",
+  "stack_blocks_two": "dots_stack_blocks_two.png"
+ }
+}

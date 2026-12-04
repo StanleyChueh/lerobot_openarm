@@ -291,7 +291,7 @@ def _attach(o, rec, h, t):
     for (hh, a, b) in o["holder"]:
         if hh in rec.arms:
             if a <= t < b:
-                return o["X"][xi]
+                return rec.tool_local(hh, t) @ o["X"][xi]  # X is relative to the corrected tool; callers compose with FK
             xi += 1
     raise ValueError("no holder")
 

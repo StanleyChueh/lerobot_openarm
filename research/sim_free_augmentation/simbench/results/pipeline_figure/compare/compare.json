@@ -1,0 +1,27 @@
+{
+ "episode": 3,
+ "camera_error_px": {
+  "previous": 35.29783683006086,
+  "current": 1.0052269325415253
+ },
+ "grasp_frame": 55,
+ "keyframes": [
+  10,
+  55,
+  115,
+  195
+ ],
+ "frames": 274,
+ "before_grasp_median_object_px": {
+  "previous": 29770.0,
+  "current": 15000.0
+ },
+ "median_outline_overlap": {
+  "previous": 0.3986584327086882,
+  "current": 0.9137562085641172
+ },
+ "median_arm_mask_overlap_with_true_outline": {
+  "previous": 0.39110293320969136,
+  "current": 0.8348576407539168
+ }
+}

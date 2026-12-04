@@ -1,0 +1,71 @@
+{
+ "collision": "decomp",
+ "usd": "/home/stanley/Stanley_ws/IsaacLab/source/isaaclab_assets/data/v1_camera_isaac/v1_camera_isaac.usd",
+ "views": {
+  "overview": [
+   [
+    1.25,
+    -0.95,
+    1.05
+   ],
+   [
+    0.25,
+    0.0,
+    0.45
+   ]
+  ],
+  "closeup": [
+   [
+    0.42,
+    -0.38,
+    0.52
+   ],
+   [
+    0.02,
+    0.0,
+    0.37
+   ]
+  ]
+ },
+ "episodes": [
+  {
+   "episode": 8,
+   "frames": 249,
+   "kin_min_sep_mm": -13.1,
+   "kin_penetrating_frames": 2,
+   "kin_first_last": [
+    65,
+    67
+   ],
+   "pd_max_force_N": 0.0,
+   "pd_force_frames": 0,
+   "pd_min_sep_mm": 3.0,
+   "pd_max_dev_deg": 3.68,
+   "worst_frame": 67
+  },
+  {
+   "episode": 5,
+   "frames": 255,
+   "kin_min_sep_mm": 2.4,
+   "kin_penetrating_frames": 0,
+   "kin_first_last": null,
+   "pd_max_force_N": 0.0,
+   "pd_force_frames": 0,
+   "pd_min_sep_mm": 3.7,
+   "pd_max_dev_deg": 6.91,
+   "worst_frame": 196
+  },
+  {
+   "episode": 0,
+   "frames": 273,
+   "kin_min_sep_mm": null,
+   "kin_penetrating_frames": 0,
+   "kin_first_last": null,
+   "pd_max_force_N": 0.0,
+   "pd_force_frames": 0,
+   "pd_min_sep_mm": null,
+   "pd_max_dev_deg": 4.13,
+   "worst_frame": 0
+  }
+ ]
+}

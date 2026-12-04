@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collision Rule Comparison</title>
+<style>
+:root{--ink:#1d2433;--muted:#5b6475;--line:#e2e5ea;--bg:#fff;--card:#f7f8fa;--red:#d33333;--green:#2f9e44}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e7e9ee;--muted:#a3abba;--line:#2e3440;--bg:#14171c;--card:#1b1f26}}
+:root[data-theme="dark"]{--ink:#e7e9ee;--muted:#a3abba;--line:#2e3440;--bg:#14171c;--card:#1b1f26}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:24px 16px 60px}
+main{max-width:1060px;margin:0 auto}h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:30px 0 8px}
+p.lede{color:var(--muted);margin:0 0 16px;max-width:820px}.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}td.num{font-variant-numeric:tabular-nums;white-space:nowrap}.wrap{overflow-x:auto}
+img,video{width:100%;border:1px solid var(--line);border-radius:8px;display:block}.cap{color:var(--muted);font-size:13px;margin:6px 0 12px}code{font-size:13px}
+.sw{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+</style></head><body><main>
+<h1>With vs without the body-collision rule</h1>
+<p class="lede">OpenArm Pringles. The same 895 synthetic candidates (10 real demos, 154 proposed can positions) were generated twice with identical code (R10 commit <code>45ec17ef</code>, rail-fixed robot model). The first run uses the collision-aware rule (20 mm arm-to-body margin, planner bends paths away from the body). The second has no arm-to-body rule at all; every other check, including arm-to-arm clearance, stays on. Every episode that only passes without the rule is then measured: how deep does its arm go into the body in the 3D model?</p>
+
+<div class="box"><b>Result.</b> Without the rule, 257 candidates pass instead of 157, and 73 can positions instead of 47 (44 instead of 29 grid cells of 3 cm). But the extra 26 positions split three ways (best episode at each position):
+<ul style="margin:6px 0 0 18px;padding:0">
+<li><span class="sw" style="background:#2f9e44"></span><b>9 positions: the arm never enters the body</b> in the model, but passes closer than 20 mm. These are what a smaller margin would win back. If the model is cautious, as the probe suggests, they are likely real-safe.</li>
+<li><span class="sw" style="background:#e8a33d"></span><b>5 positions: 0-10 mm into the body</b> in the model. That is the size of the model error we are investigating (real demo 8 is −6.6 mm in the model and about 10 mm clear in reality). They are real-safe only if the model error is confirmed.</li>
+<li><span class="sw" style="background:#d33333"></span><b>12 positions: more than 10 mm into the body</b> (deep episodes: median −25 mm, worst −30 mm). That is beyond any plausible model error. These are real collisions: v04 evaluation rollouts that physically hit the body sat at −22 to −29 mm in the same model.</li>
+</ul>
+<p style="margin:8px 0 0">So the rule is needed: without it, 41 of the 100 extra episodes drive the arm more than 1 cm through the body. At most 14 positions (green + orange) are what the model error costs, and the robot probe decides the orange 5.</p></div>
+
+<div class="wrap"><table><thead><tr><th></th><th>episodes passing</th><th>can positions (of 154)</th><th>3 cm cells (of 86)</th></tr></thead><tbody>
+<tr><td>WITH the body rule (20 mm)</td><td class="num">157</td><td class="num">47</td><td class="num">29</td></tr>
+<tr><td>WITHOUT the body rule</td><td class="num">257 (+100)</td><td class="num">73 (+26)</td><td class="num">44 (+15)</td></tr>
+<tr><td style="padding-left:24px">extra episodes: arm never enters the body (&lt; 20 mm)</td><td class="num">38</td><td class="num">9</td><td></td></tr>
+<tr><td style="padding-left:24px">extra episodes: arm 0-10 mm inside</td><td class="num">21</td><td class="num">5</td><td></td></tr>
+<tr><td style="padding-left:24px">extra episodes: arm &gt; 10 mm inside</td><td class="num">41</td><td class="num">12</td><td></td></tr>
+</tbody></table></div>
+<p class="cap">Depth = the deepest point of any arm part (links 3-7, hand, fingers) inside the body column, in the rail-fixed model, checked every 2nd frame. No candidate that passed with the rule failed without it.</p>
+
+<h2>Where the can may start</h2>
+<img src="collision_rule_positions.png" alt="Can start positions on the body camera and in top view, with and without the body rule, coloured by depth">
+<p class="cap">Blue circles: certified with the rule. Filled dots: positions only reachable without the rule, coloured by their least-deep episode. Black stars: the 10 real demo starts. Everything gained lies close to the robot (x &lt; 21 cm), around demos 8 and 2. The red band nearest the robot needs the arm through the body.</p>
+
+<h2>How the right gripper moves (body camera)</h2>
+<img src="collision_rule_paths.jpg" alt="Right gripper paths on the body camera for certified, clear, shallow and deep episodes">
+<p class="cap">8 random episodes per group: the right-gripper (TCP) path from the model, projected with the fitted body camera; the dot marks the end. The gained shallow and deep paths reach further toward the robot (bottom of the image), where the column is, below the camera's view.</p>
+
+<h2>Isaac Sim replays of picked synthetic episodes</h2>
+<p class="cap" style="margin-top:0">Joints set to the synthetic episode's state every frame (body camera = your fitted <code>body_cam</code>; column close-up; overview). The red border and timeline mark PhysX contact between the right arm and the body (detailed convex-decomposition shapes). There is no real video: these episodes were never executed.</p>
+<div class="wrap"><table><thead><tr><th>episode</th><th>group</th><th>can at (cm)</th><th>Isaac: deepest</th><th>frames inside</th><th>Isaac PD replay: max force</th><th>video</th></tr></thead><tbody>
+<tr><td>1000</td><td style="color:#d33333">deep: gripper into the column</td><td class="num">12.0, 3.0</td><td class="num">−37.6 mm (right finger)</td><td class="num">51</td><td class="num">209 N</td><td><a href="replay/ep1000_replay.mp4">mp4</a></td></tr>
+<tr><td>1001</td><td style="color:#d33333">deep: forearm/wrist into the body</td><td class="num">25.5, 4.5</td><td class="num">−101.6 mm (link 6)</td><td class="num">52</td><td class="num">6,997 N</td><td><a href="replay/ep1001_replay.mp4">mp4</a></td></tr>
+<tr><td>1003</td><td style="color:#c47f12">shallow: −4.7 mm in our model</td><td class="num">25.5, 4.5</td><td class="num">−2.3 mm</td><td class="num">6</td><td class="num">0 N</td><td><a href="replay/ep1003_replay.mp4">mp4</a></td></tr>
+<tr><td>1004</td><td style="color:#2f9e44">clear: 1.8 mm from the body</td><td class="num">19.5, 7.5</td><td class="num">no contact</td><td class="num">0</td><td class="num">0 N</td><td><a href="replay/ep1004_replay.mp4">mp4</a></td></tr>
+<tr><td>1002</td><td style="color:#2f5ea8">certified with the rule (control)</td><td class="num">24.0, −6.0</td><td class="num">no contact</td><td class="num">0</td><td class="num">0 N</td><td><a href="replay/ep1002_replay.mp4">mp4</a></td></tr>
+</tbody></table></div>
+<video src="replay/ep1000_replay.mp4" controls muted playsinline preload="metadata"></video>
+<p class="cap">Deep example (1000): the right gripper goes 3-4 cm into the column for 51 frames. Driven by a PD controller, Isaac pushes back with up to 209 N and the arm is shoved 17° off its path. The real robot would hit its body.</p>
+<video src="replay/ep1003_replay.mp4" controls muted playsinline preload="metadata"></video>
+<p class="cap">Shallow example (1003): a few millimetres for 6 frames. Isaac's detailed shapes say −2.3 mm, our model −4.7 mm; the PD replay never touches. This is the band the robot probe has to decide.</p>
+<p class="cap">Isaac's −101.6 mm for 1001 comes from convex pieces of the forearm overlapping the body; treat it as "deep", not as an exact depth.</p>
+
+<h2>Next: measuring the real-vs-model offset on the robot</h2>
+<div class="box"><ul style="margin:0 0 0 18px;padding:0">
+<li><b>Gauge the probe holds</b> (episodes 0, 1, 3, and 6-8: right joints 1/2/3 turned 5° each) with go/no-go gauges. This gives model error vs real gap directly at the near-body poses, and decides the orange group. Prompt: <code>results/r12/ROBOT_PROBE_PROMPT_2.md</code>.</li>
+<li><b>Right vs left at a reference pose (joint-limit idea).</b> The URDF limits are software limits and not necessarily the mechanical stops, so compare the two arms rather than arm vs URDF. Move one joint at a time slowly, with low gains, to the same mirrored reference: a mechanical stop, or a level reading on a phone inclinometer. Compare right vs left encoder readings. The left arm fits the images well, so a right-minus-left difference that stays constant is a zero offset. Start with joint 2 (the image fit points there, +3°). Moving into hard stops loads the gears: use the vendor's zeroing convention and your e-stop, and it is your call.</li>
+<li><b>Sag:</b> at the same commanded pose, log commanded minus measured joints with the arm tucked vs stretched out, with and without a small weight in the gripper. An error that grows with reach is bending after the encoder.</li>
+<li><b>Then in sim:</b> put the model at the measured angles from these runs (as for the probe) and compare its gap with the gauge reading. If one joint offset explains all poses, correct that joint in the data; the green and orange positions can then be re-tested with the normal 20 mm rule.</li>
+</ul></div>
+
+<h2>Reproduce</h2>
+<p class="cap">Generation: scratch export of commit <code>45ec17ef</code> plus a <code>body_off</code> option in <code>skipped_pairs</code> (arm-to-body pairs ignored in the certificate and in repair), configs <code>configs/r10/openarm_pringles{,_extra}_railfix.yaml</code> + <code>checks.swept_clearance.body_off: true</code>, recon cache from <code>artifacts/simbench_runs/r10_railfix_v06</code>. Analysis: <code>compare_off.py</code> → <code>collision_rule_compare.json</code>. Replays: <code>tools/isaac_replay_video.py --demos replay_picks.json</code> + <code>tools/isaac_replay_compose.py ... synthetic replay_picks.json</code>. Nothing was rendered for training, published or committed.</p>
+</main></body></html>

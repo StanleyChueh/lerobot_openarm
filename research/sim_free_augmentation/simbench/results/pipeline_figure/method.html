@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sfagen Method Equations</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"
+ onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,errorColor:'#b3261e'})"></script>
+<style>
+:root{--ink:#1d2433;--muted:#5b6475;--line:#d9dde4;--card:#f7f8fa;--A:#2f5ea8;--B:#2f7d4a;--C:#b0611a;--D:#6a46a3}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:15px/1.55 Helvetica,Arial,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 60px}h1{font-size:27px;margin:0 0 4px}h2{font-size:21px;margin:36px 0 8px;border-bottom:2px solid var(--line);padding-bottom:4px}
+h3{font-size:18px;margin:0 0 4px}.sub{color:var(--muted)}a{color:var(--A)}code{background:#f0f2f5;padding:1px 4px;border-radius:4px;font-size:13px}
+.st{border:1px solid var(--line);border-left:6px solid var(--g);border-radius:10px;padding:14px 16px;margin:16px 0;background:var(--card)}
+.eq{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;overflow-x:auto}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,360px));gap:10px;margin-top:8px}.imgs figure{margin:0}
+.imgs img,.wide img{width:100%;border:1px solid var(--line);border-radius:6px;background:#fff;display:block}figcaption{font-size:13px;color:var(--muted);margin-top:4px}
+.wide{margin-top:8px}.code{font-size:12.5px;color:var(--muted);margin-top:6px}.warn{background:#fff8e6;border:1px solid #f0d9a0;border-radius:8px;padding:8px 12px;font-size:14px;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:#f0f2f5}
+</style></head><body><main>
+<h1>sfagen method: equations, charts and images for the paper</h1>
+<p class="sub">2026-11-30 · every equation below was read off the code it cites (<code>research/sim_free_augmentation/sfagen/sfagen/</code>), not from the reports.
+Paste-ready LaTeX: <a href="method/method.tex">method/method.tex</a>. Figures: <a href="method/">method/</a> (PDF + 300 dpi PNG). Back to <a href="index.html">pipeline figures</a>.</p>
+
+<h2>What the “formulas” in the figure mean</h2>
+<p>The small labels in the paper figure are each stage’s <b>output</b> (after “→”) or its <b>key parameter</b>:</p>
+<table><tr><th>Label in figure</th><th>Meaning</th></tr>
+<tr><td>1 Camera: <b>→ K, T_cam</b></td><td>\(K\) = camera intrinsics (focal lengths \(f_x,f_y\), principal point \(c_x,c_y\)). \(T_{\text{cam}}=(R,\mathbf c)\) = camera pose in the robot/world frame (rotation + position). Together they say where any 3D point lands in the image: \(\pi_C(\mathbf X)=\operatorname{dehom}(K R^\top(\mathbf X-\mathbf c))\).</td></tr>
+<tr><td>2 Table: <b>lowest gripper point − 5 mm</b></td><td>\(z_{\text{table}}=\min_{t,\,\mathbf x\in\text{arm}(\mathbf q_t)}x_z-5\,\text{mm}\): the table can’t be above any point the real arm reached.</td></tr>
+<tr><td>3 Masks: <b>→ masks, grasp timeline</b></td><td>Per-frame arm/object pixel masks, plus the frames where each object is grasped (\(t_g\)), handed over and released.</td></tr>
+<tr><td>4 Object: <b>→ object pose + size</b></td><td>3D box \((\text{centre},\text{yaw},\text{extents})\) of the object, plus its pose \(O(t)\) over time.</td></tr>
+<tr><td>5 Targets: <b>3 cm cells</b></td><td>Grid spacing \(\delta=3\) cm for new object positions.</td></tr>
+<tr><td>8 Selection: <b>Q = 2</b></td><td>At most \(Q=2\) episodes (source + synthetic) per 3 cm cell, so no area of the table dominates.</td></tr>
+</table>
+<p>Symbols used below: frames \(I_t\), joint state \(\mathbf q_t\), action \(\mathbf a_t\), \(t=0..T-1\); \(T_\ell(\mathbf q)\) = world pose of link \(\ell\) from forward kinematics; \(T_{\text{tcp}}\) = gripper (tool) pose; \(t_g\) = grasp frame.</p>
+
+<h2>Stage by stage</h2>
+
+<div class="st" style="--g:var(--A)"><h3>1 · Camera from point tracks + joints, then contour refinement per rig</h3>
+<p><b>Idea.</b> Points tracked on the moving arm must be rigidly attached to some robot part whose pose we know exactly from the recorded joints. Only the right camera can explain all tracks that way. Silhouette overlap (the old method) can’t tell “closer + wider lens” from “farther + narrower lens”.</p>
+<div class="eq">$$\hat{\mathbf X}_{k,p}(C)=\arg\min_{\mathbf X}\sum_{t\in\mathcal T_k}\big\|\pi_C(T_p(\mathbf q_t)\mathbf X)-\mathbf u_{k,t}\big\|^2$$
+$$c_k(C)=\min_p\Big[\operatorname{RMS}_t\big\|\pi_C(T_p(\mathbf q_t)\hat{\mathbf X}_{k,p})-\mathbf u_{k,t}\big\|+\lambda\operatorname{dist}(\hat{\mathbf X}_{k,p},\mathcal S_p)\Big],\qquad C^\star=\arg\min_C\sum_k\rho\big(\min(c_k(C),20\,\text{px})\big)$$</div>
+<p>\(\mathbf u_{k,t}\): KLT track \(k\); \(p\): moving robot part; \(\mathcal S_p\): its URDF surface (\(\lambda\)=200 px/m keeps the point on the robot); \(\rho\): soft-ℓ1. Then contour ICP, pooled over all tasks of the rig, intrinsics fixed:</p>
+<div class="eq">$$(R,\mathbf c)\leftarrow\arg\min\sum_{(\mathbf X_j,\mathbf u_j)\in\mathcal E_\tau}\|\pi_C(\mathbf X_j)-\mathbf u_j\|^2,\quad \tau=40\to3\ \text{px}$$</div>
+<div class="imgs"><figure><img src="media/camera.jpg"><figcaption>Robot outline: green = recorded camera, red = old image-fit camera, blue = ours (on top of green).</figcaption></figure>
+<figure><img src="method/fig_camera.png"><figcaption><b>Paper chart</b> <code>fig_camera.pdf</code>: per-task refine vs one camera per rig (1.0 px on 7/7).</figcaption></figure></div>
+<div class="code">Code: <code>track_calib.py</code> (<code>TrackCost.residuals</code>, <code>run</code>), <code>calibrate.py</code> (<code>contour_pairs</code>, <code>contour_icp</code>, <code>refine</code>); rig pooling: <code>simbench/tools/r16_*</code>.</div></div>
+
+<div class="st" style="--g:var(--A)"><h3>2 · Table plane</h3>
+<div class="eq">$$z_{\text{table}}=\min_{i,t}\ \min_{\mathbf x\in\text{arm}(\mathbf q^{(i)}_t)}x_z\;-\;5\ \text{mm}$$</div>
+<p>Used only when no object silhouette fit is confident, which was every task so far. Honest note for the paper: it’s a bound, not a fit (OpenArm: 0.219 vs 0.200 m).</p>
+<div class="code">Code: <code>recon.py</code> <code>_fit_table</code>.</div></div>
+
+<div class="st" style="--g:var(--A)"><h3>3 · Masks and holder timeline</h3>
+<p>SAM2 is prompted automatically from the projected URDF (no clicks). The object’s pose follows whoever holds it:</p>
+<div class="eq">$$O(t)=\begin{cases}O(0), &amp; t\le t_g \ \ \text{(on the table)}\\[2pt] T_{\text{tcp}}(\mathbf q_t)\,T_{\text{tcp}}(\mathbf q_{t_g})^{-1}\,O(t_g), &amp; \text{while held}\end{cases}$$</div>
+<p>When the holding gripper opens while another one is closed on the object, it is a hand-over; otherwise the object stays where it was released.</p>
+<div class="imgs"><figure><img src="media/masks.jpg"><figcaption>Arm (blue) and object (orange) masks, handover.</figcaption></figure></div>
+<div class="code">Code: <code>recon.py</code> (<code>_finish_objects</code>, <code>obj_pose</code>), <code>segment.py</code>.</div></div>
+
+<div class="st" style="--g:var(--A)"><h3>4 · Object proxy</h3>
+<p>The object is what <b>disappears</b> from frame 0 once it is picked up, connected to the gripper at the grasp:</p>
+<div class="eq">$$F=\big\{\mathbf u:\ \|I_0(\mathbf u)-B_{&gt;t_g}(\mathbf u)\|&gt;\theta\big\}\setminus M^{\text{arm}}_0,\qquad \text{box}=\operatorname{PCA}\big(\pi_C^{-1}(F)\cap\text{table plane}\big)$$</div>
+<div class="warn">Current box is 2–3× too big (P2). Another session is replacing it right now (R17, <code>object_fit.py</code>: render-and-compare box fit, \(\max\operatorname{IoU}(\pi_C(\text{box}),F)\) over frame 0 and the first grip frames). Its held-out test has not passed yet, so write this paragraph last.</div>
+<div class="imgs"><figure><img src="media/object.jpg"><figcaption>Current proxy (red outline) vs the real block: too big.</figcaption></figure></div></div>
+
+<div class="st" style="--g:var(--B)"><h3>5 · Targets</h3>
+<div class="eq">$$\mathcal G=\big\{\mathbf p^{\text{src}}_i+\delta\,(a,b,0):a,b\in\mathbb Z\big\},\ \ \delta=3\,\text{cm},\quad\text{kept if visible: }\nu(\mathbf p)\ge\min\big(0.5,\nu(\mathbf p^{\text{src}})\big)$$</div>
+<p>\(\nu\) = fraction of the object’s projected points inside the image. Reachability is not decided here; the gates (stage 7) decide it.</p>
+<div class="imgs"><figure><img src="media/targets.jpg"><figcaption>Episodes per 3 cm cell (stars = source demos).</figcaption></figure></div></div>
+
+<div class="st" style="--g:var(--B)"><h3>6 · Motion edit (the core equations)</h3>
+<p><b>(a) Where to apply the shift.</b> Shift \(\mathbf d=\mathbf p^\star-\mathbf p^{\text{src}}\). The gripper gets \(w(t)\,\mathbf d\): 0 at the start, fully on near the grasp, back to 0 at the lift apex \(t_r\), after which the recording is untouched. With \(S(x)=3x^2-2x^3\) and \(t_a=t_g-15\):</p>
+<div class="eq">$$w(t)=\begin{cases}S\big(\frac{t-t_m}{t_a-t_m}\big), &amp; t_m\le t\lt t_a\\ 1, &amp; t_a\le t\le t_g+10\\ 1-S\big(\frac{t-t_g-10}{t_r-t_g-10}\big), &amp; t_g+10\lt t\lt t_r\\ 0, &amp; \text{otherwise}\end{cases}$$</div>
+<p><b>(b) How to turn it into joints.</b> On the exact frames (\(w\ge0.999\)) solve IK, so the hand is exactly at the object. Elsewhere, blend in <i>joint</i> space with a cubic Hermite curve, so a folded start pose can’t twist the wrist (this fixed RoboTwin’s 0/439):</p>
+<div class="eq">$$\Delta\mathbf q_t=H\Big(\tfrac{t-t_0}{t_e-t_0}\Big),\qquad H(s)=(3s^2-2s^3)\,\Delta\mathbf q_{t_e}+(s^3-s^2)\,(t_e-t_0)\,\Delta\dot{\mathbf q}_{t_e},\qquad \mathbf a'_t=\mathbf a_t+\Delta\mathbf q_{t+k}$$</div>
+<p><b>(c) Same speed, longer episode.</b> A farther target means a longer path. Instead of speeding up, the time map \(\tau\) slows source time in transit by \(1/s\) and keeps it at 1 around gripper events:</p>
+<div class="eq">$$\mathbf q^{\text{out}}_n=\mathbf q'(\tau_n),\qquad \mathbf a^{\text{out}}_n=\mathbf a(\tau_n)+\mathbf q^{\text{out}}_{n+k}-\mathbf q(\tau_n+k),\qquad \text{ease }E(u)=u^3(10-15u+6u^2)$$</div>
+<div class="wide"><img src="method/fig_motion.png"><figcaption><b>Paper chart</b> <code>fig_motion.pdf</code>, drawn by the pipeline’s own <code>smoothstep</code>, <code>_hermite</code> and <code>time_map</code> on an illustrative phase layout. (a) \(w(t)\); (b) one joint, source vs edited; (c) \(d\tau/dn\): 1 = source pace, dips = slowed transit.</figcaption></div>
+<div class="code">Code: <code>plan.py</code> (<code>smoothstep</code>, <code>joint_blend_ik</code>, <code>_hermite</code>, <code>ik</code>, <code>action_lead</code>), <code>workspace_plan.py</code> (<code>_w_src</code>, <code>time_map</code>).</div></div>
+
+<div class="st" style="--g:var(--B)"><h3>7 · Gates</h3>
+<p><b>Speed and acceleration</b>, per joint \(j\), against the fastest any source demo moved that joint:</p>
+<div class="eq">$$\max_t\frac{|\dot a'_{t,j}|}{\bar v_j}\le1.25,\qquad\max_t\frac{|\ddot a'_{t,j}|}{\bar\alpha_j}\le1.5,\qquad \bar v_j=\max_{i,t}|\dot a^{(i)}_{t,j}|$$</div>
+<p><b>Swept-collision certificate.</b> Between two frames no point of geometry \(g\) can move more than its lever arms times the joint change. So if the clearance at the midpoint exceeds the margin plus half that bound, the <i>whole continuous motion</i> is safe, not just the sampled frames:</p>
+<div class="eq">$$\delta_{gh}=\sum_j c_{gh,j}\,|q_{b,j}-q_{a,j}|,\qquad d_{gh}\Big(\frac{\mathbf q_a+\mathbf q_b}{2}\Big)\ \ge\ m_{gh}+\tfrac12\,\delta_{gh}\ \Rightarrow\ \text{certified, else bisect (≤ 8 levels)}$$</div>
+<p>\(m\) = 20 mm between free pairs, 2 mm between mechanical neighbours. Also IK error ≤ 1 mm / 0.5° on exact frames, joint limits, visibility and timing.</p>
+<div class="imgs"><figure><img src="media/gates.jpg"><figcaption>Speed gate: the edited wrist joint (colours) vs the gate (red dotted). This joint barely moves in the demo, so its limit is tiny (P3).</figcaption></figure></div>
+<div class="code">Code: <code>checks.py</code> (<code>quick_failure</code>, <code>envelope</code>, <code>DEFAULTS</code>), <code>swept.py</code> (<code>_motion_matrix</code>, <code>_interval</code>, <code>pair_margins</code>).</div></div>
+
+<div class="st" style="--g:var(--C)"><h3>8 · Even selection (before rendering)</h3>
+<div class="eq">$$c^\star=\arg\min_{c:\,\mathcal A_c\ne\emptyset}n_c\ \ (\text{ties: farthest from all occupied positions}),\qquad n_{c^\star}\leftarrow n_{c^\star}+1,\ \ \text{repeat }N\text{ times}$$</div>
+<p>\(n_c\) starts with the source demos. Within a cell, take the candidate whose source demo is least used, then the smallest shift. Only selected candidates are rendered (726 → 260 GPU-min).</p>
+<div class="imgs"><figure><img src="media/select.jpg"><figcaption>Chosen positions as dots on the camera view (stars = demos).</figcaption></figure></div>
+<div class="code">Code: <code>simbench/tools/balanced_select.py</code> (<code>--prerender</code>).</div></div>
+
+<div class="st" style="--g:var(--C)"><h3>9 · Render (mesh-guided forward warp)</h3>
+<div class="eq">$$M_P=T_P(\mathbf q')\,T_P(\mathbf q)^{-1},\qquad \mathbf u'=\pi_C\big(M_P\,\pi_C^{-1}(\mathbf u,z(\mathbf u))\big)$$</div>
+<p>Every pixel of a moved part \(P\) (arm link or object) gets its depth \(z\) from the mesh, moves rigidly with its part, and is z-tested. Then, in order: vacated pixels → clean plate (temporal median); unreached target pixels → nearby source frames, then the arm colour bank (R16), then inpainting.</p>
+<div class="wide"><img src="method/fig_render_qual.png"><figcaption><b>Paper figure</b> <code>fig_render_qual.pdf</code>: the same frame vs simulator truth. Holes on the gripper remain; keep that honest in the paper.</figcaption></div>
+<div class="imgs"><figure><img src="method/fig_render.png"><figcaption><b>Paper chart</b> <code>fig_render.pdf</code>: PSNR, 134 pairs, differences with 95% intervals.</figcaption></figure></div>
+<div class="code">Code: <code>render.py</code> (<code>Renderer.render</code>, <code>robot_atlas</code>).</div></div>
+
+<div class="st" style="--g:var(--D)"><h3>10 · Evaluation metric</h3>
+<div class="eq">$$\text{success }\hat p=\frac{k}{n},\qquad \text{95\% Wilson interval}=\frac{\hat p+\frac{z^2}{2n}\pm z\sqrt{\frac{\hat p(1-\hat p)}{n}+\frac{z^2}{4n^2}}}{1+\frac{z^2}{n}},\ z=1.96$$</div></div>
+
+<h2 id="visibility">When the arm is not in the camera view</h2>
+<p>The arm is often only partly visible. OpenArm real: only the forearms and grippers come in from the image sides. RoboTwin Franka: the arm is outside the image for the first 25–75 frames, and later often only the white hand shows. The pipeline still works because <b>it never gets the arm’s position from the image</b>: forward kinematics of the recorded joints puts every link in 3D at every frame, and the camera projects it, whether it lands inside the image or not:</p>
+<div class="eq">$$\text{link }\ell\text{ at frame }t:\ \ \mathbf u=\pi_C\big(T_\ell(\mathbf q_t)\,\mathbf X\big)\quad\text{(defined for every }t\text{; in view only if }\mathbf u\in[0,W)\times[0,H)\text{)}$$</div>
+<p>The image is used only where pixels have to change. A part outside the image has nothing to segment and nothing to redraw.</p>
+
+<div class="st" style="--g:#5b6475"><h3>Example: RoboTwin Franka place_empty_cup, episode 2</h3>
+<div class="wide"><img src="method/vis_strip.png"><figcaption><b>Green</b> = left arm projected from URDF + joints (camera: R16, 0.95 px); <b>blue</b> = SAM2 arm mask; <b>orange</b> = SAM2 object mask. At t = 0 and 14 the gripper projects 93 px left of the image (red arrow): no URDF outline, no prompt, empty mask. At t = 26 it enters at the left edge, and SAM2 follows from the next prompt.</figcaption></div>
+<div class="imgs"><figure><img src="method/vis_counts.png"><figcaption><b>Paper chart</b> <code>vis_counts.pdf</code>: left-arm pixels predicted by the URDF vs pixels in the SAM2 mask, per frame. Both are 0 on frames 3–25 (out of view) and rise together. The mask runs 5–10% below the model afterwards. The right arm never enters this camera: its mask is 0 on all 121 frames.</figcaption></figure>
+<figure><img src="media/openarm.jpg"><figcaption>OpenArm real, for comparison: only the grippers and forearms enter from the sides.</figcaption></figure></div></div>
+
+<div class="st" style="--g:var(--A)"><h3>What each stage does when the arm is (partly) outside the image</h3>
+<table><tr><th>Stage</th><th>Needs the arm in view?</th><th>What happens</th><th>Code</th></tr>
+<tr><td>Camera</td><td>Some moving part, sometimes</td><td>Point tracks only need visible moving points (the hand alone is enough). If one task shows too little, the camera is pooled over all tasks of the rig. Contour pixels on the image border are ignored (the image edge is not a robot edge).</td><td><code>track_calib.py</code>, <code>calibrate.contour_pairs</code></td></tr>
+<tr><td>Arm masks</td><td>No</td><td>Every 15 frames each URDF link is projected; links behind the camera are skipped, outlines are clipped at the border, prompts under 300 px are dropped. Out of view gives no prompt and an empty mask.</td><td><code>segment.arm_prompt</code>, <code>segment_arms</code></td></tr>
+<tr><td>Object</td><td>No (the <i>object</i> must be visible)</td><td>Found as what disappears from frame 0 after the grasp, seeded at the gripper’s <i>projected</i> grasp position. If nothing qualifies: a box of configured size at the gripper (<code>"source": "tcp_fallback"</code>).</td><td><code>recon._segment_object</code></td></tr>
+<tr><td>Holder timeline</td><td>No</td><td>Object pose = gripper pose × offset fixed at the grasp; pure kinematics.</td><td><code>recon._finish_objects</code></td></tr>
+<tr><td>Move object, edit motion, gates</td><td>No</td><td>Joints + URDF only. One image check: the moved <i>object</i> stays visible, \(\nu(\mathbf p)\ge\min(0.5,\nu(\mathbf p^{\text{src}}))\).</td><td><code>plan.py</code>, <code>checks.placement</code></td></tr>
+<tr><td>Render</td><td>Only where pixels change</td><td>Parts moving &lt; 0.5 px are left alone; points projecting outside the image are dropped. Arm leaves the view: its old pixels → clean background. Arm <b>enters</b> the view: no source pixels, so other frames (±3…±45) → arm colour bank → part fill → inpainting.</td><td><code>render.Renderer.render</code>, <code>robot_atlas</code></td></tr>
+<tr><td>Wrist cameras</td><td>—</td><td>Own hand and held object are rigid w.r.t. the wrist camera, so unchanged. By default wrist views are copied (the rendered wrist failed its registered gate).</td><td><code>wrist.py</code></td></tr></table></div>
+
+<div class="st" style="--g:var(--C)"><h3>Rendering an arm that the source frame never shows</h3>
+<p>This is the same check as <code>sfagen bench</code>: real frame t = 89 is re-rendered from real frame j = 14, where the arm is <b>out of view</b>. Frames t ± 5 are never used, so the target can’t be copied. The arm pixels therefore have to come from elsewhere:</p>
+<div class="wide"><img src="method/vis_render.png"><figcaption><b>Paper figure</b> <code>vis_render.pdf</code>. Of the 14,298 target arm pixels: <b>80%</b> from the arm colour bank, <b>5.5%</b> borrowed from other frames, <b>9%</b> warped (the held cup, which overlaps the gripper outline), 0.4% inpainted, 4.8% left as background. Gray = background plate where the cup used to be. PSNR vs the real frame in the moving region: <b>15.5 dB</b> (copying frame 14 unchanged: 9.4 dB). Visible errors: the gripper fingers come out gray and blocky, the cup is lifted off the coaster with a faint copy beside it, and the old cup spot shows a pale ghost.</figcaption></div>
+<p class="code">Numbers: <a href="method/vis.json">method/vis.json</a>. Run: <code>method_visibility.py</code>, one episode from cached masks, about 1 min of GPU, written only to a scratch copy of the R16 tracks run.</p></div>
+
+<div class="warn"><b>Weak points this exposes</b> (all from reading the code; none tested yet):
+<ul style="margin:4px 0 0;padding-left:18px">
+<li><b>No visible motion means no camera:</b> if the arm is never seen, the camera can’t be calibrated from images; it needs given calibration (simulator config, or a ChArUco photo on the real robot).</li>
+<li><b>Entry delay:</b> an arm entering between prompts is only tracked from the next prompt, up to 15 frames later.</li>
+<li><b>Visibility rule hole:</b> if the object is invisible in the source, \(\min(0.5,0)=0\) lets any target pass. It should require a minimum visible fraction.</li>
+<li><b>Seed outside the image:</b> if the gripper’s grasp position projects outside the image, the object box is the configured fallback size, not a measurement.</li>
+<li><b>Unexplained frame-0 mask:</b> in this episode SAM2 keeps a 1,351 px left-edge mask at frame 0 where the URDF predicts 0 px (see the strip, t = 0). I haven’t diagnosed it; the lag, a prompt leak or a camera offset are all possible.</li>
+<li><b>Colour bank needs prior sightings:</b> it only knows surfaces seen somewhere in the same episode. Parts never seen end up inpainted; these are the gripper holes.</li>
+</ul></div>
+
+<h2>Suggested figures for the paper</h2>
+<table><tr><th>Figure</th><th>File</th><th>Shows</th></tr>
+<tr><td>Fig. 1 (method overview)</td><td><a href="paper_pipeline.pdf">paper_pipeline.pdf</a></td><td>10 stages with thumbnails</td></tr>
+<tr><td>Fig. 2 (motion)</td><td><a href="method/fig_motion.pdf">fig_motion.pdf</a></td><td>\(w(t)\), joint blend, retiming</td></tr>
+<tr><td>Fig. 3 (camera)</td><td><a href="method/fig_camera.pdf">fig_camera.pdf</a> + <a href="media/camera.jpg">camera.jpg</a></td><td>Per-task vs per-rig error; outline overlay</td></tr>
+<tr><td>Fig. 4 (rendering)</td><td><a href="method/fig_render_qual.pdf">fig_render_qual.pdf</a> + <a href="method/fig_render.pdf">fig_render.pdf</a></td><td>Qualitative strip + PSNR</td></tr>
+<tr><td>Fig. 5 (partial visibility, supplement)</td><td><a href="method/vis_strip.pdf">vis_strip.pdf</a> + <a href="method/vis_counts.pdf">vis_counts.pdf</a> + <a href="method/vis_render.pdf">vis_render.pdf</a></td><td>Arm out of view → empty mask; render of an arm the source frame never shows</td></tr>
+<tr><td>Results (later)</td><td>to make after regeneration</td><td>Success per task × policy; success per position cell</td></tr></table>
+<p class="sub">Rebuild: <code>.venv/bin/python -I method_figs.py</code> (CPU, seconds). Numbers in the charts are copied from R15/R16; the motion curves are illustrative inputs to the real functions.</p>
+</main></body></html>

@@ -40,51 +40,63 @@ def variation_list(cfg, rec):
     return out
 
 
-def run_episode(ctx, rec, checker, log=print):
-    out = ctx.work / f"candidates/ep{rec.e}"; out.mkdir(parents=True, exist_ok=True); checks = {}
-    code={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in Path(__file__).parent.glob('*.py')}
-    manifest={'complete':False,'episode':rec.e,'started_unix':time.time(),'source':ctx.cfg['source'],'config':ctx.cfg,
-              'source_state_sha256':hashlib.sha256(rec.state.astype(np.float32).tobytes()).hexdigest(),
-              'source_action_sha256':hashlib.sha256(rec.action.astype(np.float32).tobytes()).hexdigest(),
-              'replay_envelope':checker.env,'code_sha256':code,'camera_calibration':ctx.calib,'lag':rec.lag,
-              'attachment_validity':getattr(checker,'attachment_validity',None),'reconstruction_sha256':hashlib.sha256((ctx.cache_dir/f'recon_ep{rec.e}.npz').read_bytes()).hexdigest()}
-    mp=out/'generation_manifest.json';mp.write_text(json.dumps(manifest,indent=1))
-    il = ctx.cfg.get("variations", {}).get("interaction_location", {})
-    names = [o["name"] for o in rec.objects]
-    bs = ctx.cfg.get("plan", {}).get("blend_space", "cartesian")
-    # 'cartesian' = v0; 'joint' = R02 joint-space transit; 'joint_fallback' = pipeline v1 (R02 Amendment 2): plan v0 first and
-    # only if that candidate fails a gate, try the joint-space blend; keep the v0 record unless the joint one passes.
-    assert bs in ("cartesian", "joint", "joint_fallback"), bs
-    pa = ctx.cfg.get("plan", {}); ab = bool(pa.get("action_aware_bounds", False))
+class EpisodeGenerator:
+    """Plan + replay-check of one source episode's variations, one candidate at a time (speed S3: the lazy selector
+    evaluates only the candidates it asks for; run_episode evaluates all of them, as before)."""
+    def __init__(self, ctx, rec, checker, log=print):
+        out = ctx.work / f"candidates/ep{rec.e}"; out.mkdir(parents=True, exist_ok=True); checks = {}
+        code={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in Path(__file__).parent.glob('*.py')}
+        manifest={'complete':False,'episode':rec.e,'started_unix':time.time(),'source':ctx.cfg['source'],'config':ctx.cfg,
+                  'source_state_sha256':hashlib.sha256(rec.state.astype(np.float32).tobytes()).hexdigest(),
+                  'source_action_sha256':hashlib.sha256(rec.action.astype(np.float32).tobytes()).hexdigest(),
+                  'replay_envelope':checker.env,'code_sha256':code,'camera_calibration':ctx.calib,'lag':rec.lag,
+                  'attachment_validity':getattr(checker,'attachment_validity',None),'reconstruction_sha256':hashlib.sha256((ctx.cache_dir/f'recon_ep{rec.e}.npz').read_bytes()).hexdigest()}
+        mp=out/'generation_manifest.json';mp.write_text(json.dumps(manifest,indent=1))
+        il = ctx.cfg.get("variations", {}).get("interaction_location", {})
+        names = [o["name"] for o in rec.objects]
+        bs = ctx.cfg.get("plan", {}).get("blend_space", "cartesian")
+        # 'cartesian' = v0; 'joint' = R02 joint-space transit; 'joint_fallback' = pipeline v1 (R02 Amendment 2): plan v0 first and
+        # only if that candidate fails a gate, try the joint-space blend; keep the v0 record unless the joint one passes.
+        assert bs in ("cartesian", "joint", "joint_fallback"), bs
+        pa = ctx.cfg.get("plan", {}); ab = bool(pa.get("action_aware_bounds", False))
 
-    def plan_one(fam, obj, d, mode):
-        if fam == "interaction_timing":
-            from .handover_timing import plan as timing_plan
-            return timing_plan(rec, int(d[0]))
-        if fam == "object_workspace":
-            from .workspace_plan import plan_with_time_scale
-            ow = ctx.cfg["variations"].get("object_workspace") or ctx.cfg["variations"].get("object_targets", {})
-            return plan_with_time_scale(rec, names.index(obj), d, checker, tuple(ow.get("time_scales", (1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 6.0))), ow.get("approach_margin_m", 0.10),
-                                        action_bounds=ab, margin=float(pa.get("action_bound_margin_rad", 0.0)), wide=bool(ow.get("wide_blend", False)), blend_space=mode)
-        if fam == "object_position":
-            return plan.f1_plan(rec, names.index(obj), d, ab, mode)
-        return plan.f2_plan(rec, d, il.get("d_interact_m", 0.20), il.get("ramp_frames", 45), mode)
+        def plan_one(fam, obj, d, mode):
+            if fam == "interaction_timing":
+                from .handover_timing import plan as timing_plan
+                return timing_plan(rec, int(d[0]))
+            if fam == "object_workspace":
+                from .workspace_plan import plan_with_time_scale
+                ow = ctx.cfg["variations"].get("object_workspace") or ctx.cfg["variations"].get("object_targets", {})
+                sb = checker.cfg.get("speed_similarity") if not checker.cfg.get("fixed_duration") else None  # R12: same speed, longer allowed
+                return plan_with_time_scale(rec, names.index(obj), d, checker, tuple(ow.get("time_scales", (1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 6.0))), ow.get("approach_margin_m", 0.10),
+                                            action_bounds=ab, margin=float(pa.get("action_bound_margin_rad", 0.0)), wide=bool(ow.get("wide_blend", False)), blend_space=mode,
+                                            clocks=tuple(ow.get("clocks", ("local", "window", "uniform"))), speed_band=tuple(sb) if sb else None)
+            if fam == "object_position":
+                return plan.f1_plan(rec, names.index(obj), d, ab, mode)
+            return plan.f2_plan(rec, d, il.get("d_interact_m", 0.20), il.get("ramp_frames", 45), mode)
 
-    bound = (checker.clearance.fixed_pivot_bound()
-             if pa.get("clearance_repair") and checker.cfg.get("body_clearance_m") is not None else None)
-    start = checker.swept_robot.start_failure(rec.state[0]) if getattr(checker, "swept_settings", None) is not None else None
-    for key, fam, obj, d in variation_list(ctx.cfg, rec):
+        bound = (checker.clearance.fixed_pivot_bound()
+                 if pa.get("clearance_repair") and checker.cfg.get("body_clearance_m") is not None else None)
+        start = checker.swept_robot.start_failure(rec.state[0]) if getattr(checker, "swept_settings", None) is not None else None
+        self.__dict__.update({k: v for k, v in locals().items() if k != "self"})
+
+    def variations(self):
+        return variation_list(self.ctx.cfg, self.rec)
+
+    def evaluate(self, key, fam, obj, d):
+        ctx, rec, checker, log, out, checks = self.ctx, self.rec, self.checker, self.log, self.out, self.checks
+        names, bs, ab, pa, il, bound, start, plan_one = self.names, self.bs, self.ab, self.pa, self.il, self.bound, self.start, self.plan_one
         # The four planners preserve the first state, including fixed-duration handover timing.
         if start and fam in ("interaction_timing", "interaction_location", "object_workspace", "object_position"):
             checks[key] = {"pass": False, "family": fam, "shift_m": d.tolist(),
                            "swept_clearance": {"pass_": False, "failure": start}}
-            continue
+            return checks[key]
         # Every nonidentity variation edits at least one frame. This witness applies at all poses.
         if bound and bound["upper_bound_m"] + 1e-9 < checker.cfg["body_clearance_m"]:
             checks[key] = {"pass": False, "family": fam, "shift_m": d.tolist(),
                            "error": "absolute body margin exceeds a fixed-pivot upper bound",
                            "clearance_bound": bound, "body_clearance_m": checker.cfg["body_clearance_m"]}
-            continue
+            return checks[key]
         mode = "cartesian" if bs == "joint_fallback" else bs
         repair_failures = {}
         def attempt(mode):
@@ -103,7 +115,7 @@ def run_episode(ctx, rec, checker, log=print):
             if ckj is not None and ckj["pass"]:
                 c, ck, mode = cj, ckj, "joint"
         if c is None:
-            checks[key] = {"pass": False, "family": fam, "error": repair_failures or "no valid schedule (see plan.py rules)"}; log(rec.e, key, "NO SCHEDULE"); continue
+            checks[key] = {"pass": False, "family": fam, "error": repair_failures or "no valid schedule (see plan.py rules)"}; log(rec.e, key, "NO SCHEDULE"); return checks[key]
         if key.startswith(f"{obj}_target_"):
             c["marks"]["target_xy_m"] = (np.asarray(rec.objects[names.index(obj)]["table"])[:2, 3] + d[:2]).tolist()
         ck.update({"family": fam, "object": obj, "shift_m": d.tolist(), "marks": c["marks"], "lead": c["lead"], "t_rejoin": c["t_rejoin"]})
@@ -118,13 +130,28 @@ def run_episode(ctx, rec, checker, log=print):
         log(rec.e, key, "PASS" if ck["pass"] else "FAIL", {k: (round(v, 3) if isinstance(v, float) else v) for k, v in ck.items()
             if k in ("speed_ratio_to_real_max", "accel_ratio_to_real_max", "min_mesh_distance_mm", "min_hand_distance_mm", "ik_pos_err_mm_max")},
             ck.get("placement", {}).get("ok", "-"))
-    if "workspace" in rec.info:
-        (out / "workspace.json").write_text(json.dumps(rec.info["workspace"], indent=1, default=float))
-    (out / "checks.json").write_text(json.dumps(checks, indent=1, default=float))
-    manifest.update(complete=True,finished_unix=time.time(),candidates=len(checks),passed=sum(v['pass'] for v in checks.values()),
-                    candidate_sha256={key:hashlib.sha256((out/f'{key}.npz').read_bytes()).hexdigest() for key in checks if (out/f'{key}.npz').exists()})
-    mp.write_text(json.dumps(manifest,indent=1))
-    return checks
+        return checks[key]
+
+    def finish(self, extra=None, order=None):
+        """extra: records for candidates that were not evaluated (lazy); order: write checks.json in variation order."""
+        ctx, rec, out, manifest, mp = self.ctx, self.rec, self.out, self.manifest, self.mp
+        checks = {**self.checks, **{k: v for k, v in (extra or {}).items() if k not in self.checks}}
+        if order is not None:
+            checks = {k: checks[k] for k in order if k in checks}
+        if "workspace" in rec.info:
+            (out / "workspace.json").write_text(json.dumps(rec.info["workspace"], indent=1, default=float))
+        (out / "checks.json").write_text(json.dumps(checks, indent=1, default=float))
+        manifest.update(complete=True,finished_unix=time.time(),candidates=len(checks),passed=sum(v['pass'] for v in checks.values()),
+                        candidate_sha256={key:hashlib.sha256((out/f'{key}.npz').read_bytes()).hexdigest() for key in checks if (out/f'{key}.npz').exists()})
+        mp.write_text(json.dumps(manifest,indent=1))
+        return checks
+
+
+def run_episode(ctx, rec, checker, log=print):
+    g = EpisodeGenerator(ctx, rec, checker, log)
+    for key, fam, obj, d in g.variations():
+        g.evaluate(key, fam, obj, d)
+    return g.finish()
 
 
 def load_candidate(ctx, rec, key):

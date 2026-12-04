@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R15 Camera Refine</title>
+<style>
+:root{--bg:#f7f6f2;--fg:#1c1e21;--mute:#626872;--line:#dad6cc;--card:#fff;--ok:#2e8b6e;--weak:#d39a2c;--bad:#c4473a;--none:#b9bcc2;--acc:#3b5fa8}
+@media (prefers-color-scheme:dark){:root{--bg:#141619;--fg:#e7e5e0;--mute:#9ba1a9;--line:#30343a;--card:#1c1f23;--ok:#4fb895;--weak:#e4b04e;--bad:#e2685a;--none:#575c64;--acc:#7f9de0;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:28px max(16px,env(safe-area-inset-left)) 70px max(16px,env(safe-area-inset-right))}
+main{max-width:1040px;margin:auto}
+h1{font-size:1.6rem;margin:0 0 4px}h2{font-size:1.2rem;margin:40px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}h3{font-size:1rem;margin:0 0 8px}
+.mute{color:var(--mute)}.sm{font-size:.84rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin:14px 0}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;font-size:.86rem;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:.76rem;text-transform:uppercase;letter-spacing:.04em}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;color:#fff;font-size:.76rem;font-weight:600;background:var(--c);white-space:nowrap}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--fg);font-size:11px}svg text.sm{font-size:10px}svg text.mute{fill:var(--mute)}
+.ans{border-left:5px solid var(--acc)}
+code{font-size:.85em}
+ol,ul{padding-left:20px;margin:6px 0}li{margin:3px 0}
+</style></head><body><main>
+<h1>R15 camera refine · segmentation · render scope · cameras · a non-general route</h1>
+<p class="mute">2026-11-28. Run: <code>artifacts/simbench_runs/r15_refine/</code> · driver <code>simbench/tools/r15_refine.py</code> · page <code>simbench/tools/r15_report.py</code>.</p>
+
+<h2>1. Does <code>--refine</code> find the true camera on every RoboTwin task?</h2>
+<div class="card ans">{{FINDINGS}}</div>
+
+<div class="card" style="margin-top:14px"><h3>Median reprojection error vs the recorded camera (arena grid, table ±15 cm)</h3>
+<p class="sm mute" style="margin:0 0 6px">■ top bar: start camera (<code>--search</code>, which R11/R12 used; for +r15b rows, the R15 result) · ■ bottom bar: after <code>--refine</code> (green ≤ 5 px, red &gt; 5 px)</p>
+{{CHART}}</div>
+
+<div class="tw" style="margin-top:14px"><table>
+<tr><th>run</th><th>search camera (start)</th><th>after refine</th><th>held-out contour (masks vs URDF edge)</th><th>rounds adopted</th><th>≤ 5 px</th><th>time</th></tr>
+{{TABLE}}
+</table></div>
+<p class="sm mute">Pre-registered before running: start from each run's own <code>--search</code> calibration, R06 mask flags, 2 rounds, first 4 source episodes (fit 1st/3rd, held out 2nd/4th), pass = median reprojection ≤ 5 px. Real data has no recorded camera, so OpenArm is judged by the held-out contour distance only. Passes: {{NPASS}}/{{NSIM}}.</p>
+
+{{AFTER}}
+
+<h2>2. Would SAM 3 / SAM 3D or a better segmenter fix the current problems?</h2>
+<div class="card ans"><b>Short answer: not the camera, and not the speed/accel rejections.</b> With the true camera our SAM2 masks already pass 18/18 hand-checked gold frames (R06). The masks are not the bottleneck. Two newer tools would still help with other problems.</div>
+<div class="tw" style="margin-top:14px"><table>
+<tr><th>open problem</th><th>cause</th><th>SAM 3 (text → masks + tracks)</th><th>SAM 3D Objects (1 image → posed 3-D mesh)</th></tr>
+<tr><td>P1 wrong camera</td><td>fit objective (§1)</td><td><span class="tag" style="--c:var(--bad)">no</span></td><td><span class="tag" style="--c:var(--bad)">no</span></td></tr>
+<tr><td>P2 object box 2–3× too big</td><td>box/cylinder proxy from the footprint</td><td><span class="tag" style="--c:var(--none)">no</span></td><td><span class="tag" style="--c:var(--ok)">yes</span> real shape instead of a box. That means tighter object depth for the warp and a smaller object label, so fewer gripper pieces get dragged along. Scale is set from the table plane plus the camera, so it needs P1 fixed first.</td></tr>
+<tr><td>P3 speed/accel gate (44/54 empty cells)</td><td>planned motion</td><td><span class="tag" style="--c:var(--bad)">no</span></td><td><span class="tag" style="--c:var(--bad)">no</span></td></tr>
+<tr><td>config: "which object?"</td><td>hand-written per task</td><td><span class="tag" style="--c:var(--ok)">yes</span> the noun phrase from the task text ("red block") finds and tracks every instance. This is what <code>sfagen init</code> needs.</td><td><span class="tag" style="--c:var(--none)">no</span></td></tr>
+<tr><td>P5 shadows / ghosts</td><td>plate difference keeps shadows</td><td><span class="tag" style="--c:var(--weak)">little</span> masks exclude shadows, but our label is plate-diff ∪ mask</td><td><span class="tag" style="--c:var(--none)">no</span></td></tr>
+<tr><td>robot masks</td><td>—</td><td><span class="tag" style="--c:var(--none)">worse</span> "robot arm" gives one blob; our URDF-prompted per-link SAM2 is finer</td><td>—</td></tr>
+</table></div>
+<p class="sm mute">Suggested test, if wanted: SAM 3D mesh vs the box proxy on the R14 recorded-camera pilot. Measure object-label pixels and frame-0 changed pixels, the same metrics as R14. Check the SAM licence before it ships in the pipeline.</p>
+
+<h2>3. Render the whole arm, or only the gripper, to save time?</h2>
+<div class="grid2">
+<div class="card ans"><b>The whole arm, for the body camera.</b> A new trajectory changes every joint, so every link lands somewhere new. If only the gripper were redrawn, the image would show the old arm attached to a gripper that has moved: the picture would contradict the joint state the policy is trained on. The renderer already skips parts that move less than 0.5 px (MGW step 1). On the <b>wrist camera</b> the own gripper is fixed relative to the lens, so it is already left untouched there (<code>wrist.py</code>).</div>
+<div class="card"><h3>Where the R12 time goes (7 tasks, min)</h3>
+<svg viewBox="0 0 420 70" role="img" aria-label="time split">
+<rect x="0" y="8" width="7" height="26" fill="var(--none)"/><rect x="4" y="8" width="94" height="26" fill="var(--acc)"/><rect x="98" y="8" width="322" height="26" fill="var(--bad)"/>
+<text x="102" y="26" fill="#fff">render 729</text><text x="8" y="26" fill="#fff">plan 216</text>
+<text x="0" y="52">reconstruct ≈10 · plan + checks 216 · render 729 (76 %)</text></svg>
+<p class="sm" style="margin:6px 0 0">R12 renders <b>every passing candidate</b>: 1,683 rendered, 571 kept by the Q=2 selection (34 %).</p></div>
+</div>
+<div class="card"><h3>Faster without lowering quality</h3>
+<ol>
+<li><b>Select before rendering.</b> <code>tools/preselect_render.py</code> already exists: the same even quota, without the distortion tie-break, which needs a rendered video. It renders ~⅓ as many videos, so rendering is about 3× faster (~730 → ~250 min). Cost: the tie-break among equal cells becomes "smaller shift" instead of "lower distortion".</li>
+<li>Render only the frames that differ. The robot is often still at the start and end, and those frames could be copied. The gain is not measured.</li>
+<li>Not recommended: gripper-only, lower resolution, or a learned inpainter (adds a generative model to the claim).</li>
+</ol></div>
+
+<h2>4. Segment in more detail, like DemoGen?</h2>
+<div class="grid2">
+<div class="card"><h3>What DemoGen does</h3>
+<ul>
+<li>Input is a <b>point cloud from a depth camera</b>, and the policy (DP3) also reads point clouds.</li>
+<li>It segments the object's points and splits the trajectory into <b>motion</b> segments (free space, re-planned) and <b>skill</b> segments (in contact, moved rigidly with the object in SE(3)).</li>
+<li>Generating a demo means moving points, about 0.01 s per demo. No pixels are rendered.</li>
+</ul></div>
+<div class="card"><h3>What we already do / could take</h3>
+<ul>
+<li><b>Have:</b> per-link arm masks and per-object masks (R06), and a trajectory split into approach / grasp / transport / release knots.</li>
+<li><b>Can't take:</b> the 0.01 s trick. Our policies (ACT, SmolVLA, π0.5, GR00T) read RGB, so every pixel has to be re-rendered.</li>
+<li><b>Worth taking:</b> DemoGen's skill-segment rule. Move the in-contact part of the trajectory rigidly with the object, and re-plan only free space. This is the missing piece behind P4 (intended contact such as stacking or placing on a target).</li>
+</ul></div>
+</div>
+
+<h2>5. No body camera? Only bimanual? Any camera setting?</h2>
+<div class="tw"><table>
+<tr><th>dataset camera setup</th><th>works today?</th><th>why / what is missing</th></tr>
+<tr><td>one fixed third-person camera (top, front, side)</td><td><span class="tag" style="--c:var(--ok)">yes</span></td><td><code>source.body_camera</code> can be any static camera. "Body" is only a name. A front camera is the same case.</td></tr>
+<tr><td>+ wrist cameras</td><td><span class="tag" style="--c:var(--weak)">partly</span></td><td>A wrist view is rendered (<code>wrist.py</code>) only when that camera passes the wrist gate; the OpenArm battery right wrist passed. Otherwise the source wrist frames are copied and flagged <code>wrist_view_valid = 0</code>, which is what RoboTwin R12 does.</td></tr>
+<tr><td>several fixed cameras</td><td><span class="tag" style="--c:var(--weak)">no, small gap</span></td><td>Only one is reconstructed and rendered; the others would show the old object position. The renderer works with any camera, so this needs a calibration per camera plus a loop.</td></tr>
+<tr><td><b>wrist cameras only</b> (no fixed camera)</td><td><span class="tag" style="--c:var(--bad)">no</span></td><td>Object positions come from the fixed camera. Without one, we would need to locate the object from the moving wrist video (camera pose from the URDF, plus metric depth), as OP-Gen and UMIGen do. This is a real research step.</td></tr>
+<tr><td><b>single-arm robot</b></td><td><span class="tag" style="--c:var(--weak)">by design, untested</span></td><td>The <code>robot.arms</code> config takes one or more arms, and generation and checks loop over them. Nothing needs two arms, but no single-arm dataset has been run end to end. LIBERO (Franka, agent view + wrist) is the obvious test.</td></tr>
+</table></div>
+<p class="sm mute">So the pipeline is not limited to bimanual robots. It does need <b>one fixed camera</b> that sees the object. That is a fair, explicit assumption for a paper, and most LeRobot, RoboTwin, LIBERO and DROID datasets have one.</p>
+
+<h2>6. Another route: high quality first, general later</h2>
+<div class="card ans"><b>Recommendation: "oracle-first, then swap one oracle at a time".</b> RoboTwin can give us the ground truth:
+<ul>
+<li>the recorded camera, which we already have;</li>
+<li>the object meshes, from RoboTwin's object asset pack, which is not downloaded yet and needs your OK;</li>
+<li>exact object poses, which are not in our converted LeRobot data and would have to be regenerated from the RoboTwin task seeds.</li>
+</ul>
+Run sfagen on one task and one robot with all of these as oracle inputs, train a policy, and show that the data is good. Then replace one oracle at a time with its automatic estimator and measure the drop on the same metric:
+<ul>
+<li>camera → <code>--refine</code></li>
+<li>object mesh → SAM 3D or the proxy box</li>
+<li>object pose → the reconstruction</li>
+</ul>
+That ladder <i>is</i> the generality story. Every estimator that costs nothing measurable makes the method more general for free, and the ones that do cost something become the honest limitations.</div>
+<div class="tw" style="margin-top:14px"><table>
+<tr><th>route</th><th>quality</th><th>even placement</th><th>cost per new task</th><th>general?</th><th>examples</th></tr>
+<tr><td><b>A. oracle sfagen</b> (our pipeline with true camera + mesh + pose)</td><td>upper bound of our renderer</td><td>by construction (Q=2 per 3 cm)</td><td>RoboTwin: asset download + pose export; real data: a camera board + object scan</td><td>becomes general via the swap ladder</td><td>—</td></tr>
+<tr><td><b>B. 3-D digital twin, rendered without physics</b> (Gaussian splats of scene, robot and object; every camera rendered in 3-D)</td><td>no 2-D warp ghosts, consistent wrist views, new viewpoints possible</td><td>by construction</td><td>phone scan ~30 min per object/scene + per-robot setup</td><td>per task</td><td>Real2Render2Real, RoboSplat</td></tr>
+<tr><td><b>C. point-cloud demos</b></td><td>very fast (0.01 s/demo)</td><td>by construction</td><td>needs a depth camera; only point-cloud policies</td><td>yes, but not RGB</td><td>DemoGen, UMIGen, R2RGen</td></tr>
+</table></div>
+<div class="card" style="margin-top:14px"><h3>Concrete order (each a separate go)</h3>
+<ol>
+<li>One task (handover_block, Aloha): oracle camera + RoboTwin object mesh + select-before-render. Even coverage, frames checked by eye.</li>
+<li>Train one policy on it and evaluate in RoboTwin; we already have the matched 0/20 → 6/20 baseline.</li>
+<li>Swap ladder on the same task: camera → refine (R15 already measures its error), mesh → proxy / SAM 3D, pose → reconstruction. Report success rate after each swap.</li>
+<li>Only then: more tasks, Franka, single-arm LIBERO, OpenArm real.</li>
+</ol></div>
+
+<h2>Sources</h2>
+<ul class="sm">
+<li>SAM 3, Segment Anything with Concepts: <a href="https://arxiv.org/abs/2511.16719">arXiv 2511.16719</a></li>
+<li>SAM 3D: <a href="https://ai.meta.com/blog/sam-3d/">Meta blog</a> · <a href="https://ai.meta.com/research/publications/sam-3d-3dfy-anything-in-images/">paper page</a></li>
+<li>DemoGen: <a href="https://arxiv.org/abs/2502.16932">arXiv 2502.16932</a> · UMIGen: <a href="https://arxiv.org/abs/2511.09302">arXiv 2511.09302</a> · OP-Gen: <a href="https://arxiv.org/abs/2509.06191">arXiv 2509.06191</a></li>
+<li>Real2Render2Real: <a href="https://arxiv.org/abs/2505.09601">arXiv 2505.09601</a> · RoboSplat: <a href="https://arxiv.org/abs/2504.13175">arXiv 2504.13175</a> · R2RGen: <a href="https://arxiv.org/abs/2510.08547">arXiv 2510.08547</a></li>
+<li>EasyHeC: <a href="https://arxiv.org/abs/2305.01191">2305.01191</a> · EasyHeC++: <a href="https://arxiv.org/abs/2410.09293">2410.09293</a></li>
+</ul>
+<p class="sm mute">Paper claims come from abstracts and search summaries, not full reads.</p>
+</main></body></html>

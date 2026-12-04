@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Body Margin Sweep</title>
+<style>
+:root{--ink:#1d2433;--muted:#5b6475;--line:#e2e5ea;--bg:#fff;--card:#f7f8fa;--red:#d33333;--green:#2f9e44}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e7e9ee;--muted:#a3abba;--line:#2e3440;--bg:#14171c;--card:#1b1f26}}
+:root[data-theme="dark"]{--ink:#e7e9ee;--muted:#a3abba;--line:#2e3440;--bg:#14171c;--card:#1b1f26}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:24px 16px 60px}
+main{max-width:1000px;margin:0 auto}h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:30px 0 8px}
+p.lede{color:var(--muted);margin:0 0 16px;max-width:800px}.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left}
+th{color:var(--muted);font-weight:600}td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+img{width:100%;border:1px solid var(--line);border-radius:8px;display:block}.cap{color:var(--muted);font-size:13px;margin:6px 0 0}code{font-size:13px}
+.wrap{overflow-x:auto}
+</style></head><body><main>
+<h1>Does the 20 mm body margin limit even object placement?</h1>
+<p class="lede">OpenArm Pringles: the same 895 generated candidates as R10 (rail-fixed model, 10 real demos, 154 proposed can positions). The generation step was rerun with the arm-to-body margin at 20, 10 and 5 mm. Arm-to-arm and object margins stay 20 mm, mechanical neighbours 2 mm. The 20 mm rerun reproduces R10 exactly (157 passing).</p>
+
+<div class="box"><b>Answer: only a little. You can mostly ignore it.</b> Halving the margin to 10 mm certifies <b>5 more of 154 can positions</b> (47 → 52) and <b>2 more of 86 grid cells</b> (29 → 31). Going to 5 mm adds one more position and no more cells. The empty regions (robot-left side, far back, close to the robot) stay empty at every margin. They are limited by other things, not by the body model:
+<ul style="margin:6px 0 0 18px;padding:0">
+<li>Even at 5 mm, <b>189 candidates still pass within 5 mm of the body</b>. Those paths would need the arm through or against the body, so no realistic margin saves them.</li>
+<li>The rest fail <b>other checks</b> (speed, IK, placement, timing: 280 → 366 as the margin shrinks), the joint-limit repair, or arm-to-arm clearance. Lowering the body margin mostly moves the rejection to another check.</li>
+</ul></div>
+
+<div class="wrap"><table><thead><tr><th>body margin</th><th>certified candidates</th><th>can positions certified (of 154)</th><th>3 cm cells covered (of 86)</th><th>Q = 2 cap count</th><th>rejected: arm too close to body</th><th>other checks</th><th>joint beyond limit</th></tr></thead><tbody>
+<tr><td><b>20 mm</b> (current)</td><td class="num">157</td><td class="num">47</td><td class="num">29</td><td class="num">47</td><td class="num">262</td><td class="num">280 + 92 swept</td><td class="num">104</td></tr>
+<tr><td>10 mm</td><td class="num">177 (+20)</td><td class="num">52 (+5)</td><td class="num">31 (+2)</td><td class="num">52</td><td class="num">217</td><td class="num">358 + 108 swept</td><td class="num">35</td></tr>
+<tr><td>5 mm</td><td class="num">188 (+31)</td><td class="num">53 (+6)</td><td class="num">31 (+2)</td><td class="num">53</td><td class="num">189</td><td class="num">366 + 114 swept</td><td class="num">38</td></tr>
+</tbody></table></div>
+<p class="cap">"Certified" means passing every check (the certificate and all replay checks). A can position counts if at least one source demo produces a certified episode there. No candidate that passed at 20 mm failed at a smaller margin. Rear-left starts within 4 cm: 0 / 0 / 1.</p>
+
+<h2>Where the can may start</h2>
+<img src="margin_sweep_positions.png" alt="Certified can positions on the body camera and in top view for body margins 20, 10 and 5 mm">
+<p class="cap">Top: dots on the body camera (lid plane). Bottom: top view (cm). Green circles are certified positions, grey crosses rejected, red dots the 10 real demo starts. The certified region barely grows from 20 to 5 mm.</p>
+
+<h2>What this means</h2>
+<div class="box"><ul style="margin:0 0 0 18px;padding:0">
+<li><b>Keep 20 mm for now.</b> Lowering it buys about 11 % more positions and 2 cells, and gives up the safety margin that covers the roughly 1 cm model error and tracking error. If the model-gap probe shows the model is cautious, the frozen rule allows going down to at least 10 mm. That is the same gain as the 10 mm row: small.</li>
+<li><b>Even placement is limited by the generation itself.</b> It is mainly limited by how far a real demo's motion can be shifted before speed, IK, placement or timing checks fail, and by joint limits. More source demos in the empty regions, or a planner that changes the approach (not only shifts it), would move coverage much more than the body margin.</li>
+</ul></div>
+
+<h2>Reproduce</h2>
+<p class="cap">Code: commit <code>45ec17ef</code> (the R10 run) exported to scratch, plus a 5-line <code>body_m</code> option in <code>pair_margins</code> (<code>swept_patched_45ec17ef.py</code>). The shared worktree code was not changed. Configs: <code>configs/r10/openarm_pringles{,_extra}_railfix.yaml</code> with <code>checks.swept_clearance.body_m</code> = 0.01 / 0.005. The recon cache, calibration and table height are copied from <code>artifacts/simbench_runs/r10_railfix_v06</code>. Generate only (no render, no N=100 selection); <code>run.sh</code>, <code>analyze.py</code>, numbers in <code>margin_sweep.json</code>.</p>
+</main></body></html>

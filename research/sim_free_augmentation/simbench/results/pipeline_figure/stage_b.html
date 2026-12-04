@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scene Reconstruction Steps</title>
+<style>
+:root{--ink:#1d2433;--muted:#5b6475;--line:#d9dde4;--card:#f7f8fa;--ok:#2f7d4a;--warn:#b0611a;--bad:#b3261e;--blue:#2f5ea8}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:15px/1.6 Helvetica,Arial,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:24px 16px 70px}h1{font-size:27px;margin:0 0 4px}h2{font-size:21px;margin:30px 0 8px}
+.sub{color:var(--muted)}a{color:var(--blue)}code{background:#f0f2f5;padding:1px 4px;border-radius:4px;font-size:13px}
+.step{border:1px solid var(--line);border-left:6px solid var(--c);border-radius:10px;padding:14px 16px;margin:18px 0;background:var(--card)}
+.step h3{margin:0 0 8px;font-size:19px}.n{display:inline-block;width:30px;height:30px;border-radius:15px;background:var(--c);color:#fff;text-align:center;line-height:30px;font-weight:bold;margin-right:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 10px}.grid div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px}
+.grid b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+img{width:100%;display:block;border:1px solid var(--line);border-radius:6px;background:#fff;margin-top:8px}.cap{font-size:13px;color:var(--muted);margin-top:4px}
+.res{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-top:10px;font-size:14px}.chip{display:inline-block;font-size:12px;font-weight:bold;color:#fff;border-radius:10px;padding:1px 9px;margin-left:6px;vertical-align:3px}
+.ok{background:var(--ok)}.warn{background:var(--warn)}.bad{background:var(--bad)}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:#f0f2f5}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13.5px;margin:10px 0}.flow span{background:#fff;border:1px solid var(--line);border-radius:14px;padding:3px 10px}.flow i{color:var(--muted);font-style:normal}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>Stage (b) scene reconstruction, step by step</h1>
+<p class="sub">Every step on one demo: RoboTwin Aloha <b>handover_block, source demo 3</b> (274 frames, grasp at frame 55), body camera only. The images are drawn from the saved reconstruction made with the current mask settings (R14 pilot cache); nothing was re-run (<code>stage_b_steps.py</code>, numbers in <a href="stage_b/steps.json">stage_b/steps.json</a>). Back to <a href="current_pipeline.html">pipeline comparison</a>.</p>
+
+<div class="flow"><span>1 camera</span><i>→</i><span>2 time offset</span><i>→</i><span>3 robot drawn in</span><i>→</i><span>4 background</span><i>→</i><span>5 table</span><i>→</i><span>6 object box</span><i>→</i><span>7 who holds it</span><i>→</i><span>8 background without object</span><i>→</i><span>9 arm masks</span><i>→</i><span>10 object masks</span><i>↺ 9 refines 1</i></div>
+
+<h2>Summary</h2>
+<table><tr><th>#</th><th>Step</th><th>Status (RoboTwin)</th><th>Result</th></tr>
+<tr><td>1</td><td>Camera</td><td><span class="chip ok">works</span></td><td>1.0 px (Aloha, 7/7 tasks), 1.6 px (Franka, 5/5)</td></tr>
+<tr><td>2</td><td>Time offset</td><td><span class="chip warn">not scored</span></td><td>This demo: chosen 0 frames, best by mask match −0.25 frames. Never checked against truth on all tasks.</td></tr>
+<tr><td>3</td><td>Robot drawn in</td><td><span class="chip ok">works (sim)</span></td><td>Exact once the camera is right; OpenArm arm model ~2 cm off</td></tr>
+<tr><td>4, 8</td><td>Clean background</td><td><span class="chip warn">not scored</span></td><td>Looks clean here; ghosts can remain where the object stood</td></tr>
+<tr><td>5</td><td>Table height</td><td><span class="chip warn">rough rule</span></td><td>0.736 m = lowest arm point − 5 mm (not fitted)</td></tr>
+<tr><td>6</td><td>Object box</td><td><span class="chip bad">main problem</span></td><td>22.5 × 9.4 × 20 cm for a 6 × 6 × 20 cm block (about 3× too big footprint)</td></tr>
+<tr><td>7</td><td>Who holds it</td><td><span class="chip ok">works here</span></td><td>table → left hand (58) → right hand (183) → placed (260); not scored across tasks</td></tr>
+<tr><td>9</td><td>Arm masks</td><td><span class="chip warn">3 tasks checked</span></td><td>17/18 hand-checked frames (cup, stack, handover); this demo overlaps the true arm 0.83</td></tr>
+<tr><td>10</td><td>Object masks</td><td><span class="chip warn">shadows</span></td><td>30k → 15k px before grasp vs previous pipeline; shadow still 18–22% of the label</td></tr></table>
+
+<div class="step" style="--c:#2f5ea8"><h3><span class="n">1</span>Camera <span class="chip ok">works</span></h3>
+<div class="grid"><div><b>Purpose</b>Know where the camera stands and points, so the known 3D robot can be drawn into the image. Every later step uses it.</div><div><b>How</b>Follow spots on the moving robot (their 3D motion is known from the joints), then line up the robot's edges; one camera shared by all tasks of the rig. Lens values are given.</div></div>
+<img src="stage_b/s1_camera.jpg" alt=""><div class="cap">Frame 55. Left: previous camera (red, 35.3 px off). Right: current camera (blue, 1.0 px). Green = true position.</div>
+<div class="res"><b>Result:</b> 1.0 px on all 7 Aloha tasks, 1.6 px on all 5 Franka tasks (0/12 → 12/12 within 5 px). Real OpenArm: not verified. <a href="current_pipeline.html#camera">Full explanation with animations</a>.</div></div>
+
+<div class="step" style="--c:#2f5ea8"><h3><span class="n">2</span>Video / joint time offset <span class="chip warn">not scored</span></h3>
+<div class="grid"><div><b>Purpose</b>The video frames and the joint readings are not recorded at exactly the same moment. If they are not aligned, the drawn arm lags the real one whenever it moves fast.</div><div><b>How</b>Try offsets of a fraction of a frame and keep the one where re-drawing real frames from neighbouring frames works best (photometric check).</div></div>
+<img src="stage_b/s2_offset_frames.png" alt=""><div class="cap">Frame 122 (fast motion). With an offset 3 frames wrong (red) the drawn arm lags: it misses the right arm entirely. With the pipeline's offset (blue) it sits on both arms.</div>
+<img src="stage_b/s2_offset_curve.png" alt="" style="max-width:560px"><div class="cap">How well the drawn arm matches the SAM2 arm mask on the 16 fastest frames, for each offset.</div>
+<div class="res"><b>Result (this demo):</b> pipeline chose 0 frames; the mask-match peak is at −0.25 frames (IoU 0.81 at both). A 3-frame error drops the match to about 0.5. <b>Not yet scored on all tasks</b> against RoboTwin's true timing.</div></div>
+
+<div class="step" style="--c:#2f5ea8"><h3><span class="n">3</span>Robot drawn into the image <span class="chip ok">works (sim)</span></h3>
+<div class="grid"><div><b>Purpose</b>Know which pixels <i>should</i> be robot, which part (link) each one belongs to, and how far it is from the camera. This is what lets later steps move the arm and prompt SAM2.</div><div><b>How</b>Joint angles + URDF give every part's 3D position; the camera projects it, nearest surface wins (z-buffer).</div></div>
+<img src="stage_b/s3_silhouette.png" alt=""><div class="cap">Frame 85. Middle: each colour is one robot part (7 visible here). Right: the outline of the drawn robot.</div>
+<div class="res"><b>Result:</b> exact in simulation once the camera is right (the simulator renders the same mesh). On the real OpenArm the right arm model is about 2 cm off, so the drawing is off there too.</div></div>
+
+<div class="step" style="--c:#2f7d4a"><h3><span class="n">4</span>&nbsp;/&nbsp;8&nbsp; Clean background <span class="chip warn">not scored</span></h3>
+<div class="grid"><div><b>Purpose</b>An image of the empty scene. When the arm or the object moves away from a spot, that spot must be painted with what was behind it.</div><div><b>How</b>For every pixel, the median colour over all frames where neither the robot (step 4) nor the object (step 8) covers it.</div></div>
+<img src="stage_b/s4_plate.png" alt=""><div class="cap">Left: frame 115 with both arms and the block. Right: the final clean background (robot and block removed).</div>
+<div class="res"><b>Result:</b> clean on this demo. No dedicated score; after rendering, a faint ghost can remain where the object stood (seen in R16).</div></div>
+
+<div class="step" style="--c:#2f7d4a"><h3><span class="n">5</span>Table height <span class="chip warn">rough rule</span></h3>
+<div class="grid"><div><b>Purpose</b>Where the table surface is: to place moved objects on it and to check the arm never goes into it.</div><div><b>How</b>Try to fit a known object's outline; if no fit is confident (every task so far), use “lowest point the arm ever reached − 5 mm”.</div></div>
+<img src="stage_b/s5_table.png" alt=""><div class="cap">The estimated table plane drawn as a 5 cm grid on frame 0.</div>
+<div class="res"><b>Result:</b> 0.736 m (lowest arm point 0.741 m − 5 mm). A bound, not a measurement: elsewhere it put the cup 4.3 cm too high (R01) and OpenArm's table at 0.219 vs 0.200 m.</div></div>
+
+<div class="step" style="--c:#b3261e"><h3><span class="n">6</span>Object box (proxy) <span class="chip bad">main problem</span></h3>
+<div class="grid"><div><b>Purpose</b>A 3D box for the object: where it is and how big. Moving the object, checking collisions and choosing which pixels to move all use it.</div><div><b>How</b>Compare frame 0 with the background after the pickup: what <i>disappeared</i> near the gripper's grasp point (red circle) is the object. Fit a box to that area on the table plane.</div></div>
+<img src="stage_b/s6_object.png" alt=""><div class="cap">Frame 0 · background after pickup · what disappeared (in colour) around the grasp point · the resulting 3D box (yellow).</div>
+<div class="res"><b>Result:</b> box 22.5 × 9.4 × 20 cm for a 6 × 6 × 20 cm block, about 3× too long in the footprint. Across RoboTwin blocks only 1/60 are within 1.5 cm with the current camera. Being fixed now (R17, render-and-compare box fit; version 1 failed its held-out test).</div></div>
+
+<div class="step" style="--c:#2f7d4a"><h3><span class="n">7</span>Who holds the object, when <span class="chip ok">works here</span></h3>
+<div class="grid"><div><b>Purpose</b>The object must move with whichever hand holds it, and be handed over or left behind at the right frames.</div><div><b>How</b>From the recorded gripper commands: closing near the object = grasp; the holder opening while the other hand is closed nearby = hand-over; otherwise = placed. While held, the object keeps its pose relative to the hand.</div></div>
+<img src="stage_b/s7_timeline.png" alt=""><div class="cap">Top: gripper commands. Bottom: the holder timeline derived from them.</div>
+<img src="stage_b/s7_frames.png" alt=""><div class="cap">The object box (yellow) at the middle of each phase, carried by the hand that holds it.</div>
+<div class="res"><b>Result:</b> on table (0–58) → left hand (58–183) → right hand (183–260) → placed (260–274), matching the video. Worked on all 7 generated Aloha tasks with no reported failures, but never scored on its own. RoboTwin's gripper reads “fully closed” at every grasp, so it can't measure object width.</div></div>
+
+<div class="step" style="--c:#b0611a"><h3><span class="n">9</span>&nbsp;/&nbsp;10&nbsp; Arm masks and object masks <span class="chip warn">partly verified</span></h3>
+<div class="grid"><div><b>Purpose</b>The exact pixels of the arm (9) and the object (10) in the real video. The drawing from step 3 is only the model; real edges, cables and occlusions come from the image.</div><div><b>How</b>SAM2 video tracking. The arm is prompted from the drawn robot (step 3), with each link's prompt checked against SAM2's own proposals. The object is its own SAM2 track, prompted from the object box (step 6). Each pixel belongs to one track.</div></div>
+<img src="stage_b/s9_masks_a.png" alt=""><img src="stage_b/s9_masks_b.png" alt=""><div class="cap">Blue = arm mask, orange = object mask, at frames 10, 55 (grasp), 115 and 195.</div>
+<div class="res"><b>Result:</b> on this demo the arm mask overlaps the true arm 0.83 (previous pipeline 0.39), and the pixels labelled “object” before the grasp drop from 30k to 15k (the block is 7–15k). Hand-checked frames: 17/18 pass, but only on 3 tasks (cup, stack, handover), and not yet with the current camera. The arm's shadow is still 18–22% of the object label (R14). Real OpenArm: 0/12. <a href="current_pipeline.html#side-by-side">Side-by-side video vs the previous pipeline</a>.</div></div>
+</main></body></html>

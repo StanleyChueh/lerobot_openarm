@@ -1,0 +1,176 @@
+[
+ {
+  "episode": 0,
+  "pick": "largest shift",
+  "target_xy_m": [
+   0.68,
+   0.05499999999999999
+  ],
+  "runs": {
+   "R12": {
+    "candidate": "block_target_048",
+    "target_dist_m": 0.108,
+    "changed_px_f0": 20504
+   },
+   "fitted": {
+    "candidate": "block_target_014",
+    "target_dist_m": 0.0,
+    "changed_px_f0": 33619
+   },
+   "recorded": {
+    "candidate": "block_target_014",
+    "target_dist_m": 0.0,
+    "changed_px_f0": 20646
+   }
+  },
+  "files": [
+   "ep0_max_sheet.jpg",
+   "ep0_max_zoom.jpg"
+  ]
+ },
+ {
+  "episode": 0,
+  "pick": "median shift",
+  "target_xy_m": [
+   0.725,
+   0.1
+  ],
+  "runs": {
+   "R12": {
+    "candidate": "block_target_048",
+    "target_dist_m": 0.047,
+    "changed_px_f0": 20504
+   },
+   "fitted": {
+    "candidate": "block_target_031",
+    "target_dist_m": 0.0,
+    "changed_px_f0": 30087
+   },
+   "recorded": {
+    "candidate": "block_target_031",
+    "target_dist_m": 0.0,
+    "changed_px_f0": 17650
+   }
+  },
+  "files": [
+   "ep0_med_sheet.jpg",
+   "ep0_med_zoom.jpg"
+  ]
+ },
+ {
+  "episode": 3,
+  "pick": "largest shift",
+  "target_xy_m": [
+   0.8,
+   0.23
+  ],
+  "runs": {
+   "R12": {
+    "candidate": "block_target_034",
+    "target_dist_m": 0.124,
+    "changed_px_f0": 45474
+   },
+   "fitted": {
+    "candidate": "block_target_082",
+    "target_dist_m": 0.0,
+    "changed_px_f0": 46387
+   },
+   "recorded": {
+    "candidate": "block_target_082",
+    "target_dist_m": 0.0,
+    "changed_px_f0": 34396
+   }
+  },
+  "files": [
+   "ep3_max_sheet.jpg",
+   "ep3_max_zoom.jpg"
+  ]
+ },
+ {
+  "episode": 3,
+  "pick": "median shift",
+  "target_xy_m": [
+   0.74,
+   0.115
+  ],
+  "runs": {
+   "R12": {
+    "candidate": "block_target_031",
+    "target_dist_m": 0.021,
+    "changed_px_f0": 23163
+   },
+   "fitted": {
+    "candidate": "block_target_046",
+    "target_dist_m": 0.0,
+    "changed_px_f0": 34648
+   },
+   "recorded": {
+    "candidate": "block_target_046",
+    "target_dist_m": 0.0,
+    "changed_px_f0": 24666
+   }
+  },
+  "files": [
+   "ep3_med_sheet.jpg",
+   "ep3_med_zoom.jpg"
+  ]
+ },
+ {
+  "episode": 6,
+  "pick": "largest shift",
+  "target_xy_m": [
+   0.71,
+   0.05499999999999999
+  ],
+  "runs": {
+   "R12": {
+    "candidate": "block_target_048",
+    "target_dist_m": 0.095,
+    "changed_px_f0": 25974
+   },
+   "fitted": {
+    "candidate": "block_target_028",
+    "target_dist_m": 0.0,
+    "changed_px_f0": 40986
+   },
+   "recorded": {
+    "candidate": "block_target_028",
+    "target_dist_m": 0.0,
+    "changed_px_f0": 20957
+   }
+  },
+  "files": [
+   "ep6_max_sheet.jpg",
+   "ep6_max_zoom.jpg"
+  ]
+ },
+ {
+  "episode": 6,
+  "pick": "median shift",
+  "target_xy_m": [
+   0.74,
+   0.115
+  ],
+  "runs": {
+   "R12": {
+    "candidate": "block_target_048",
+    "target_dist_m": 0.03,
+    "changed_px_f0": 25974
+   },
+   "fitted": {
+    "candidate": "block_target_046",
+    "target_dist_m": 0.0,
+    "changed_px_f0": 32563
+   },
+   "recorded": {
+    "candidate": "block_target_046",
+    "target_dist_m": 0.0,
+    "changed_px_f0": 19937
+   }
+  },
+  "files": [
+   "ep6_med_sheet.jpg",
+   "ep6_med_zoom.jpg"
+  ]
+ }
+]

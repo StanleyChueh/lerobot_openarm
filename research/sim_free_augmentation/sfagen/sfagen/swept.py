@@ -58,10 +58,19 @@ class SweptClearance:
     """Check the interpolated exported poses using conservative point-motion bounds."""
 
     def __init__(self, robot, config, objects=()):
+        if config.get("object_pairs", True) is False:  # R12: robot pairs only (object proxies are image-footprint boxes)
+            objects = ()
         self.geometry = Clearance(robot)
         g = self.geometry
         self.r = robot
         self.margins = pair_margins(g, config)
+        source_min = config.get("_source_min_m")  # R12 source_margins: filled by Checker from the source demos
+        if source_min:
+            names = [o.name for o in g.cm.geometryObjects]
+            for k, (i, j) in enumerate(g.pairs):
+                d = source_min.get(f"{names[i]} | {names[j]}")
+                if d is not None:  # no closer than the real demos came (min(free/two-edge margin, demo minimum - 1 mm))
+                    self.margins[k] = max(min(self.margins[k], d - 0.001), 0.0)
         skip = skipped_pairs(g, config)
         robot_pairs = len(g.pairs)
         # Source demos are certified collision-free: bit-identical copied rows keep their recorded robot-robot clearance.
@@ -203,7 +212,7 @@ class SweptClearance:
             movement += payload_movement[self.payload_pairs].sum(axis=1)
         qm = (qa + qb) / 2
         bounds = self._pose_bounds(qm, poses)
-        slack, i = self.geometry.nearest(bounds, active, self.margins + movement / 2 + 1e-8)
+        slack, i = self.geometry.nearest(bounds, active, self.margins + movement / 2 + 1e-8, sign_only=True)
         if slack >= 0:
             return None
         if slack + movement[i] / 2 + 1e-8 < 0 or depth == 8:
@@ -233,7 +242,8 @@ class SweptClearance:
     def check(self, rec, candidate):
         """Reject if either serialized trajectory lacks a collision clearance certificate."""
         state, action = [self._configurations(candidate[key]) for key in ("state", "action")]
-        poses = np.asarray(candidate["objects"], float).reshape(len(self.objects), len(state), 4, 4)
+        poses = (np.asarray(candidate["objects"], float).reshape(len(self.objects), len(state), 4, 4) if self.objects
+                 else np.zeros((0, len(state), 4, 4)))  # object_pairs off: the candidate still carries its object poses
         rotation = poses[:, :, :3, :3]
         if (len(state) != len(action) or len(state) < 2 or not np.isfinite(poses).all()
                 or not np.allclose(np.swapaxes(rotation, -1, -2) @ rotation, np.eye(3), rtol=0., atol=1e-6)
@@ -291,7 +301,7 @@ class SweptClearance:
                 near = np.zeros(T, bool)
                 for t in range(T):
                     bounds = self._pose_bounds(Q[t], [rec.obj_pose(x, t) for x in range(len(self.objects))])
-                    near[t] = len(idx) > 0 and g.nearest(bounds, idx, self.margins)[0] < 0
+                    near[t] = len(idx) > 0 and g.nearest(bounds, idx, self.margins, sign_only=True)[0] < 0
                 a, z = int(lo), min(int(hi), T - 1)
                 while a > 0 and near[a - 1]:
                     a -= 1

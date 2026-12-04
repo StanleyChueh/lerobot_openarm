@@ -70,7 +70,7 @@ def support_targets(rec,k,checks_cfg,n_targets=48,step=.01,min_shift=.02,log=pri
     sp=rec.robot.split(rec.state[:1]);rec.robot.fk({a:sp[a][0] for a in rec.arms},{a:sp['g'+a][0] for a in rec.arms if 'g'+a in sp})
     hull0=np.concatenate([Q for n,a,Q in rec.robot.link_points() if a!='B'])
     plo,phi=o['points'].min(0)-.01,o['points'].max(0)+.01
-    TG=rec.tcp(arm,tg);qg=rec.q_at(tg);lo_q=np.minimum(rec.robot.lo[arm],qg[arm]);hi_q=np.maximum(rec.robot.hi[arm],qg[arm])
+    qg=rec.q_at(tg);rec.robot.fk(qg);TG=rec.robot.frame(rec.robot.tcp[arm]);lo_q=np.minimum(rec.robot.lo[arm],qg[arm]);hi_q=np.maximum(rec.robot.hi[arm],qg[arm])
     keep=[];why={x:0 for x in ('grid','view','surface','gap','robot_start','ik','near_original','beyond_max_shift')}
     for x in xs:
       for y in ys:
@@ -290,13 +290,18 @@ def f1w_plan(rec, k, d, s=1.0, approach_margin=0.10, spatial=None, clock='local'
             "tau": tau, "ref_state": Sw, "ref_action": Aref,"native_q":base_q,"native_offset":field}
 
 
-def plan_with_time_scale(rec, k, d, checker, scales=(1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 6.0), approach_margin=0.10,spatial=None,action_bounds=False,margin=0.0,wide=False,blend_space='cartesian'):
-    """Shortest tested clock meeting commanded speed/acceleration limits; other checks remain mandatory."""
+def plan_with_time_scale(rec, k, d, checker, scales=(1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 6.0), approach_margin=0.10,spatial=None,action_bounds=False,margin=0.0,wide=False,blend_space='cartesian',clocks=('local','window','uniform'),speed_band=None):
+    """Shortest tested clock meeting commanded speed/acceleration limits; other checks remain mandatory.
+    R12 (same speed, longer allowed): `clocks=('local',)` stretches only the moved segments (no whole-episode slow-down) and
+    `speed_band=(lo, hi)` also requires the moved-arm TCP speed (peak, and mean over the edited frames, against the source
+    at the same source moment) within [lo, hi] x the source, so the smallest stretch that keeps the source's speed wins."""
+    from .checks import speed_ratios
     cfg, env = checker.cfg, checker.env; last = None
     m=f1w_schedule(rec,k,approach_margin,wide) if spatial is None else spatial[0]
     if m is None:return None
     if spatial is None:spatial=_native_spatial(rec,k,np.asarray(d,float),m,action_bounds,margin,blend_space)
     trials=[(s,'local') for s in scales if s<=3]+[(s,'window') for s in scales if s>1]+[(s,'uniform') for s in scales if s>1]
+    trials=[t for t in trials if t[1] in clocks]
     trials.sort(key=lambda trial:len(_clock(m,rec.T,*trial,rec.ctx.src.fps)[0]))
     chosen=trials[-1]
     arm=rec.objects[k]['arm'];lead=action_lead(rec.state,rec.action)
@@ -306,5 +311,10 @@ def plan_with_time_scale(rec, k, d, checker, scales=(1.0, 1.25, 1.5, 1.75, 2.0, 
         dq=interp_rows(spatial[1][arm],tau)-rec.robot.split(Sw)[arm]
         A=Aref.copy();A[:,rec.robot.sidx[arm]]+=dq[future]
         v,a=checker.kin(A);chosen=(scale,clock)
-        if (v/np.maximum(env['speed'],1e-9)).max()<=cfg['speed_ratio'] and (a/np.maximum(env['accel'],1e-9)).max()<=cfg['accel_ratio']:break
+        ok=(v/np.maximum(env['speed'],1e-9)).max()<=cfg['speed_ratio'] and (a/np.maximum(env['accel'],1e-9)).max()<=cfg['accel_ratio']
+        if ok and speed_band is not None:
+            S=Sw.copy();S[:,rec.robot.sidx[arm]]+=dq
+            pk,mn=speed_ratios(rec.robot,rec.ctx.src.fps,S,rec.state,np.linalg.norm(dq,axis=1)>1e-9,[arm],tau)
+            ok=all(speed_band[0]<=x<=speed_band[1] for x in pk+mn)
+        if ok:break
     return f1w_plan(rec,k,d,chosen[0],approach_margin,spatial=spatial,clock=chosen[1])

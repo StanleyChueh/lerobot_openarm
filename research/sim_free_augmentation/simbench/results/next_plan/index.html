@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SFAgen Next Plan</title>
+<style>
+:root{--bg:#f6f5f1;--fg:#1d2024;--mute:#5f6670;--line:#dcd8cd;--card:#fff;--soft:#efede6;
+--ok:#2e8b6e;--weak:#c98f1f;--bad:#c4473a;--none:#a9adb4;--acc:#3b5fa8;
+--s1:#3b5fa8;--s2:#c98f1f;--s3:#2e8b6e;--s4:#8a5aa8;--s5:#7b8794;--est:#b9c3dd}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#131518;--fg:#e8e6e1;--mute:#9aa1aa;--line:#30343a;--card:#1b1e22;--soft:#22262b;
+--ok:#4fb895;--weak:#e4b04e;--bad:#e2685a;--none:#5a5f67;--acc:#86a2e3;--s1:#86a2e3;--s2:#e4b04e;--s3:#4fb895;--s4:#b48fd0;--s5:#8f9aa6;--est:#3d4a6b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#131518;--fg:#e8e6e1;--mute:#9aa1aa;--line:#30343a;--card:#1b1e22;--soft:#22262b;
+--ok:#4fb895;--weak:#e4b04e;--bad:#e2685a;--none:#5a5f67;--acc:#86a2e3;--s1:#86a2e3;--s2:#e4b04e;--s3:#4fb895;--s4:#b48fd0;--s5:#8f9aa6;--est:#3d4a6b;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;
+padding-block:28px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:34px}
+h1{font-size:28px;margin:0;text-wrap:balance}h2{font-size:21px;margin:0 0 4px;text-wrap:balance}h3{font-size:16px;margin:0}
+p{margin:0}.mute{color:var(--mute)}.sm{font-size:13px}
+a{color:var(--acc)}
+code{font-size:12.5px;background:var(--soft);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.grid2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr))}
+img,video{max-width:100%;border-radius:6px;border:1px solid var(--line);display:block}
+video{width:100%;background:#000}
+.kpis{display:flex;flex-wrap:wrap;gap:10px}
+.kpi{background:var(--soft);border-radius:8px;padding:8px 12px;min-width:120px}
+.kpi b{display:block;font-size:20px}.kpi span{font-size:12px;color:var(--mute)}
+.pill{display:inline-block;white-space:nowrap;flex:none;font-size:11.5px;font-weight:600;letter-spacing:.03em;padding:2px 8px;border-radius:99px;color:#fff;text-transform:uppercase}
+.p-ok{background:var(--ok)}.p-weak{background:var(--weak)}.p-bad{background:var(--bad)}.p-none{background:var(--none)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button,.chips button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:99px;padding:4px 12px;cursor:pointer}
+.tabs button[aria-pressed="true"],.chips button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.sev{font-weight:700}.sev-h{color:var(--bad)}.sev-m{color:var(--weak)}.sev-l{color:var(--ok)}
+svg text{fill:var(--fg)}
+.opt{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:8px}
+.opt label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.opt input{margin-top:4px}
+.tag{font-size:11px;padding:1px 6px;border-radius:4px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.tag.m{border-color:var(--ok);color:var(--ok)}.tag.e{border-color:var(--weak);color:var(--weak)}
+.big{font-size:30px;font-weight:700}
+.dec{display:flex;flex-direction:column;gap:8px}
+.dec fieldset{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+.dec legend{font-weight:700;padding:0 6px}
+.dec label{display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-size:14px}
+.dec label input{margin-top:4px}
+.rec{color:var(--ok);font-weight:600;font-size:12px}
+textarea{width:100%;min-height:170px;font:12.5px/1.45 ui-monospace,Menlo,monospace;background:var(--soft);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px}
+.btn{font:inherit;font-size:14px;font-weight:600;border:0;background:var(--acc);color:#fff;border-radius:8px;padding:8px 14px;cursor:pointer}
+.tl{display:grid;grid-template-columns:120px 1fr 1fr;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:640px}
+.tl>div{padding:10px 12px;border-bottom:1px solid var(--line);font-size:13.5px}
+.tl .h{background:var(--soft);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.tl .w{font-weight:700}
+.tl .e{border-left:4px solid var(--s1)}.tl .pp{border-left:4px solid var(--s4)}
+nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;color:var(--mute)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+input[type=range]{width:100%}
+.note{border-left:3px solid var(--weak);padding:4px 0 4px 10px;font-size:13.5px}
+</style>
+</head>
+<body>
+<main>
+
+<header style="display:flex;flex-direction:column;gap:10px">
+<p class="mute sm">SFAgen · simulation-free demo augmentation · decision page · 2026-12-02 · local only, nothing pushed</p>
+<h1>Where the pipeline is, what is weak, and what to decide next</h1>
+<p style="max-width:78ch">This page joins today's measurements (speed baseline, Aloha + Franka review runs, stage funnel, profile) with Astra's reviewer plan
+(<code>codex_publication_audit_20261130/REVIEWER_PLAN.md</code>). Each section ends with what it means for the next step.
+The last section is a decision form: pick options, copy the summary, paste it back to me.</p>
+<nav><a href="#done">1 · Done</a><a href="#watch">2 · Watch the output</a><a href="#time">3 · Where time goes</a><a href="#weak">4 · Weaknesses</a><a href="#planner">5 · Speed planner</a><a href="#plan">6 · Plan</a><a href="#decide">7 · Decide</a></nav>
+</header>
+
+<!-- 1 DONE -->
+<section id="done" style="display:flex;flex-direction:column;gap:14px">
+<h2>1 · What is working now</h2>
+<div class="kpis">
+<div class="kpi"><b>1.0 / 1.6 px</b><span>camera per rig, Aloha / Franka (sim)</span></div>
+<div class="kpi"><b>97 / 100</b><span>object boxes, fresh Franka held-out</span></div>
+<div class="kpi"><b>+5.4 dB</b><span>render, camera + texture (R16)</span></div>
+<div class="kpi"><b>99 + 124</b><span>episodes today, all verify checks pass</span></div>
+<div class="kpi"><b>0 → 235</b><span>Franka passing after today's tool-frame fix</span></div>
+</div>
+<div class="grid2">
+<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><h3>Camera from demos + URDF</h3><span class="pill p-ok">sim ok</span></div>
+<img src="media/grid_cameras.jpg" alt="robot outline per task drawn with recorded, old and rig camera" loading="lazy">
+<p class="sm">Green = recorded camera, red = old, blue = rig camera (lands on green). 12/12 RoboTwin tasks ≤ 5 px.</p></div>
+<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><h3>Render quality (R16)</h3><span class="pill p-weak">holes left</span></div>
+<img src="media/render_effects.png" alt="paired PSNR improvement for refined camera, texture and both" loading="lazy">
+<p class="sm">Refined camera +3.6 dB, texture bank +1.7 dB, both +5.4 dB foreground PSNR (5 paired episodes, Astra).</p></div>
+</div>
+<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><h3>Object box fit (3b)</h3><span class="pill p-weak">97/100</span></div>
+<img style="max-width:900px;width:100%" src="media/franka_final_comparison.png" alt="horizontal centre error and passing episodes: grasp TCP, calibrated TCP, visual fit" loading="lazy">
+<p class="sm">Astra's control: a <b>calibrated grasp prior</b> (4 offsets + median size learned on the earlier 50 blocks) passes 40/40 with median 3.0 mm; the fit is better only in the tail (p90 4.9 vs 6.7 mm).</p></div>
+<div class="grid2">
+<div class="card"><h3>Today: a Franka integration bug, found by the review run</h3>
+<div id="bugchart"></div>
+<p class="sm">The box fit corrects the measured hand pose; the planner and renderer used the uncorrected one, so every carried block was 5–8 mm low and all 357 candidates failed. Fixed in one shared helper; zero-move check now exact (4e-16); 121 tests pass. Aloha unaffected (no measured pose).</p></div>
+<div class="card"><h3>Real robot (OpenArm) camera is still the weak link</h3>
+<img style="max-height:420px;width:auto;margin:0 auto" src="media/urdf_vs_fitted_shift.jpg" alt="OpenArm robot outline from URDF-only camera vs fitted camera" loading="lazy">
+<p class="sm">A camera from the URDF alone is ≈ 40 px off; right-arm mask IoU 0.21 (URDF-only) → 0.79 (fitted) → 0.86 (R16), left arm ≈ 0.62 either way.</p></div>
+</div>
+</section>
+
+<!-- 2 WATCH -->
+<section id="watch" style="display:flex;flex-direction:column;gap:14px">
+<h2>2 · Watch the output</h2>
+<p class="mute sm" style="max-width:80ch">Top-left = real source demo, top-right = synthetic episode, bottom = synthetic wrist cameras. Five per task, from the smallest to the largest object move, each from a different source demo. Diagnostic only: five curated clips are not a failure rate.</p>
+<div class="tabs" role="group" aria-label="task"><button data-t="aloha_handover" aria-pressed="true">Aloha handover (99 eps)</button><button data-t="franka_stack_blocks_two" aria-pressed="false">Franka stack two (124 eps)</button><button data-t="render" aria-pressed="false">Render before / after (R16)</button></div>
+<div id="clips" class="grid"></div>
+<div class="grid2">
+<div class="card"><h3>Problem seen: ghost of the block at its old spot</h3><img src="media/aloha_ep35_frames.jpg" alt="Aloha ep35 frames with faint red smear at the old block position" loading="lazy">
+<p class="sm">Aloha ep 35, block moved 12 cm: a faint pink smear stays where the block was (filled background). Gripper briefly leaves the head view.</p></div>
+<div class="card"><h3>Problem seen: wrist views are copied from the source</h3><img src="media/franka_wrist_copied.jpg" alt="Franka wrist frames, source and synthetic identical" loading="lazy">
+<p class="sm">Franka ep 103 (block moved 12 cm) vs its source demo 8: wrist frames are identical. Near the grasp that is roughly right (the hand moved with the block), but elsewhere a copied wrist can show the object at its old place. Astra: a policy could also learn from the "invalid wrist" flag.</p></div>
+</div>
+<div class="card"><h3>Problem seen: holes on the rendered gripper</h3><img style="max-width:720px;width:100%" src="media/holes.jpg" alt="worst frames with missing gripper pixels" loading="lazy"><p class="sm">Up to 30 % of the arm missing on the worst frames: surfaces no source frame showed (stage 7, amber).</p></div>
+</section>
+
+<!-- 3 TIME -->
+<section id="time" style="display:flex;flex-direction:column;gap:14px">
+<h2>3 · Where the time goes</h2>
+<div class="grid2">
+<div class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><h3>Time per stage, one task on one GPU</h3>
+<div class="tabs" role="group" aria-label="unit"><button data-u="task" aria-pressed="true">minutes per task</button><button data-u="ep" aria-pressed="false">seconds per kept episode</button></div></div>
+<div id="stagechart"></div>
+<div class="legend" id="stagelegend"></div>
+<p class="sm mute">Aloha: 10 demos, 99 kept, cold run (demo-0 fit charged). Franka: 6 demos, 124 kept, no swept certificate in its config. Measured, <code>timing.tsv</code>.</p></div>
+<div class="card"><h3>Success rate per stage (the funnel)</h3>
+<div id="funnel"></div>
+<p class="sm">Pass rate is fine (≈ 65 %). The waste is order: every candidate gets the full collision certificate (≈ 6 s on Aloha, 70–88 % of plan+check in the profile) <b>before</b> selection keeps 2 per cell, so 224 of 323 passing Aloha episodes are certified and never used.</p></div>
+</div>
+<div class="card"><h3>Against published generators (seconds per episode, log scale)</h3>
+<div id="refchart" style="max-width:680px"></div>
+<p class="sm mute">Published numbers use their own hardware and setup (R2E2R: 8×H100). Setup time per task: ours ≈ 90 min box fit (Aloha), R2R2R ≈ 10 min.</p></div>
+</section>
+
+<!-- 4 WEAK -->
+<section id="weak" style="display:flex;flex-direction:column;gap:12px">
+<h2>4 · Weaknesses and limits (ours + Astra)</h2>
+<div class="chips" role="group" aria-label="filter" id="wfilter"></div>
+<div class="tw"><table id="wtable"><thead><tr><th>#</th><th>weakness</th><th>evidence</th><th>severity</th><th>what settles it</th><th>source</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<!-- 5 PLANNER -->
+<section id="planner" style="display:flex;flex-direction:column;gap:12px">
+<h2>5 · Speed planner (Aloha handover, 10 demos → 99 episodes)</h2>
+<p class="mute sm" style="max-width:80ch">Turn options on to see the projected time. <span class="tag m">measured</span> = from today's runs; <span class="tag e">estimate</span> = my guess, to be measured. Every option has a gate: same kept episodes (bit-identical) or re-pass the truth sets.</p>
+<div class="grid2">
+<div class="card" id="popts"></div>
+<div class="card" style="justify-content:flex-start;gap:16px">
+<div><p class="mute sm">projected, one task</p><p class="big" id="ptotal"></p><p id="pper" class="sm"></p></div>
+<div id="pchart"></div>
+<div class="legend" id="plegend"></div>
+</div>
+</div>
+</section>
+
+<!-- 6 PLAN -->
+<section id="plan" style="display:flex;flex-direction:column;gap:12px">
+<h2>6 · The plan: two tracks</h2>
+<p class="mute sm" style="max-width:80ch">Engineering (mine, no new data needed) runs in parallel with the paper track (Astra's order). Nothing on the paper track starts without your go; physical recordings and training are yours to run.</p>
+<div class="tw"><div class="tl">
+<div class="h">when</div><div class="h">engineering track (speed + all-green)</div><div class="h">paper track (Astra)</div>
+<div class="w">Dec 3–4</div>
+<div class="e">Replay plan-by-need offline on the saved candidates (same kept set?). Turn on the swept certificate for Franka. Zero-move round-trip test on both robots (reconstruct → attach → handover → render → export).</div>
+<div class="pp">Pick one paper question, task tolerance, recording budget and one RGB competitor. RSS Stage-1 abstract only if the critical contrast can be defended (due Dec 5, 19:59 Taipei).</div>
+<div class="w">December</div>
+<div class="e">Box-fit cost: exact speedups, or prior-by-default with fit fallback (your decision D1). Render batching. Then amber stages with gates: non-box objects, render holes, accel gate, table height.</div>
+<div class="pp">Paired geometry pilot: sizes × grasp offsets varied independently (Astra: 48 physical recordings; my cheaper step 0: the same design in RoboTwin with randomized block sizes).</div>
+<div class="w">January</div>
+<div class="e">Rendering: fix ghost at the old object spot; decide wrist handling (D4).</div>
+<div class="pp">Same renderer, swap prior vs fit geometry; separately simple 2D warp vs full render; blinded scoring at contact.</div>
+<div class="w">Feb–Mar</div>
+<div class="e">Regenerate datasets with the frozen pipeline (needs your go).</div>
+<div class="pp">Policy study: real-only, + synthetic states/actions, + simple warp, + full edited RGB; ≥ 3 seeds; paired closed-loop trials.</div>
+<div class="w">Mar–Apr</div>
+<div class="e">Clean-checkout reproduction of the main table.</div>
+<div class="pp">Real2Edit2Real head-to-head (body camera); freeze manifests; write.</div>
+</div></div>
+</section>
+
+<!-- 7 DECIDE -->
+<section id="decide" style="display:flex;flex-direction:column;gap:12px">
+<h2>7 · Decide</h2>
+<p class="mute sm">Your choices stay in this browser only. Press "Copy summary" and paste it back to me.</p>
+<form class="dec" id="decform" onsubmit="return false"></form>
+<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3>Summary to paste back</h3><button class="btn" id="copy" type="button">Copy summary</button></div>
+<textarea id="summary" readonly></textarea></div>
+<p class="sm mute">Sources: <code>artifacts/simbench_runs/{speed_baseline_aloha_handover,review5_franka_stack_blocks_two,speed/LOG.md}</code>, <code>simbench/results/speed/funnel.json</code>, <code>simbench/results/review5/</code>, <code>~/Stanley_ws/lerobot_openarm/artifacts/codex_publication_audit_20261130/{REVIEWER_PLAN,CLAUDE_CHALLENGE,grasp_prior}</code>. Estimates in section 5 are labelled; everything else is measured.</p>
+</section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const C = v => `var(--${v})`;
+function press(group, btn){group.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', b===btn ? 'true':'false'));}
+
+/* ---------- bug chart ---------- */
+(function(){
+  const rows=[['before fix',0,357],['after fix',235,357]];
+  let s=`<svg viewBox="0 0 440 92" width="100%" role="img" aria-label="Franka candidates passing before and after fix">`;
+  rows.forEach((r,i)=>{const y=10+i*40,w=300*r[1]/r[2];
+    s+=`<text x="0" y="${y+17}" font-size="12">${r[0]}</text><rect x="80" y="${y}" width="300" height="24" fill="${C('soft')}" stroke="${C('line')}"/>`+
+       `<rect x="80" y="${y}" width="${w}" height="24" fill="${C(r[1]?'ok':'bad')}"/><text x="${86+Math.max(w,0)}" y="${y+17}" font-size="12">${r[1]} / ${r[2]}</text>`;});
+  $('#bugchart').innerHTML=s+'</svg>';
+})();
+
+/* ---------- clips ---------- */
+const CLIPS={aloha_handover:[[12,1,'+0.9, −0.5'],[74,7,'−1.7, +2.4'],[83,8,'−5.2, +0.7'],[45,4,'+7.4, +1.0'],[35,3,'+3.1, +11.8']],
+  franka_stack_blocks_two:[[76,6,'−0.7, −1.2'],[99,7,'+5.0, −0.4'],[19,1,'+6.6, +4.5'],[41,2,'+6.9, +7.3'],[103,8,'−10.7, −5.5']]};
+function showClips(t){
+  const box=$('#clips');
+  if(t==='render'){box.innerHTML=`<div class="card"><video src="media/render_before_after.mp4" controls loop muted playsinline preload="metadata"></video><p class="sm">R12 pipeline (old camera, no texture bank) vs R16 (refined camera + texture bank), Aloha handover ep 9.</p></div>`;return;}
+  box.innerHTML=CLIPS[t].map(([e,s,d])=>`<div class="card"><video src="../review5/media/${t}_ep${e}.mp4" controls loop muted playsinline preload="metadata"></video><p class="sm"><b>ep ${e}</b> from source demo ${s} · object moved ${d} cm</p></div>`).join('');
+}
+document.querySelectorAll('#watch .tabs button').forEach(b=>b.onclick=()=>{press(b.parentNode,b);showClips(b.dataset.t)});
+showClips('aloha_handover');
+
+/* ---------- stage chart ---------- */
+const STAGES=[['box fit','s2'],['plan + check','s4'],['render','s1'],['build','s3'],['verify','s5']];
+const RUNS={Aloha:{n:99,min:[89.6,34.3,37.0,12.6,3.8]},Franka:{n:124,min:[21.6,0.71,5.87,4.53,1.05]}};
+function stageChart(unit){
+  const W=560,x0=70,bw=W-x0-60; let s=`<svg viewBox="0 0 ${W} 110" width="100%" role="img" aria-label="time per stage">`;
+  const vals=Object.entries(RUNS).map(([k,r])=>[k,r.min.map(m=>unit==='task'?m:m*60/r.n)]);
+  const mx=Math.max(...vals.map(v=>v[1].reduce((a,b)=>a+b,0)));
+  vals.forEach(([k,v],i)=>{let x=x0;const y=12+i*46,tot=v.reduce((a,b)=>a+b,0);
+    s+=`<text x="0" y="${y+18}" font-size="13" font-weight="600">${k}</text>`;
+    v.forEach((m,j)=>{const w=bw*m/mx; s+=`<rect x="${x}" y="${y}" width="${w}" height="26" fill="${C(STAGES[j][1])}"><title>${STAGES[j][0]}: ${m.toFixed(1)} ${unit==='task'?'min':'s'}</title></rect>`;
+      if(w>34) s+=`<text x="${x+4}" y="${y+17}" font-size="11" style="fill:#fff">${Math.round(100*m/tot)}%</text>`; x+=w;});
+    s+=`<text x="${x+6}" y="${y+18}" font-size="12">${tot.toFixed(unit==='task'?0:1)} ${unit==='task'?'min':'s'}</text>`;});
+  $('#stagechart').innerHTML=s+'</svg>';
+}
+$('#stagelegend').innerHTML=STAGES.map(([n,c])=>`<span><i style="background:${C(c)}"></i>${n}</span>`).join('');
+document.querySelectorAll('#time .tabs button').forEach(b=>b.onclick=()=>{press(b.parentNode,b);stageChart(b.dataset.u)});
+stageChart('task');
+
+/* ---------- funnel ---------- */
+(function(){
+  const F={Aloha:[['planned',504],['after fast checks',337],['after certificate',323],['kept (Q=2)',99]],
+           Franka:[['planned',357],['valid schedule',297],['after fast checks',241],['passing',235],['kept (Q=2)',124]]};
+  let s=`<svg viewBox="0 0 560 250" width="100%" role="img" aria-label="candidate funnel">`;let y=6;
+  for(const [k,rows] of Object.entries(F)){
+    s+=`<text x="0" y="${y+12}" font-size="13" font-weight="600">${k}</text>`;y+=18;
+    rows.forEach(([n,v],i)=>{const w=360*v/504,last=i===rows.length-1;
+      s+=`<text x="0" y="${y+13}" font-size="12">${n}</text><rect x="130" y="${y}" width="${w}" height="18" fill="${C(last?'ok':'s1')}" opacity="${last?1:.35+.15*i}"/>`+
+         `<text x="${136+w}" y="${y+13}" font-size="12">${v}${i?` (${Math.round(100*v/rows[0][1])}%)`:''}</text>`;y+=22;});
+    y+=8;}
+  $('#funnel').innerHTML=s+'</svg>';
+})();
+
+/* ---------- reference chart (log) ---------- */
+(function(){
+  const R=[['Real2Render2Real',1.3,'s5'],['MimicGen (sim)',7.5,'s5'],['DemoGen',10,'s5'],['ours · Franka',16.3,'s1'],['Real2Edit2Real (8×H100)',48.6,'s5'],['ours · Aloha',107.5,'bad']];
+  const lx=v=>170+330*(Math.log10(v)-0)/(Math.log10(200));
+  let s=`<svg viewBox="0 0 560 ${R.length*26+30}" width="100%" role="img" aria-label="seconds per episode vs published">`;
+  [1,10,100].forEach(t=>s+=`<line x1="${lx(t)}" x2="${lx(t)}" y1="0" y2="${R.length*26}" stroke="${C('line')}"/><text x="${lx(t)-6}" y="${R.length*26+16}" font-size="11">${t}s</text>`);
+  R.forEach(([n,v,c],i)=>{const y=i*26;s+=`<text x="0" y="${y+16}" font-size="12">${n}</text><rect x="170" y="${y+4}" width="${lx(v)-170}" height="16" fill="${C(c)}"/><text x="${lx(v)+5}" y="${y+16}" font-size="12">${v} s</text>`;});
+  $('#refchart').innerHTML=s+'</svg>';
+})();
+
+/* ---------- weaknesses ---------- */
+const WK=[
+ ['geometry','A calibrated grasp prior ties the box fit on familiar cubes','prior 100/100, median 3.04 mm; fit 97/100, 3.16 mm; fit better only at p90 (4.89 vs 6.70 mm)','h','Within-task pilot varying size and grasp offset independently, independent reference','Astra'],
+ ['geometry','The 3 height misses are not explained','all 3 had height_observed=true; recorded-camera rescue tried only on the failing episodes','m','Leave-one-camera-out + calibration-error perturbation spread on dev data → fit/prior fallback rule','Astra'],
+ ['data','Held-out set cannot show size recovery','every Franka held-out block is a 5 cm cube; a fixed cube passes 100/100','h','Size-varied test: RoboTwin blocks with randomized sizes (cheap) or physical boxes','both'],
+ ['policy','Copied wrist views can contradict the edit','Franka ep 103 wrist = source wrist; invalid-wrist flag may act as a shortcut','h','Body-camera-only track; verify mask at the model input; or render wrists','Astra'],
+ ['render','Ghost at the old object spot; gripper holes','pink smear on 12 cm moves (Aloha ep 35); up to 30 % of gripper missing on worst frames','m','Blinded error-rate sample of clips; better fill for revealed table and arm','ours'],
+ ['safety','Robots are not checked equally','Aloha config has the swept collision certificate, Franka does not','m','Enable on Franka; list checked link pairs and phases per robot','both'],
+ ['integration','Cross-stage frame bugs can hide','tool-frame bug: Franka 0/357 → 235/357 after fix','m','Zero-move round-trip test per robot through render and export','both'],
+ ['speed','10× slower than published generators','107 s/episode Aloha cold; box fit 47 %, certificate on never-used candidates','m','Plan-by-need replay; box-fit exact speedups or prior default; batched render','ours'],
+ ['policy','No controlled evidence that synthetic RGB helps','v4B.1 +2.8 % (−1.2…+7.3); R04 0/20 vs 6/20 confounded by batch size','h','Matched study: real-only / +states / +simple warp / +full RGB, ≥ 3 seeds','Astra'],
+ ['novelty','Close prior work','Real2Edit2Real, D-CODA, DemoGen, Real2Render2Real, MobileVISTA','h','Real2Edit2Real head-to-head on body camera, same inputs and budget','Astra'],
+ ['real','Real robot geometry unverified','OpenArm URDF-only camera ≈ 40 px off; left-arm IoU ≈ 0.62; arm model ≈ 2 cm','h','One ChArUco / probe measurement; qualify each arm/view on a separate session','both'],
+ ['geometry','Only boxes; table height uses a fallback rule','non-box objects untested; table = lowest arm − 5 mm (stage 2 amber)','m','Non-box truth set (cups, cans); gate for table height','ours'],
+];
+const CATS=['all',...new Set(WK.map(w=>w[0]))];
+function drawW(cat){
+  $('#wtable tbody').innerHTML=WK.map((w,i)=>[i,w]).filter(([i,w])=>cat==='all'||w[0]===cat).map(([i,w])=>
+    `<tr><td>${i+1}</td><td><b>${w[1]}</b><br><span class="mute sm">${w[0]}</span></td><td class="sm">${w[2]}</td><td class="sev sev-${w[3]}">${{h:'high',m:'medium',l:'low'}[w[3]]}</td><td class="sm">${w[4]}</td><td class="sm">${w[5]}</td></tr>`).join('');
+}
+$('#wfilter').innerHTML=CATS.map((c,i)=>`<button data-c="${c}" aria-pressed="${i?'false':'true'}">${c}</button>`).join('');
+document.querySelectorAll('#wfilter button').forEach(b=>b.onclick=()=>{press(b.parentNode,b);drawW(b.dataset.c)});
+drawW('all');
+
+/* ---------- speed planner ---------- */
+const BASE={fit:89.6,plan_other:6.9,cert:27.4,render:37.0,build:12.6,verify:3.8};
+const OPTS=[
+ {id:'fitx',g:'fit',label:'Box fit: exact speedups (fewer restarts, coarse-to-fine, cached masks)',kind:'e',note:'≈ 2× more on top of today\'s 2–3.7× (estimate)',on:false},
+ {id:'prior',g:'fit',label:'Box fit: grasp prior by default, fit only when flagged',kind:'e',note:'prior ≈ seconds; slider = share of demos that still need the fit',on:false,slider:true},
+ {id:'need',g:'plan',label:'Plan by need: certify candidates in selection order, stop a cell at Q',kind:'m',note:'≈ 155 instead of 337 certificate runs (from the saved funnel); kept set must match',on:false},
+ {id:'edited',g:'plan',label:'Certificate only on intervals that differ from the source',kind:'e',note:'≈ 50 % of certificate time (estimate, unmeasured)',on:false},
+ {id:'batch',g:'render',label:'Render: batch frames on the GPU',kind:'e',note:'≈ 2× (estimate)',on:false},
+ {id:'enc',g:'build',label:'Build: encode the 3 cameras in parallel',kind:'e',note:'≈ 2.5× (estimate)',on:false},
+];
+let share=30;
+function plan(){
+  const on=Object.fromEntries(OPTS.map(o=>[o.id,o.on]));
+  let fit=BASE.fit; if(on.fitx) fit/=2; if(on.prior) fit=0.5+fit*share/100;
+  let cert=BASE.cert; if(on.need) cert*=155/337; if(on.edited) cert*=0.5;
+  const parts=[fit,BASE.plan_other+cert,on.batch?BASE.render/2:BASE.render,on.enc?BASE.build/2.5:BASE.build,BASE.verify];
+  const tot=parts.reduce((a,b)=>a+b,0); const per=tot*60/99;
+  $('#ptotal').textContent=`${tot.toFixed(0)} min`;
+  $('#pper').innerHTML=`${per.toFixed(0)} s per kept episode · ${(177.3/tot).toFixed(1)}× faster than today (177 min, 107 s)`;
+  const W=520,x0=60,bw=W-x0-50; let s=`<svg viewBox="0 0 ${W} 86" width="100%" role="img" aria-label="projected time">`;
+  [['today',BASE.fit,BASE.plan_other+BASE.cert,BASE.render,BASE.build,BASE.verify],['plan',...parts]].forEach((r,i)=>{let x=x0;const y=6+i*40;
+    s+=`<text x="0" y="${y+17}" font-size="12" font-weight="600">${r[0]}</text>`;
+    r.slice(1).forEach((m,j)=>{const w=bw*m/177.3;s+=`<rect x="${x}" y="${y}" width="${w}" height="24" fill="${C(STAGES[j][1])}"><title>${STAGES[j][0]} ${m.toFixed(1)} min</title></rect>`;x+=w;});
+    s+=`<text x="${x+5}" y="${y+17}" font-size="12">${r.slice(1).reduce((a,b)=>a+b,0).toFixed(0)}</text>`;});
+  $('#pchart').innerHTML=s+'</svg>';
+  sync();
+}
+$('#plegend').innerHTML=STAGES.map(([n,c])=>`<span><i style="background:${C(c)}"></i>${n}</span>`).join('');
+$('#popts').innerHTML=OPTS.map(o=>`<div class="opt"><label><input type="checkbox" data-o="${o.id}"><span><b>${o.label}</b> <span class="tag ${o.kind}">${o.kind==='m'?'measured':'estimate'}</span><br><span class="sm mute">${o.note}</span></span></label>`+
+  (o.slider?`<div class="sm" style="padding-left:24px">demos needing the fit: <b id="sharev">${share}%</b><input type="range" min="0" max="100" step="10" value="${share}" id="share" aria-label="share of demos needing the fit"></div>`:'')+`</div>`).join('');
+document.querySelectorAll('#popts input[type=checkbox]').forEach(cb=>cb.onchange=()=>{OPTS.find(o=>o.id===cb.dataset.o).on=cb.checked;plan()});
+$('#share').oninput=e=>{share=+e.target.value;$('#sharev').textContent=share+'%';plan()};
+
+/* ---------- decisions ---------- */
+const DEC=[
+ {k:'D1',q:'Role of the object box fit',o:[['A','Keep the full fit for every demo (today)',''],['B','Grasp prior by default, fit only when flagged or the object is new; label it as an engineering choice until the pilot decides','rec'],['C','Run both everywhere and keep the fit only if the geometry pilot shows a gain','']]},
+ {k:'D2',q:'First speed change',o:[['A','Plan by need — first replayed offline on the saved candidates (must keep the same kept set, source mix, hard placements)','rec'],['B','Box-fit exact speedups first',''],['C','Render batching first','']]},
+ {k:'D3',q:'Collision certificate on Franka',o:[['A','Enable it now (same checks for every robot), accept slower checks until plan-by-need lands','rec'],['B','Keep it off and report it as a limitation','']]},
+ {k:'D4',q:'Wrist cameras in the datasets',o:[['A','Paper track uses body camera only; wrists masked, with the mask verified at the policy input','rec'],['B','Render synthetic wrist views (new work)',''],['C','Keep copied wrist views as they are','']]},
+ {k:'D5',q:'Paper target',o:[['A','RSS 2027 Stage-1 abstract by Dec 5 19:59 Taipei (question: when does edited RGB add policy information)',''],['B','Full CoRL-style paper later, once geometry + policy evidence exists',''],['C','Decide after the Dec 3–4 engineering checks','']]},
+ {k:'D6',q:'First experiment to fund',o:[['A','Geometry pilot in simulation first: RoboTwin blocks with randomized sizes × grasp offsets (no robot, cheap)','rec'],['B','Physical geometry pilot (≈ 48 recordings, independent reference)',''],['C','Policy study with a simple-warp control',''],['D','Real2Edit2Real head-to-head','']]},
+ {k:'D7',q:'Amber stage to make green first',o:[['A','3b non-box objects (cups, cans)',''],['B','7 render holes + ghost',''],['C','6 accel gate (empty far cells)',''],['D','2 table height gate',''],['E','10 evaluation (policy evidence)','']]},
+];
+const store={get(){try{return JSON.parse(localStorage.getItem('sfagen_next_plan')||'{}')}catch(e){return{}}},set(v){try{localStorage.setItem('sfagen_next_plan',JSON.stringify(v))}catch(e){}}};
+const saved=store.get();
+$('#decform').innerHTML=DEC.map(d=>`<fieldset><legend>${d.k} · ${d.q}</legend>`+d.o.map(([v,t,r])=>
+  `<label><input type="radio" name="${d.k}" value="${v}" ${saved[d.k]===v?'checked':''}><span><b>${v}.</b> ${t} ${r?'<span class="rec">· my recommendation</span>':''}</span></label>`).join('')+
+  `<label class="sm mute" style="display:block">note <input type="text" name="${d.k}_note" value="${(saved[d.k+'_note']||'').replace(/"/g,'&quot;')}" style="width:100%;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--soft);color:var(--fg)"></label></fieldset>`).join('');
+function sync(){
+  const f=new FormData($('#decform')),v={};for(const [k,x] of f.entries())v[k]=x;store.set(v);
+  const sel=OPTS.filter(o=>o.on).map(o=>o.id+(o.id==='prior'?`(${share}%)`:''));
+  $('#summary').value='Decisions on SFAgen next plan (2026-12-02 page):\n'+DEC.map(d=>{const c=v[d.k];const t=c?d.o.find(o=>o[0]===c)[1]:'(no choice)';return `${d.k} ${d.q}: ${c||'-'} — ${t}${v[d.k+'_note']?`\n   note: ${v[d.k+'_note']}`:''}`}).join('\n')+
+    `\nSpeed planner options ticked: ${sel.join(', ')||'none'} → ${$('#ptotal').textContent} per task`;
+}
+$('#decform').addEventListener('input',sync);
+$('#copy').onclick=()=>{const t=$('#summary');navigator.clipboard.writeText(t.value).then(()=>{$('#copy').textContent='Copied'},()=>{t.select()})};
+plan();
+</script>
+</body>
+</html>

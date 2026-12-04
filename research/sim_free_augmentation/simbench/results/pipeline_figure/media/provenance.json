@@ -1,0 +1,145 @@
+{
+ "demo": {
+  "source": "r02/cup_L_compare_frames.jpg",
+  "sha256": "1c0f3a860c59895e7a69a99223d0e7823b3faae31cb6f24548aeda48868732f6",
+  "crop": [
+   640,
+   26,
+   960,
+   266
+  ],
+  "shows": "source demo frame (RoboTwin Aloha place_empty_cup ep3, f63)"
+ },
+ "camera": {
+  "source": "r16/media/cam_aloha_move_can_pot.jpg",
+  "sha256": "8fbe6778f42ee5c252d2e454fa771cb5fd71468d38f72f213a5bd220799632c7",
+  "crop": [
+   0,
+   0,
+   640,
+   480
+  ],
+  "shows": "robot outline: green recorded, red old --search, blue R16 rig camera"
+ },
+ "masks": {
+  "source": "r06/gold_H_handover.jpg",
+  "sha256": "55e5503ee5722f43bb100566fc5497c33df6ad208b2c8488d4b4d99f91ce5517",
+  "crop": [
+   0,
+   480,
+   640,
+   960
+  ],
+  "shows": "R06 SAM2 arm (blue) + object (orange) masks, handover"
+ },
+ "object": {
+  "source": "r15/status_media/box_r14.jpg",
+  "sha256": "99cd9845176db170dab50af22e139e38bd985fa975c63a3b59ec48f0d7d93a90",
+  "crop": [
+   0,
+   0,
+   320,
+   240
+  ],
+  "shows": "object proxy box (red) vs block; 2-3x too big"
+ },
+ "targets": {
+  "source": "r15/status_media/dots_handover_block.png",
+  "sha256": "6757c2dea536590bec4ecb577eedb1eca782fd4225d240ba843a8447f7b38261",
+  "crop": [
+   600,
+   470,
+   1020,
+   940
+  ],
+  "shows": "3 cm spawn cells, R12 handover"
+ },
+ "select": {
+  "source": "r15/status_media/dots_handover_block.png",
+  "sha256": "6757c2dea536590bec4ecb577eedb1eca782fd4225d240ba843a8447f7b38261",
+  "crop": [
+   612,
+   28,
+   1114,
+   405
+  ],
+  "shows": "chosen targets as dots on the head camera"
+ },
+ "motion": {
+  "source": "r01/speed_gate_cup_L_ep3.png",
+  "sha256": "dc1f97f95ef2c9e46c82ebb578816e99e05b9e7a444d37c63d6a799d4cde7eca",
+  "crop": [
+   0,
+   22,
+   560,
+   440
+  ],
+  "shows": "joint angles: solid source, dashed synthetic"
+ },
+ "gates": {
+  "source": "r01/speed_gate_cup_L_ep3.png",
+  "sha256": "dc1f97f95ef2c9e46c82ebb578816e99e05b9e7a444d37c63d6a799d4cde7eca",
+  "crop": [
+   560,
+   22,
+   1100,
+   440
+  ],
+  "shows": "joint speed vs gate (source max x1.25)"
+ },
+ "render": {
+  "source": "r16/media/bench_frames.jpg",
+  "sha256": "8386fea381fbf65213e0dcc10e3fb2f8dcb180ac07eee734a4c724269561faaa",
+  "crop": [
+   640,
+   480,
+   1280,
+   960
+  ],
+  "shows": "R16 render: refined camera + texture bank"
+ },
+ "truth": {
+  "source": "r16/media/bench_frames.jpg",
+  "sha256": "8386fea381fbf65213e0dcc10e3fb2f8dcb180ac07eee734a4c724269561faaa",
+  "crop": [
+   0,
+   0,
+   640,
+   480
+  ],
+  "shows": "simulator frame at the same target (benchmark truth)"
+ },
+ "holes": {
+  "source": "r16/showcase_media/holes.jpg",
+  "sha256": "402ae8c91c0da53848ee1c0690f25da84dca4869fcd126d5735c5172f33fb99a",
+  "crop": [
+   400,
+   300,
+   800,
+   600
+  ],
+  "shows": "R16 gripper holes"
+ },
+ "franka": {
+  "source": "r16/media/cam_franka_place_empty_cup.jpg",
+  "sha256": "946dbd04c174f338ceae9382fbaccb6da49d729a5e9ed5c01edc48aeeae6999c",
+  "crop": [
+   0,
+   0,
+   640,
+   480
+  ],
+  "shows": "Franka rig camera outline"
+ },
+ "openarm": {
+  "source": "r07/source_vs_synthetic_ep3_11.9cm.jpg",
+  "sha256": "47e3f52f8c9452e9d7513191a51ba0e80c9d3e7ef47f8c7e9e31b60ca02a4ef2",
+  "crop": [
+   0,
+   0,
+   320,
+   240
+  ],
+  "shows": "OpenArm real wipe-board source frame"
+ }
+}

@@ -9,12 +9,12 @@ from .robot import Robot
 
 
 class Context:
-    def __init__(self, config_path, work_dir=None):
+    def __init__(self, config_path, work_dir=None, robot=None):
         self.config_path = Path(config_path).resolve(); self.base = self.config_path.parent
         self.cfg = yaml.safe_load(self.config_path.read_text())
         self.work = Path(work_dir or self.cfg.get("work_dir", self.base / "work" / self.config_path.stem)).resolve()
         self.work.mkdir(parents=True, exist_ok=True); self.cache_dir = self.work / "cache"; self.cache_dir.mkdir(exist_ok=True)
-        self.src = Source(self.cfg["source"]); self.robot = Robot(self.cfg["robot"], self.base)
+        self.src = Source(self.cfg["source"]); self.robot = robot or Robot(self.cfg["robot"], self.base)   # robot: share one (URDF meshes ~2.7 GB RAM for Aloha)
         self.cam0 = Camera(self.cfg["camera"])
         cal = self.work / "calibration.json"
         self.calib = json.loads(cal.read_text()) if cal.exists() else None

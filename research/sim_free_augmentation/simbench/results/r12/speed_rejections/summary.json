@@ -1,0 +1,271 @@
+{
+ "handover_block": {
+  "empty": 10,
+  "cells": 63,
+  "rejected": 72,
+  "reasons": [
+   [
+    "speed+accel+ik+ik_blend",
+    45
+   ],
+   [
+    "speed+accel",
+    9
+   ],
+   [
+    "accel",
+    7
+   ],
+   [
+    "speed+accel+ik",
+    6
+   ],
+   [
+    "accel+ik_blend",
+    4
+   ],
+   [
+    "accel+ik+ik_blend",
+    1
+   ]
+  ],
+  "examples": [
+   {
+    "label": "speed/accel only",
+    "group": "L",
+    "source": 3,
+    "key": "block_target_010",
+    "target": [
+     0.65,
+     0.2
+    ],
+    "shift_cm": 11.5,
+    "reasons": [
+     "speed",
+     "accel"
+    ],
+    "vr": 2.07,
+    "ar": 3.77,
+    "joint_v": "fl_joint4",
+    "joint_a": "fl_joint3",
+    "src_max_v": 1.94,
+    "urdf_v": 1000.0,
+    "peak_v": 4.02,
+    "ik_max": 1.2,
+    "length": 478,
+    "src_length": 274,
+    "tool_peak": 69.7,
+    "tool_src_peak": 58.6,
+    "video": "media/handover_block_0.mp4"
+   },
+   {
+    "label": "speed/accel + IK error",
+    "group": "L",
+    "source": 6,
+    "key": "block_target_124",
+    "target": [
+     0.89,
+     0.23
+    ],
+    "shift_cm": 12.5,
+    "reasons": [
+     "speed",
+     "accel",
+     "ik",
+     "ik_blend"
+    ],
+    "vr": 3.18,
+    "ar": 25.48,
+    "joint_v": "fl_joint3",
+    "joint_a": "fl_joint3",
+    "src_max_v": 2.81,
+    "urdf_v": 1000.0,
+    "peak_v": 8.93,
+    "ik_max": 83.3,
+    "length": 520,
+    "src_length": 286,
+    "tool_peak": 71.2,
+    "tool_src_peak": 80.7,
+    "video": "media/handover_block_1.mp4"
+   }
+  ]
+ },
+ "place_empty_cup": {
+  "empty": 25,
+  "cells": 108,
+  "rejected": 197,
+  "reasons": [
+   [
+    "speed+accel",
+    96
+   ],
+   [
+    "speed+accel+ik+ik_blend",
+    57
+   ],
+   [
+    "speed+accel+ik_blend",
+    28
+   ],
+   [
+    "speed",
+    13
+   ],
+   [
+    "speed+accel+ik",
+    2
+   ],
+   [
+    "accel",
+    1
+   ]
+  ],
+  "examples": [
+   {
+    "label": "speed/accel only",
+    "group": "R",
+    "source": 7,
+    "key": "cup_target_007",
+    "target": [
+     0.455,
+     -0.2
+    ],
+    "shift_cm": 3.6,
+    "reasons": [
+     "speed",
+     "accel"
+    ],
+    "vr": 4.73,
+    "ar": 2.87,
+    "joint_v": "fr_joint5",
+    "joint_a": "fr_joint5",
+    "src_max_v": 0.26,
+    "urdf_v": 1000.0,
+    "peak_v": 1.24,
+    "ik_max": 0.1,
+    "length": 351,
+    "src_length": 173,
+    "tool_peak": 37.6,
+    "tool_src_peak": 63.7,
+    "video": "media/place_empty_cup_0.mp4"
+   },
+   {
+    "label": "speed/accel + IK error",
+    "group": "L",
+    "source": 8,
+    "key": "cup_target_212",
+    "target": [
+     0.68,
+     0.265
+    ],
+    "shift_cm": 26.6,
+    "reasons": [
+     "speed",
+     "accel",
+     "ik",
+     "ik_blend"
+    ],
+    "vr": 2.43,
+    "ar": 22.49,
+    "joint_v": "fl_joint3",
+    "joint_a": "fl_joint3",
+    "src_max_v": 3.36,
+    "urdf_v": 1000.0,
+    "peak_v": 8.17,
+    "ik_max": 12.0,
+    "length": 331,
+    "src_length": 165,
+    "tool_peak": 36.2,
+    "tool_src_peak": 65.8,
+    "video": "media/place_empty_cup_1.mp4"
+   }
+  ]
+ },
+ "move_can_pot": {
+  "empty": 10,
+  "cells": 15,
+  "rejected": 75,
+  "reasons": [
+   [
+    "speed+accel+ik+ik_blend",
+    67
+   ],
+   [
+    "accel+ik+ik_blend",
+    8
+   ]
+  ],
+  "examples": [
+   {
+    "label": "speed/accel + IK error",
+    "group": "L",
+    "source": 1,
+    "key": "can_target_024",
+    "target": [
+     0.8,
+     0.28
+    ],
+    "shift_cm": 6.4,
+    "reasons": [
+     "speed",
+     "accel",
+     "ik",
+     "ik_blend"
+    ],
+    "vr": 1.64,
+    "ar": 13.38,
+    "joint_v": "fl_joint4",
+    "joint_a": "fl_joint3",
+    "src_max_v": 2.01,
+    "urdf_v": 1000.0,
+    "peak_v": 3.29,
+    "ik_max": 57.3,
+    "length": 311,
+    "src_length": 149,
+    "tool_peak": 59.4,
+    "tool_src_peak": 61.9,
+    "video": "media/move_can_pot_0.mp4"
+   }
+  ]
+ },
+ "stack_blocks_three": {
+  "empty": 8,
+  "cells": 54,
+  "rejected": 25,
+  "reasons": [
+   [
+    "speed",
+    25
+   ]
+  ],
+  "examples": [
+   {
+    "label": "speed/accel only",
+    "group": "LRL",
+    "source": 9,
+    "key": "block_a_target_011",
+    "target": [
+     0.575,
+     0.16
+    ],
+    "shift_cm": 12.6,
+    "reasons": [
+     "speed"
+    ],
+    "vr": 1.67,
+    "ar": 1.0,
+    "joint_v": "fl_joint5",
+    "joint_a": "fl_joint5",
+    "src_max_v": 0.33,
+    "urdf_v": 1000.0,
+    "peak_v": 0.56,
+    "ik_max": 0.2,
+    "length": 626,
+    "src_length": 472,
+    "tool_peak": 61.3,
+    "tool_src_peak": 74.5,
+    "video": "media/stack_blocks_three_0.mp4"
+   }
+  ]
+ }
+}

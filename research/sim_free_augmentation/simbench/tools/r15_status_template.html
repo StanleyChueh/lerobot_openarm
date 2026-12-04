@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sfagen Status Board</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1b1f24;--mute:#68717d;--line:#e2e5ea;--ok:#2f9e57;--okbg:#2f9e5720;--half:#9ecbb0;--bad:#d9483b;--warn:#c98a00;
+--start:#e63232;--refined:#286eff;--truth:#28c83c;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121518;--card:#1b1f24;--fg:#e8ebef;--mute:#9aa3ae;--line:#2c323a;--ok:#46b86e;--okbg:#46b86e26;--half:#3f6e52;--bad:#ec6457;--warn:#e0a52a;--start:#f05a5a;--refined:#5a8fff;--truth:#3fd655;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121518;--card:#1b1f24;--fg:#e8ebef;--mute:#9aa3ae;--line:#2c323a;--ok:#46b86e;--okbg:#46b86e26;--half:#3f6e52;--bad:#ec6457;--warn:#e0a52a;--start:#f05a5a;--refined:#5a8fff;--truth:#3fd655;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Inter,system-ui,sans-serif;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1180px;margin:0 auto;display:grid;gap:22px}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;text-wrap:balance;margin:0}
+h1{font-size:1.9rem}h2{font-size:1.25rem;margin-bottom:6px}
+.sub{color:var(--mute);margin:4px 0 0}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font:700 1.6rem "Space Grotesk",sans-serif;color:var(--c)}.kpi span{color:var(--mute);font-size:.9rem}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(var(--w,260px),1fr))}
+figure{margin:0;min-width:0}figure img,figure video{width:100%;display:block;border-radius:8px;background:#000}
+figcaption{font-size:.85rem;color:var(--mute);margin-top:4px}
+svg{width:100%;height:auto;font:12px Inter,sans-serif;fill:var(--fg)}svg .m{fill:var(--mute);font-size:11px}svg .v{font-weight:600}svg .in{fill:#fff;font-weight:600}svg .w{fill:var(--warn);font-weight:600}
+.two{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--mute);margin:4px 0 10px}
+.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px;background:var(--c)}
+.okt{color:var(--ok);font-weight:600}.badt{color:var(--bad);font-weight:600}
+.probs{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.prob{border:1px solid var(--line);border-top:4px solid var(--bad);border-radius:10px;padding:12px;display:grid;gap:8px;align-content:start}
+.prob h3{margin:0;font:600 1rem "Space Grotesk",sans-serif}.prob p{margin:0;font-size:.9rem}.prob .nx{color:var(--mute)}
+.prob.new{border-top-color:var(--warn)}.tag{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--warn)}
+table{border-collapse:collapse;font-size:.88rem;width:100%}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+.tw{overflow-x:auto}.y{color:var(--ok);font-weight:700}.n{color:var(--bad);font-weight:700}.p{color:var(--warn);font-weight:700}
+ol{margin:0;padding-left:20px}a{color:var(--refined)}
+</style></head><body><main>
+
+<header><h1>sfagen status · 29 Nov 2026</h1>
+<p class="sub">Even-coverage synthetic episodes (R12) + camera refinement check (R15/R15b). Full text: <a href="index.html">R15 report</a>.</p></header>
+
+<div class="kpis">
+<div class="kpi" style="--c:var(--ok)"><b>{{NSYN}}</b><span>synthetic episodes, 7 RoboTwin tasks (R12)</span></div>
+<div class="kpi" style="--c:var(--ok)"><b>{{NPASS}}/{{NAL}}</b><span>Aloha tasks: camera found within 5 px of the true camera</span></div>
+<div class="kpi" style="--c:var(--bad)"><b>{{FR}} px</b><span>Franka: camera refinement did not help</span></div>
+<div class="kpi" style="--c:var(--warn)"><b>?</b><span>OpenArm real: same command runs, but no way to check the camera</span></div>
+<div class="kpi" style="--c:var(--bad)"><b>66 %</b><span>of rendered videos thrown away by selection</span></div>
+</div>
+
+<section><h2>What we generate</h2>
+<p class="sub">Left: simulated source demo. Right: synthetic episode with the object moved, robot at the same speed (longer episode).</p>
+<div class="grid" style="--w:340px;margin-top:10px">{{CLIPS}}</div></section>
+
+<section><h2>Where the objects end up</h2>
+<div style="max-width:760px">{{COVER}}</div>
+<div class="legend"><span><i style="--c:var(--ok)"></i>cell has 2 episodes (target)</span><span><i style="--c:var(--half)"></i>1 episode</span><span><i style="--c:var(--bad)"></i>empty</span></div>
+<div class="grid" style="--w:200px">{{DOTS}}</div>
+<p class="sub">Dots: blue = synthetic, stars = 10 source demos, yellow = benchmark spawn area. 3 cm cells.</p></section>
+
+<section><h2>Camera: how close is our estimate to the true camera?</h2>
+<div class="legend"><span><i style="--c:var(--start)"></i>start (<code>--search</code>, used by R12)</span><span><i style="--c:var(--refined)"></i>after <code>--refine</code></span><span><i style="--c:var(--truth)"></i>true camera</span></div>
+<div class="two"><div>{{DUMBBELL}}</div>
+<div>{{SCATTER}}<p class="sub">The only score we have on real data (edge distance) does not predict the true error: stack blocks three is at 9.6 px edge but 2.6 px true.</p></div></div>
+<p class="sub" style="margin-top:12px">Robot outline drawn with each camera on a source frame. Where blue sits on green, the camera is right.</p>
+<div class="grid" style="--w:260px;margin-top:8px">{{CAMS}}</div></section>
+
+<section><h2>Unsolved problems</h2>
+<div class="probs">
+<div class="prob new"><span class="tag">new · seen in the clips</span><h3>Arm breaks up in the body view during the approach</h3>
+<img src="status_media/still_handover_60.jpg" alt="handover frame 60 source vs synthetic" style="width:100%;border-radius:8px">
+<p>Handover, frame 60: the synthetic arm is in pieces with a white smear. This episode passed every R12 check.</p>
+<p class="nx">Next: count how often it happens (rendered arm vs expected arm silhouette, per frame); not measured yet.</p></div>
+
+<div class="prob"><h3>move_can_pot: camera stuck at {{MCP}} px, only 5 episodes</h3>
+<img src="status_media/cam_aloha_move_can_pot.jpg" alt="move_can_pot camera overlay" style="width:100%;border-radius:8px">
+<p>Refinement stops early; 10 of 15 cells stay empty.</p><p class="nx">Next: find out why (start camera? masks of the pot?).</p></div>
+
+<div class="prob"><h3>Franka: refinement needs a good start</h3>
+<img src="status_media/cam_franka_place_empty_cup.jpg" alt="franka camera overlay" style="width:100%;border-radius:8px">
+<p>Start was the raw guess (8 cm, 8° off) and the table fit failed. Blue = red here: nothing was adopted.</p><p class="nx">Next: one test with a better start to split "bad start" from "Franka masks".</p></div>
+
+<div class="prob"><h3>Real data (OpenArm): camera cannot be checked</h3>
+<img src="status_media/cam_openarm_pringles.jpg" alt="openarm camera overlay" style="width:100%;border-radius:8px">
+<p>Same command runs (27 min); the camera moved 2.2 cm / 2.2°. Edge distance ~{{OA}} px, no true camera to compare.</p><p class="nx">Next: one photo of a printed ChArUco board per camera setup.</p></div>
+
+<div class="prob"><h3>Object box 2–3× too big with our camera</h3>
+<img src="status_media/box_r14.jpg" alt="object box fitted vs recorded camera" style="width:100%;border-radius:8px">
+<p>Top: our camera, the red region (what we think is the object) spreads far beyond the block. Bottom: true camera, tight.</p><p class="nx">Next: better camera first; then SAM 3D shape.</p></div>
+
+<div class="prob"><h3>Rendering is the bottleneck</h3>{{TIMING}}
+<p>76 % of the time is rendering, and 2 of every 3 renders are thrown away.</p><p class="nx">Next: select before rendering (<code>preselect_render.py</code> exists), ~3× faster.</p></div>
+
+<div class="prob"><h3>Camera setups we don't support yet</h3><div class="tw"><table>
+<tr><td>one fixed camera (top / front / side)</td><td class="y">works</td></tr>
+<tr><td>+ wrist cameras</td><td class="p">rendered if the wrist check passes, else copied + flagged</td></tr>
+<tr><td>2+ fixed cameras</td><td class="n">only one drawn</td></tr>
+<tr><td>wrist cameras only</td><td class="n">no (object positions need a fixed camera)</td></tr>
+<tr><td>single arm</td><td class="p">by design, untested (LIBERO)</td></tr></table></div></div>
+</div></section>
+
+<section><h2>Your decisions</h2><ol>
+<li>Require one ChArUco photo per camera setup for real data?</li>
+<li>Run "perfect inputs first" on one RoboTwin task (needs the RoboTwin asset download)?</li>
+<li>Switch to select-before-render?</li>
+</ol></section>
+</main></body></html>

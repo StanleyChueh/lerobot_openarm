@@ -1,0 +1,4 @@
+{"source": "Recon proxy dims (ep0 of the first group) vs RoboTwin envs/*.py",
+ "handover_block": {"block": {"proxy_m": [0.173, 0.123, 0.2], "true_m": [0.06, 0.06, 0.2]}},
+ "stack_blocks_two": {"block_a": {"proxy_m": [0.106, 0.054, 0.05], "true_m": [0.05, 0.05, 0.05]}, "block_b": {"proxy_m": [0.084, 0.067, 0.05], "true_m": [0.05, 0.05, 0.05]}},
+ "pick_dual_bottles": {"bottle_l": {"proxy_m": [0.19, 0.055, 0.08], "true": "001_bottle model_id 13"}, "bottle_r": {"proxy_m": [0.275, 0.092, 0.08], "true": "001_bottle model_id 16"}}}

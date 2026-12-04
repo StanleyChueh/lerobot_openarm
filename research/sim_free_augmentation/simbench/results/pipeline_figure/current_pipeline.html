@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sfagen Pipeline: v01 vs Now</title>
+<style>
+:root{--ink:#24364a;--muted:#5b6475;--line:#d9dde4;--card:#f7f8fa;--teal:#187e75;--blue:#3465ae;--orange:#c66435;--new:#fff4e8}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:15px/1.55 Helvetica,Arial,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 60px}h1{font-size:27px;margin:0 0 4px}h2{font-size:21px;margin:34px 0 8px;border-bottom:2px solid var(--line);padding-bottom:4px}
+.sub{color:var(--muted)}a{color:var(--blue)}code{background:#f0f2f5;padding:1px 4px;border-radius:4px;font-size:13px}
+figure{margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}figure img{width:100%;display:block}figcaption{color:var(--muted);font-size:13.5px;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}th{background:#f0f2f5}
+td.new{background:var(--new)}.tag{display:inline-block;font-size:11.5px;font-weight:bold;border-radius:9px;padding:0 7px;color:#fff;margin-left:4px}
+.d{background:var(--teal)}.c{background:var(--orange)}.box{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--teal);border-radius:10px;padding:12px 16px;margin:12px 0}
+ol li{margin:4px 0}.note{background:#fff8e6;border:1px solid #f0d9a0;border-radius:8px;padding:10px 12px;font-size:14px}
+@media (max-width:760px){table{font-size:13px}}
+</style></head><body><main>
+<h1>sfagen pipeline: the v01 figure vs the current pipeline</h1>
+<p class="sub">2026-11-30. Same five-panel style as the v01 paper figure. Back to <a href="index.html">pipeline figures</a> · <a href="method.html">equations</a>.</p>
+
+<h2>1 · Side by side</h2>
+<figure><img src="media/v01_pipeline.png" alt="v01 pipeline"><figcaption><b>v01</b> (the figure your professor has): OpenArm Pringles, Nov 12. Built by <code>sfagen_visual_guide/scripts/make_paper_flowchart.py</code>.</figcaption></figure>
+<figure><img src="current_pipeline.png" alt="current pipeline"><figcaption><b>Now</b>: RoboTwin Aloha handover. (a) source demo 1, frame 150; (b) arm (blue) + object (orange) SAM2 masks; (c) gripper path of source vs edited (block moved 12.5 cm; episode 276 → 359 frames at the same speed); (d) R16 renderer (refined camera + arm colour bank); (e) exported episode 15 (body + both wrists).
+Download: <a href="current_pipeline.pdf">PDF</a> · <a href="current_pipeline.svg">SVG</a> · <a href="current_pipeline.png">PNG 600 dpi</a> · provenance <a href="current_pipeline_PROVENANCE.json">JSON</a>.</figcaption></figure>
+<div class="note"><b>Honest caveat for (d)/(e):</b> the exported data in (e) is R12, made <i>before</i> the R16 camera fix. (d) is the current renderer on a benchmark frame (re-rendering a real frame from another real frame). No dataset has been regenerated with the full current pipeline yet (about 4.3 GPU-h; needs your go).</div>
+
+<h2 id="side-by-side">1b · Previous vs current, side by side (same demo)</h2>
+<p>Same video, both pipelines: RoboTwin Aloha <b>handover_block, source demo 3</b>. <b style="color:#d33333">Left = previous</b> (R12, what your professor described). <b style="color:#2f5ea8">Right = current</b>. <span style="color:#2f9e44">Green</span> always marks where the robot really is (from the simulator; used only for checking).</p>
+
+<div class="box" style="border-left-color:#d33333"><b>① Camera: is the robot model drawn in the right place?</b><br>
+<span class="sub">What to look at: the <b style="color:#d33333">red</b> outline floats beside the real arm; the <b style="color:#2f5ea8">blue</b> one sits on it. Every later step uses this outline, so a misplaced outline means misplaced masks and a misplaced redrawn arm.</span>
+<video src="compare/camera_side_by_side.mp4" controls loop muted playsinline autoplay style="width:100%;margin-top:8px;border-radius:6px"></video>
+<p style="margin:6px 0 0">Camera error: previous <b>35.3 px</b> → current <b>1.0 px</b>. Drawn robot overlapping the true robot (median over 274 frames): <b>0.40 → 0.91</b>. Still frames: <a href="compare/camera_keyframes.jpg">frames 10 / 55 / 115 / 195</a>.</p></div>
+
+<div class="box" style="border-left-color:#c0631a"><b>② Segmentation: which pixels are “arm” and which are “object”?</b><br>
+<span class="sub">What to look at: on the left, the “object” (orange) includes table patches and shadow far from the block, and at the start the arm isn’t labelled at all. On the right, orange is the block and blue is the arm. The yellow box (object proxy) is still wider than the block in both; that is the open problem being fixed now (R17).</span>
+<video src="compare/segmentation_side_by_side.mp4" controls loop muted playsinline autoplay style="width:100%;margin-top:8px;border-radius:6px"></video>
+<p style="margin:6px 0 0">Pixels labelled “object” before the grasp (median): previous <b>29,770</b> → current <b>15,000</b>. Arm mask overlapping the true robot (median): <b>0.39 → 0.83</b>. Still frames: <a href="compare/segmentation_keyframes.jpg">frames 10 / 55 / 115 / 195</a>.</p>
+<img src="compare/compare_chart.png" alt="per-frame comparison" style="width:100%;max-width:900px;margin-top:8px"></div>
+
+<div class="box" style="border-left-color:#2f5ea8"><b>③ Result: the redrawn (synthetic) video</b><br>
+<span class="sub">What to look at: the top row (previous) loses most of the arm when it moves; the bottom row (current camera + arm colour bank) keeps the arm together. Holes on the gripper remain.</span>
+<video src="../r16/showcase_media/render_before_after.mp4" controls loop muted playsinline style="width:100%;max-width:760px;margin-top:8px;border-radius:6px;display:block"></video>
+<p style="margin:6px 0 0">Handover demo 9 (from the R16 report). Arm pixels missing: 14% → 9%; image quality vs the simulator frame: 15.0 → 20.4 dB. Not a perfectly matched pair: each camera reconstructs the scene a little differently, so the chosen target positions differ.</p></div>
+
+<div class="note"><b>Exactly what each side is.</b> <i>Previous</i> = R12’s own cached camera, masks and object box for this demo, unchanged. <i>Current</i> = the outline drawn with the R16 shared Aloha camera. The current masks come from the current mask settings, cached by the R14 pilot with the simulator’s recorded camera as the SAM2 prompt; that camera is 1.0 px from the R16 one. I did not re-run SAM2 with the R16 camera, because the GPU was busy with the other session. Script: <code>compare_pipelines.py</code> (loads caches only; numbers in <a href="compare/compare.json">compare/compare.json</a>).</div>
+
+<h2>2 · Your professor’s reading of stage (b): right for v01, partly changed now</h2>
+<p>“The body camera is used to segment, then the object proxy is used for the target-object segment.” That is <b>exactly what v01 and the latest data (R12) do</b>. Only the body camera is used, and wrist cameras are never segmented. The current code keeps the same idea but changes two things: <b>the camera is fitted first</b>, and <b>the proxy only tells SAM2 where to look</b>; SAM2 draws the object’s edge.</p>
+<p><b>Every step with its own images and result:</b> <a href="stage_b.html">stage_b.html</a></p>
+<div class="box"><b>Stage (b) today, in order</b> (all on the body camera):
+<ol>
+<li><b>Camera.</b> Point tracks + recorded joints give the camera, then contour ICP on the arm masks refines it, pooled over every task of the rig (intrinsics fixed). <span class="tag c">changed</span> <a href="#camera">→ explained step by step, with images and animations</a></li>
+<li><b>Table height.</b> Lowest arm point − 5 mm. <span class="tag d">same</span></li>
+<li><b>Robot silhouette.</b> URDF + joints projected with that camera, so the code knows which pixels are the robot. <span class="tag d">same</span></li>
+<li><b>Object proxy.</b> The object = what <i>disappears</i> from frame 0 once it is picked up, searched near the gripper’s projected grasp point, giving a 3D box or cylinder. <span class="tag d">same</span> (the box is 2–3× too big; a fix, R17, is in progress)</li>
+<li><b>Holder timeline.</b> Who holds the object when, from gripper events and kinematics. <span class="tag d">same</span></li>
+<li><b>Clean plate.</b> Median of robot- and object-free pixels. <span class="tag d">same</span></li>
+<li><b>Arm masks.</b> SAM2 video tracks prompted every 15 frames from the projected URDF. Now each link’s prompt is the SAM2 candidate that agrees best with the link outline. <span class="tag c">changed</span></li>
+<li><b>Object masks.</b> v01/R12: background difference inside the dilated proxy outline, minus the robot. Now: the object is its own SAM2 track, prompted by the proxy outline, and it competes with the arm tracks for each pixel. <span class="tag c">changed</span></li>
+</ol></div>
+
+<h2 id="camera">2b · The camera step, explained</h2>
+<p><b>What “the camera” means here.</b> The pipeline knows where every part of the robot is in 3D (from the recorded joints + URDF). To use that in the video it must know <b>where the camera stands, where it points, and how much it zooms</b>. Then any 3D point can be turned into a pixel. Every later step depends on this mapping: which pixels are the arm, where the object is, and where to redraw the arm. Nobody gives us the camera position, so we work it out from the demos themselves.</p>
+<figure><img src="camera/cams.png" alt="four candidate cameras"><figcaption>RoboTwin Franka place_empty_cup, frame 89. <b style="color:#2f9e44">Green</b> = robot outline drawn with the simulator’s recorded camera (used <i>only to score</i>, never to fit). The coloured outline is drawn with each candidate camera. From left: the starting guess (40.5 px off), the old method (17.1 px), the new step 1 (3.8 px) and step 2 (0.9 px). At 0.9 px the two outlines are on top of each other.</figcaption></figure>
+
+<h3 style="margin-top:22px">Why the old method failed: zoom and distance look the same</h3>
+<p>The old method (v01, R12) tried cameras until the drawn robot <b>outline overlapped</b> the robot in the image as much as possible. The trap: a camera that is <i>further back but zoomed in</i> draws almost the same outline as the true one. Only things at different heights (the arm lifted above the table) separate them, and only slightly. Try it:</p>
+<div style="border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff">
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px">
+<label>Move the candidate camera back: <input id="dz" type="range" min="-30" max="30" value="15" step="1" style="vertical-align:middle;width:180px"> <b id="dzv">15 cm</b></label>
+<span>(zoom is adjusted so the table looks identical)</span><button id="play" style="margin-left:auto">pause</button></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:8px">
+<canvas id="side" width="460" height="300" style="width:100%;border:1px solid var(--line);border-radius:6px"></canvas>
+<canvas id="img" width="460" height="300" style="width:100%;border:1px solid var(--line);border-radius:6px"></canvas></div>
+<div style="display:flex;flex-wrap:wrap;gap:24px;font-size:14px;margin-top:6px"><span>Block outline overlap (old score): <b id="iou">–</b></span><span>Gripper track error (new score): <b id="terr">–</b></span></div>
+<p class="sub" style="font-size:13px;margin:6px 0 0"><b>Toy illustration</b> (a pinhole camera looking down at a table; not our data). Left: side view, <span style="color:#2f9e44">green</span> = true camera, <span style="color:#d33333">red</span> = candidate. Right: what each camera sees. The block on the table overlaps almost perfectly at any setting, so the outline score can’t tell the cameras apart. The gripper moving up and down drifts apart: its track error grows with every centimetre the camera is wrong.</p></div>
+<figure><img src="camera/sweep.png" alt="sweep"><figcaption><b>Same test on real data</b> (Franka episode 2): start from the recorded camera, move it back or forward along its viewing direction, and adjust the zoom to match. <b>Left</b>, the old outline score is <i>not</i> best at the true camera: it keeps improving as the camera moves 25 cm closer with a wider lens (IoU 0.368 vs 0.333 at the truth). The old search was pulled toward wrong cameras like this (R13: 4–12 cm off on Aloha). <b>Right</b>, the track score is lowest at the true camera. It is flat between −10 and 0 cm, though, which is why step 2 exists. This is also why the zoom is <b>fixed to the camera’s own value</b> (simulator config; RealSense factory value on OpenArm): if zoom is free, distance can’t be recovered from images. When R16 tried fitting the zoom, the handover camera drifted to 0.70×.</figcaption></figure>
+
+<h3 style="margin-top:22px">Step 1: point tracks + recorded joints</h3>
+<p><b>Idea in one sentence:</b> pick small textured spots on the moving robot and follow them through the video. Each spot is glued to some robot part, and we know exactly where every part is in every frame (from the joints), so only the right camera can explain all the followed spots at once.</p>
+<ol>
+<li><b>Follow spots</b> (KLT optical flow) on anything that moves; each followed spot is a <i>track</i>. Episode 2 gives 580 tracks.</li>
+<li>For a candidate camera, ask for each track: <i>is there one fixed point on one robot part that, carried along by that part’s known motion and drawn by this camera, lands on the track in every frame?</i> The point must also lie on that part’s surface (URDF mesh).</li>
+<li>The candidate’s score = how far the best such point misses its track, averaged over all tracks. A wrong camera can’t make the points follow the real motion; the right one can.</li>
+<li>Try 300 random cameras around the guess (±15°, ±15 cm), then polish the best five with least squares.</li></ol>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px">
+<figure><video src="../r16/showcase_media/tracks_franka.mp4" controls loop muted playsinline style="width:100%"></video><figcaption><b>Video</b>: tracks on a Franka demo (R16). Each coloured line is a followed spot. No silhouette is needed, so this works even when only part of the arm is visible.</figcaption></figure>
+<figure><img src="camera/track_paths.png" alt="track paths"><figcaption><b>Two real tracks</b>, zoomed. Dashed = where the spot really went. <span style="color:#2f5ea8">Blue</span> = the best rigid robot point under the found camera: it follows the track (1.7–1.9 px). <span style="color:#d33333">Red</span> = the same under the 8 cm / 8° wrong camera: it can’t (8.2–9.7 px).</figcaption></figure></div>
+<figure><img src="camera/track_cdf.png" alt="track error distribution" style="max-width:640px"><figcaption><b>All 580 tracks</b>, per-track error for each camera (curve further left = better). Bad cameras separate clearly (guess 9.9 px, old search 8.5 px), but the tracks camera, the final camera and the recorded camera are <b>indistinguishable</b> (6.8 px). Likely cause (not tested): many tracks sit on shadows, the cup or blurred edges, and those errors don’t shrink with a better camera. So tracks reliably get <b>close</b> (here 40.5 → 3.8 px), but can’t do the last few pixels.</figcaption></figure>
+
+<h3 style="margin-top:22px">Step 2: contour ICP on the arm masks</h3>
+<p><b>Idea:</b> now that the camera is close, compare <b>edges</b>. SAM2 gives the arm’s pixel mask (<span style="color:#d4a800">yellow edge</span>). The current camera draws the robot outline (<span style="color:#2f5ea8">blue</span>). ICP (iterative closest point) repeats:</p>
+<ol><li><b>Pair</b> each outline pixel with the nearest mask-edge pixel, if it is within a search radius τ (<span style="color:#d33333">red lines</span>). Pixels on the image border and next to the object are skipped (those are not robot edges).</li>
+<li><b>Solve</b> for the camera pose that brings each 3D robot point behind an outline pixel onto its paired edge pixel (PnP, zoom fixed).</li>
+<li><b>Shrink τ</b> 40 → 30 → 20 → 15 → 10 → 7 → 5 → 3 px, three rounds each, so far-away wrong matches stop counting.</li></ol>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px">
+<figure><video src="camera/icp.mp4" controls loop muted playsinline autoplay style="width:100%"></video><figcaption><b>Animation</b> (real data, episode 2, starting from the step-1 camera): each frame is one ICP round. Watch the red pair lines shorten as the blue outline slides onto the yellow edge. <a href="camera/icp.gif">GIF version</a>.</figcaption></figure>
+<figure><img src="camera/icp_steps.png" alt="icp steps"><figcaption><b>What the animation shows in numbers.</b> Left: the edge distance ICP minimises keeps falling. Right: the true error falls from 3.8 to <b>0.82 px in 4 rounds</b>, then <b>rises again to 2.7 px</b>. Fitted to one episode, ICP likely starts fitting that episode’s mask mistakes; in this episode the SAM2 mask runs 5–10% smaller than the arm, which I haven’t tested as the cause. That is why the real pipeline (a) pools edge pairs from many episodes and tasks, and (b) keeps an update only if the edge distance on <i>held-out</i> episodes improves. With both, the final Franka camera is 0.95 px.</figcaption></figure></div>
+
+<h3 style="margin-top:22px">“Pooled over every task of the rig”</h3>
+<p>All tasks recorded on one robot setup (a <b>rig</b>) share the same physical camera, so we fit <b>one</b> camera from all of them together instead of one per task. A single task can leave the camera ambiguous. In Franka move_can_pot only the hand ever shows, cropped in a corner, so on its own the per-task fit was 21° off (83 px). Pooled, its edge pairs are fitted together with tasks that show the arm from many angles.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px">
+<figure><video src="../r16/showcase_media/outline_franka_move_can_pot.mp4" controls loop muted playsinline style="width:100%"></video><figcaption><b>Video</b>: Franka move_can_pot with the robot outline. Only the hand appears, in the top-left corner: too little to pin the camera from this task alone.</figcaption></figure>
+<figure><img src="../r16/showcase_media/grid_cameras.jpg" alt="grid"><figcaption>All 12 tasks. Green = recorded camera, red = old per-task camera, blue = the one rig camera (on top of green).</figcaption></figure></div>
+<table style="margin-top:8px"><tr><th>Rig</th><th>Old per-task camera error (px)</th><th>One camera per rig (px)</th></tr>
+<tr><td>Aloha (7 tasks)</td><td>7.1 · 11.6 · 14.4 · 14.6 · 15.8 · 25.8 · 35.3</td><td><b>1.0</b> for all 7</td></tr>
+<tr><td>Franka (5 tasks)</td><td>28.4 · 40.5 · 40.5 · 40.5 · 82.9</td><td><b>1.6</b> for all 5</td></tr></table>
+<p class="sub">Error = median pixel difference vs the simulator’s recorded camera, over points at table height (R16 metric). The recorded camera is never used for fitting. Within the 5 px gate: 0/12 tasks before, 12/12 after.</p>
+<div class="note"><b>Summary of the camera step:</b> start from a rough guess (40.5 px off) → <b>point tracks</b> get close without needing a clean silhouette (3.8 px) → <b>contour ICP</b> on the SAM2 arm edges does the last pixels, <b>pooled over the rig</b> and stopped by held-out episodes (0.95 px; 1.6 px for one shared Franka camera) → zoom is never fitted, because zoom and distance can’t be separated from images. <b>Not yet verified on the real OpenArm</b>, where there is no recorded camera to check against; one ChArUco board photo would settle it.</div>
+<p class="code sub" style="font-size:12.5px">Code: <code>sfagen/track_calib.py</code> (step 1), <code>sfagen/calibrate.py</code> <code>contour_pairs</code> / <code>contour_icp</code> / <code>refine</code> (step 2), <code>simbench/tools/r16_*</code> (rig pooling). This page’s media: <code>camera_explainer.py</code> (one episode from cached masks, ~3 min GPU, written only to a scratch copy); numbers in <a href="camera/camera.json">camera/camera.json</a>.</p>
+
+<script>
+(() => {
+  const side = document.getElementById('side').getContext('2d'), img = document.getElementById('img').getContext('2d');
+  const dz = document.getElementById('dz'), dzv = document.getElementById('dzv'), iouE = document.getElementById('iou'), terrE = document.getElementById('terr');
+  const Z0 = 1.0, F0 = 260, W = 460, H = 300; let t = 0, playing = true, trail = [];
+  const block = { x: 0.12, w: 0.06, h: 0.08 };                       // a block on the table (metres)
+  const grip = s => ({ x: -0.25 + 0.5 * s, h: 0.04 + 0.30 * Math.abs(Math.cos(Math.PI * s)) });   // gripper moves across, dips to the table
+  const proj = (x, h, d) => { const Z = Z0 + d, f = F0 * Z / Z0; return W / 2 + f * x / (Z - h); };  // camera above the table, zoom-matched
+  function boxIoU(d) { const a0 = proj(block.x - block.w / 2, 0, 0), a1 = proj(block.x + block.w / 2, block.h, 0), b0 = proj(block.x - block.w / 2, 0, d), b1 = proj(block.x + block.w / 2, block.h, d);
+    const i = Math.max(0, Math.min(a1, b1) - Math.max(a0, b0)), u = Math.max(a1, b1) - Math.min(a0, b0); return i / u; }
+  function draw() {
+    const d = +dz.value / 100; dzv.textContent = dz.value + ' cm'; const s = (Math.sin(t) + 1) / 2, g = grip(s);
+    // side view
+    side.clearRect(0, 0, W, H); side.fillStyle = '#fff'; side.fillRect(0, 0, W, H);
+    const sx = x => W / 2 + x * 500, sy = h => H - 30 - h * 170;
+    side.fillStyle = '#d9c7a8'; side.fillRect(0, sy(0), W, 30); side.fillStyle = '#c0631a'; side.fillRect(sx(block.x - block.w / 2), sy(block.h), block.w * 500, block.h * 170);
+    const cam = (dd, col) => { const y = sy(Z0 + dd) + 0; side.fillStyle = col; side.fillRect(sx(0) - 9, y - 8, 18, 12);
+      side.strokeStyle = col; side.globalAlpha = .55; side.beginPath(); side.moveTo(sx(0), y); side.lineTo(sx(g.x), sy(g.h)); side.stroke(); side.globalAlpha = 1; };
+    cam(0, '#2f9e44'); cam(d, '#d33333'); side.fillStyle = '#2f5ea8'; side.beginPath(); side.arc(sx(g.x), sy(g.h), 6, 0, 7); side.fill();
+    side.fillStyle = '#1d2433'; side.font = '12px Helvetica'; side.fillText('side view (not to scale)', 8, 16); side.fillText('gripper', sx(g.x) + 9, sy(g.h) - 6);
+    // image view
+    img.clearRect(0, 0, W, H); img.fillStyle = '#f4f5f7'; img.fillRect(0, 0, W, H); img.font = '12px Helvetica'; img.fillStyle = '#1d2433'; img.fillText('what each camera sees (top-down image, x axis)', 8, 16);
+    for (const [dd, col] of [[0, '#2f9e44'], [d, '#d33333']]) { const a = proj(block.x - block.w / 2, 0, dd), b = proj(block.x + block.w / 2, block.h, dd);
+      img.strokeStyle = col; img.lineWidth = 2; img.strokeRect(a, 190, b - a, 50); }
+    img.fillStyle = '#1d2433'; img.fillText('block on the table', proj(block.x, 0, 0) - 40, 258);
+    const ut = proj(g.x, g.h, 0), uc = proj(g.x, g.h, d); trail.push([ut, uc]); if (trail.length > 90) trail.shift();
+    trail.forEach(([a, b], i) => { img.globalAlpha = i / trail.length; img.fillStyle = '#2f9e44'; img.fillRect(a - 1, 80, 3, 3); img.fillStyle = '#d33333'; img.fillRect(b - 1, 100, 3, 3); }); img.globalAlpha = 1;
+    img.fillStyle = '#2f9e44'; img.beginPath(); img.arc(ut, 81, 6, 0, 7); img.fill(); img.fillStyle = '#d33333'; img.beginPath(); img.arc(uc, 101, 6, 0, 7); img.fill();
+    img.fillStyle = '#1d2433'; img.fillText('gripper seen by true camera', 8, 60); img.fillText('gripper seen by candidate', 8, 128);
+    let err = 0; for (let k = 0; k <= 40; k++) { const q = grip(k / 40); err += Math.abs(proj(q.x, q.h, 0) - proj(q.x, q.h, d)); } err /= 41;
+    iouE.textContent = (100 * boxIoU(d)).toFixed(1) + ' %'; terrE.textContent = err.toFixed(1) + ' px';
+  }
+  function loop() { if (playing) { t += 0.03; draw(); } requestAnimationFrame(loop); }
+  dz.addEventListener('input', () => { trail = []; draw(); }); document.getElementById('play').addEventListener('click', e => { playing = !playing; e.target.textContent = playing ? 'pause' : 'play'; });
+  draw(); loop();
+})();
+</script>
+
+<h2>3 · What changed, and why</h2>
+<table><tr><th>Panel</th><th>v01 (old figure)</th><th>R12 (latest data)</th><th>Now (current code)</th><th>Why we changed (evidence)</th></tr>
+<tr><td>(a) inputs</td><td>OpenArm, demos + URDF + camera intrinsics</td><td>+ RoboTwin Aloha, 7 tasks</td><td class="new">+ Franka (5 tasks) from its URDF only, no per-robot code</td><td>Paper claim “any robot from URDF + demos”. Franka FK matches recorded poses to 0.5–1.5 mm (R13).</td></tr>
+<tr><td>(b) camera</td><td>Silhouette-overlap (IoU) search per task</td><td>same as v01</td><td class="new">Point tracks + joints, then contour ICP; one camera per rig; intrinsics fixed</td><td>The IoU camera <i>looked</i> right (IoU 0.43 vs 0.49 for the true camera) but was 4–12 cm / 3.6–8.8° off on Aloha and 16 cm / 18° on Franka (depth/zoom ambiguity, R13). That caused gripper pieces next to the object at frame 0 (R14). Within 5 px: 0/12 tasks → 12/12; render +3.6 dB (R16).</td></tr>
+<tr><td>(b) arm masks</td><td>SAM2, URDF-outline prompts</td><td>same as v01</td><td class="new">SAM2, prompts chosen by agreement with each link</td><td>Filled outlines made SAM2 include the table between links (R06).</td></tr>
+<tr><td>(b) object masks</td><td>Background difference inside proxy outline</td><td>same as v01</td><td class="new">Own SAM2 track, proxy outline as prompt</td><td>The difference mask also takes the arm’s shadow and gripper bits: 39k px labelled “block” vs a 7–15k px block (R12/R14). Gold frames passing: 0/18 → 17/18 with SAM2 tracks + the refined camera (R05–R06).</td></tr>
+<tr><td>(b) object proxy</td><td>What-disappears box</td><td>same</td><td>same (R17 box fit in progress)</td><td>Still the weakest piece: 2–3× too big (handover block 17×12 cm vs 6×6 cm).</td></tr>
+<tr><td>(c) targets</td><td>Hand-listed shifts (e.g. +5 cm)</td><td class="new">3 cm grid from the demos, filled where the table is empty</td><td>same as R12</td><td>Front of the table was 6× denser than the rear (R03/R04/R11).</td></tr>
+<tr><td>(c) motion</td><td>Cartesian blend + IK, same length</td><td class="new">Exact IK near grasp + joint-space blend; same speed, longer episode</td><td>same as R12</td><td>RoboTwin 0/439 passed with the Cartesian blend (folded start pose twists the wrist) → joint blend (R02; OpenArm 92 → 154/416). Keeping the length forced faster motion; same speed halved empty cells on handover, 32 → 16% (R12).</td></tr>
+<tr><td>filter</td><td>Kinematic filter: limits, speed/accel, clearance vs source</td><td class="new">+ swept-collision certificate (20 mm), visibility, timing</td><td>same as R12</td><td>Arm–body collision was never actually checked (a name bug): 35/100 selected v04 episodes had modelled body contact. Certificate: 100/100 certified (R08).</td></tr>
+<tr><td>selection</td><td>none (all passing edits)</td><td class="new">Q = 2 per 3 cm cell, emptiest first</td><td class="new">same, but <b>before</b> rendering</td><td>Even coverage (rear cells 4.0 → 9.7, R04). Rendering only the selected edits: 726 → 260 GPU-min (R16).</td></tr>
+<tr><td>(d) render</td><td>3-D warp + view borrowing + hole fill</td><td>same as v01</td><td class="new">+ arm colour bank</td><td>+1.7 dB, and arm pixels missing 14 → 9% (R16). Gripper holes remain.</td></tr>
+<tr><td>(e) dataset</td><td>LeRobot v3.0; body warped, wrists copied + flags</td><td>same, even coverage</td><td>same</td><td>Rendered wrists still fail their registered gate, so they stay copied.</td></tr></table>
+<p class="sub">Shaded cells = where that change first appeared. In one sentence: R12 changed <b>(c)</b> and the filter; the current code changes <b>(b)</b> and <b>(d)</b>, because the camera, not the masks, turned out to be the root cause of the visual errors.</p>
+</main></body></html>

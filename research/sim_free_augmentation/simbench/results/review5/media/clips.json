@@ -1,0 +1,142 @@
+[
+ {
+  "label": "aloha_handover",
+  "file": "aloha_handover_ep12.mp4",
+  "episode": 12,
+  "source_episode": 1,
+  "shift_cm": [
+   0.9,
+   -0.5
+  ],
+  "frames": 276,
+  "source_frames": 276,
+  "variation": "block_target_001",
+  "task": "Pick up the red block using the left arm, give it to the right arm, and place it on the blue pad."
+ },
+ {
+  "label": "aloha_handover",
+  "file": "aloha_handover_ep74.mp4",
+  "episode": 74,
+  "source_episode": 7,
+  "shift_cm": [
+   -1.7,
+   2.4
+  ],
+  "frames": 280,
+  "source_frames": 280,
+  "variation": "block_target_058",
+  "task": "Pick up the red block using the left arm, give it to the right arm, and place it on the blue pad."
+ },
+ {
+  "label": "aloha_handover",
+  "file": "aloha_handover_ep83.mp4",
+  "episode": 83,
+  "source_episode": 8,
+  "shift_cm": [
+   -5.2,
+   0.7
+  ],
+  "frames": 288,
+  "source_frames": 288,
+  "variation": "block_target_083",
+  "task": "Pick up the red block using the left arm, give it to the right arm, and place it on the blue pad."
+ },
+ {
+  "label": "aloha_handover",
+  "file": "aloha_handover_ep45.mp4",
+  "episode": 45,
+  "source_episode": 4,
+  "shift_cm": [
+   7.4,
+   1.0
+  ],
+  "frames": 304,
+  "source_frames": 293,
+  "variation": "block_target_052",
+  "task": "Pick up the red block using the left arm, give it to the right arm, and place it on the blue pad."
+ },
+ {
+  "label": "aloha_handover",
+  "file": "aloha_handover_ep35.mp4",
+  "episode": 35,
+  "source_episode": 3,
+  "shift_cm": [
+   3.1,
+   11.8
+  ],
+  "frames": 337,
+  "source_frames": 274,
+  "variation": "block_target_024",
+  "task": "Pick up the red block using the left arm, give it to the right arm, and place it on the blue pad."
+ },
+ {
+  "label": "franka_stack_blocks_two",
+  "file": "franka_stack_blocks_two_ep76.mp4",
+  "episode": 76,
+  "source_episode": 6,
+  "shift_cm": [
+   -0.7,
+   -1.2
+  ],
+  "frames": 198,
+  "source_frames": 198,
+  "variation": "block_a_target_038",
+  "task": "Relocate red block to the middle and place green block on it."
+ },
+ {
+  "label": "franka_stack_blocks_two",
+  "file": "franka_stack_blocks_two_ep99.mp4",
+  "episode": 99,
+  "source_episode": 7,
+  "shift_cm": [
+   5.0,
+   -0.4
+  ],
+  "frames": 199,
+  "source_frames": 199,
+  "variation": "block_a_target_084",
+  "task": "Relocate red block to the middle and place green block on it."
+ },
+ {
+  "label": "franka_stack_blocks_two",
+  "file": "franka_stack_blocks_two_ep19.mp4",
+  "episode": 19,
+  "source_episode": 1,
+  "shift_cm": [
+   6.6,
+   4.5
+  ],
+  "frames": 202,
+  "source_frames": 202,
+  "variation": "block_a_target_065",
+  "task": "Relocate red block to the middle and place green block on it."
+ },
+ {
+  "label": "franka_stack_blocks_two",
+  "file": "franka_stack_blocks_two_ep41.mp4",
+  "episode": 41,
+  "source_episode": 2,
+  "shift_cm": [
+   6.9,
+   7.3
+  ],
+  "frames": 203,
+  "source_frames": 203,
+  "variation": "block_a_target_075",
+  "task": "Relocate red block to the middle and place green block on it."
+ },
+ {
+  "label": "franka_stack_blocks_two",
+  "file": "franka_stack_blocks_two_ep103.mp4",
+  "episode": 103,
+  "source_episode": 8,
+  "shift_cm": [
+   -10.7,
+   -5.5
+  ],
+  "frames": 200,
+  "source_frames": 200,
+  "variation": "block_a_target_002",
+  "task": "Relocate red block to the middle and place green block on it."
+ }
+]

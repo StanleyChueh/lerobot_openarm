@@ -1,0 +1,348 @@
+{
+ "configs": [
+  "setup_click_alarmclock_cfg_L",
+  "setup_click_alarmclock_cfg_R",
+  "setup_handover_mic_cfg_L",
+  "setup_handover_mic_cfg_R",
+  "setup_move_playingcard_away_cfg_L",
+  "setup_move_playingcard_away_cfg_R",
+  "setup_pick_dual_bottles_cfg_LR",
+  "setup_place_burger_fries_cfg_LR",
+  "setup_place_empty_cup_cfg_L",
+  "setup_place_empty_cup_cfg_R",
+  "setup_place_object_stand_cfg_L",
+  "setup_place_object_stand_cfg_R",
+  "setup_put_object_cabinet_cfg_LR",
+  "setup_stack_blocks_three_cfg_LLR",
+  "setup_stack_blocks_three_cfg_LRL",
+  "setup_stack_blocks_three_cfg_RLL",
+  "setup_stack_blocks_three_cfg_RRL",
+  "setup_turn_switch_cfg_L",
+  "setup_turn_switch_cfg_R"
+ ],
+ "seconds": {
+  "tracks_and_silhouette_data": 168.6287648677826,
+  "coarse": 349.2080159187317,
+  "refine": 188.12074756622314,
+  "total": 544.1215164661407
+ },
+ "flags": {
+  "intrinsics": "trusted",
+  "track_max": 600,
+  "track_samples": 100,
+  "track_starts": 2,
+  "track_nfev": 50,
+  "sil_samples": 200,
+  "sil_starts": 3,
+  "sil_nfev": 150,
+  "sil_episodes": 8,
+  "sil_frames_per_episode": 6,
+  "masks_only": true,
+  "masks_only_lag": "photometric",
+  "lag_pairs": 4,
+  "reuse_lag": true,
+  "refine_frames": 400,
+  "refine_demos_max": 6,
+  "refine_rounds": 1,
+  "refine_rounds_max": 4,
+  "workers_per_gpu": 2,
+  "screen_max": 6,
+  "fallback_starts": 2,
+  "plate_frames": 150,
+  "refine_window": "auto",
+  "lag_round0": "scan",
+  "slow_frames": null,
+  "stop_px": 0.5,
+  "track_workers": 3,
+  "contour_foot": 0,
+  "contour_spacing": 0.0015,
+  "agree": 0.3,
+  "agree_half": 8,
+  "icp_frames": 120,
+  "icp_skip_px": 5.0
+ },
+ "coarse": {
+  "silhouette_iou": {
+   "guess": 0.1678134992591007,
+   "fitted": 0.33016556847121076,
+   "start": "extra 1"
+  },
+  "px": 2.254442635122448,
+  "params7": [
+   -0.030800708610633783,
+   0.021375936937168723,
+   -0.13239799789974308,
+   -0.013878734198998956,
+   0.0619085832197641,
+   -0.04067043665529925,
+   0.0
+  ],
+  "tracks_px": [
+   17.691321752664432,
+   32.174883216214354,
+   13.563442176951696,
+   3.567758620357942,
+   6.551095785349692,
+   13.83120891288938,
+   10.296690703823046,
+   16.183395447353867,
+   4.559944140770323,
+   94.52409433170965
+  ],
+  "screened": 6,
+  "optima_px": [
+   7.0669501025926635,
+   23.728807860362714,
+   10.793139180456935,
+   3.3224415800012697,
+   2.254442635122448,
+   17.850641887876698,
+   3.896991242760388,
+   3.7112631290885822,
+   4.63869558125669,
+   10.661156584611255,
+   7.894473077214525,
+   2.696699274565167,
+   2.8844728641532864
+  ]
+ },
+ "screen": {
+  "contour_px": [
+   8.020280332429682,
+   10.393119139712676,
+   12.273624245095121,
+   14.893169079576293,
+   13.522133342997087,
+   20.320215321820818
+  ],
+  "px": [
+   2.254442635122448,
+   3.567758620357942,
+   10.661156584611255,
+   4.559944140770323,
+   6.551095785349692,
+   17.850641887876698
+  ],
+  "picked": 0,
+  "cands": [
+   [
+    -0.030800708610633783,
+    0.021375936937168723,
+    -0.13239799789974308,
+    -0.013878734198998956,
+    0.0619085832197641,
+    -0.04067043665529925,
+    0.0
+   ],
+   [
+    -0.02794340691985239,
+    0.038928267804218465,
+    -0.13122519701276755,
+    -0.016250782547513234,
+    0.07156225756770818,
+    -0.03509724764702958,
+    0.0
+   ],
+   [
+    -0.018727320672813845,
+    0.07506726202021147,
+    -0.1362725044639803,
+    -0.02328241196390444,
+    0.0918669508410817,
+    -0.036989722851950714,
+    0.0
+   ],
+   [
+    -0.060028502236017904,
+    0.03561119945315349,
+    -0.13762650343821134,
+    -0.003846965488616416,
+    0.07054035798471754,
+    -0.01816277469827751,
+    0.0
+   ],
+   [
+    -0.05154953132533577,
+    0.04462712221204339,
+    -0.11834414741032152,
+    -0.004936931218237301,
+    0.07322118312407863,
+    -0.023714195745738145,
+    0.0
+   ],
+   [
+    -0.017408502846405147,
+    0.12016388101901254,
+    -0.1354098287582307,
+    -0.028132724755338054,
+    0.1212030030293551,
+    -0.03160024351333507,
+    0.0
+   ]
+  ],
+  "seconds": 49.27956771850586
+ },
+ "attempts": [
+  {
+   "hist": [
+    {
+     "round": 0,
+     "heldout_own_px": 1.2552181290402062,
+     "agreement": 0.5035695043103449,
+     "update_px": 2.285874340199457,
+     "new_lag": true,
+     "lags": [
+      -1.75,
+      -0.25,
+      0.0,
+      -0.25,
+      -0.25,
+      -0.25
+     ],
+     "t_recon": 86.50738000869751,
+     "job_s": [
+      8.7,
+      45.5,
+      20.8,
+      40.2,
+      62.7,
+      25.0
+     ],
+     "t_fit": 46.953619718551636,
+     "frames_fit": 232,
+     "edge_offset_px": -0.3945924396097144,
+     "seconds": 186.82374215126038,
+     "px_before": 2.254442635122448,
+     "px": 0.3219307745575633
+    }
+   ],
+   "converged": true,
+   "held_out": 1.2552181290402062,
+   "ok": true,
+   "px": 0.3219307745575633
+  }
+ ],
+ "code": {
+  "rig_calib": "36b10a67e944",
+  "recon": "92081b970cd8",
+  "calibrate": "d2239a42ea80",
+  "segment": "fb613d08e581",
+  "sil_calib": "a1248044f3e1",
+  "robot": "c8b1af3369ff",
+  "mesh": "12388c0eabea"
+ },
+ "fast": {
+  "intrinsics": "trusted",
+  "track_max": 600,
+  "track_samples": 100,
+  "track_starts": 2,
+  "track_nfev": 50,
+  "sil_samples": 200,
+  "sil_starts": 3,
+  "sil_nfev": 150,
+  "sil_episodes": 8,
+  "sil_frames_per_episode": 6,
+  "masks_only": true,
+  "masks_only_lag": "photometric",
+  "lag_pairs": 4,
+  "reuse_lag": true,
+  "refine_frames": 400,
+  "refine_demos_max": 6,
+  "refine_rounds": 1,
+  "refine_rounds_max": 4,
+  "workers_per_gpu": 2,
+  "screen_max": 6,
+  "fallback_starts": 2,
+  "plate_frames": 150,
+  "refine_window": "auto",
+  "lag_round0": "scan",
+  "slow_frames": null,
+  "stop_px": 0.5,
+  "track_workers": 3,
+  "contour_foot": 0,
+  "contour_spacing": 0.0015,
+  "agree": 0.3,
+  "agree_half": 8,
+  "icp_frames": 120,
+  "icp_skip_px": 5.0
+ },
+ "rounds": [
+  {
+   "round": 0,
+   "heldout_own_px": 1.2552181290402062,
+   "agreement": 0.5035695043103449,
+   "update_px": 2.285874340199457,
+   "new_lag": true,
+   "lags": [
+    -1.75,
+    -0.25,
+    0.0,
+    -0.25,
+    -0.25,
+    -0.25
+   ],
+   "t_recon": 86.50738000869751,
+   "job_s": [
+    8.7,
+    45.5,
+    20.8,
+    40.2,
+    62.7,
+    25.0
+   ],
+   "t_fit": 46.953619718551636,
+   "frames_fit": 232,
+   "edge_offset_px": -0.3945924396097144,
+   "seconds": 186.82374215126038,
+   "px_before": 2.254442635122448,
+   "px": 0.3219307745575633
+  }
+ ],
+ "demos": [
+  [
+   "setup_click_alarmclock_cfg_L",
+   1
+  ],
+  [
+   "setup_handover_mic_cfg_L",
+   0
+  ],
+  [
+   "setup_move_playingcard_away_cfg_L",
+   0
+  ],
+  [
+   "setup_pick_dual_bottles_cfg_LR",
+   0
+  ],
+  [
+   "setup_place_burger_fries_cfg_LR",
+   0
+  ],
+  [
+   "setup_place_empty_cup_cfg_L",
+   3
+  ]
+ ],
+ "windows": [
+  null,
+  null,
+  null,
+  null,
+  null,
+  null
+ ],
+ "params7": [
+  -0.025373482051830498,
+  0.026029789896890167,
+  -0.13442002474300876,
+  -0.013905884406863217,
+  0.0642494587694461,
+  -0.04456879948082215,
+  0.0
+ ],
+ "final_px": 0.3219307745575633,
+ "final_mm": 0.3789076654922899,
+ "converged": true,
+ "held_out_contour_px": 1.2552181290402062
+}

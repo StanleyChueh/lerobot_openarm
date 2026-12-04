@@ -16,7 +16,11 @@ import numpy as np, yaml
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "sfagen"))
 from sfagen.distortion import score_file
 
+prerender = "--prerender" in sys.argv  # R16: select among PASSING candidates before rendering (no distortion score; least-used
+if prerender:                           # source, then the smaller shift). Needs --dry; the dry file lists per group what to render.
+    sys.argv.remove("--prerender")
 dry = sys.argv[sys.argv.index("--dry") + 1] if "--dry" in sys.argv else None
+assert dry or not prerender, "--prerender needs --dry OUT.json"
 if dry:
     i = sys.argv.index("--dry"); del sys.argv[i:i + 2]
 arena = None  # R11 opt-in: only candidates in these cells (r11_arena.py cells); default = all cells
@@ -33,12 +37,12 @@ for g in groups:
         e = int(cj.parent.name[2:])
         for k, v in json.loads(cj.read_text()).items():
             f = g / "body" / f"{e}_{k}.json"
-            if not (v["pass"] and f.exists()):
+            if not (v["pass"] and (prerender or f.exists())):
                 continue
             pos = src[e] + np.asarray(v["shift_m"][:2]) if v["family"] in ("object_workspace", "object_position") else src[e]
             if arena is not None and cell(pos) not in arena:
                 continue
-            rows.append({"group": g.name, "source": e, "key": k, "family": v["family"], "score": score_file(f),
+            rows.append({"group": g.name, "source": e, "key": k, "family": v["family"], "score": 0.0 if prerender else score_file(f),
                          "shift_cm": 100 * float(np.hypot(*v["shift_m"][:2])), "pos": [float(x) for x in pos], "cell": cell(pos)})
 count = collections.Counter(cell(p) for p in src.values())                  # real demos count first
 by_cell = collections.defaultdict(list)
@@ -69,7 +73,12 @@ else:                                                                         # 
         p = np.asarray(r["pos"]); dist = {k: min(v, float(np.linalg.norm(centre[k] - p))) for k, v in dist.items()}
     assert len(keep) == min(N, len(rows))
 if dry:
-    Path(dry).write_text(json.dumps({"selection": [{k: v for k, v in r.items() if k != "cell"} for r in keep]}, indent=1)); sys.exit()
+    only = collections.defaultdict(lambda: collections.defaultdict(list))   # group -> episode -> keys (`sfagen render --only`)
+    for r in keep:
+        only[r["group"]][str(r["source"])].append(r["key"])
+    Path(dry).write_text(json.dumps({"prerender": prerender, "candidates": len(rows), "selected": len(keep), "render_only": only,
+                                     "per_cell_counts_incl_real": dict(collections.Counter(n for n in count.values() if n)),
+                                     "selection": [{k: v for k, v in r.items() if k != "cell"} for r in keep]}, indent=1)); sys.exit()
 assert not (run / "selection.json").exists(), "selection exists"
 fam = collections.Counter(r["family"] for r in keep); fam_all = collections.Counter(r["family"] for r in rows)
 stats = {"rule": (f"even quota Q={Q} per {step * 100:.0f} cm cell" if mode == "Q" else f"N={N} synthetic, rounds over {step * 100:.0f} cm cells, farthest-point") + " (real demos count first); least-used source, then distortion",

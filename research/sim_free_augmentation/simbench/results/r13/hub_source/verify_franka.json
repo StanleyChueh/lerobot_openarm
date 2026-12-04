@@ -1,0 +1,331 @@
+{
+ "move_can_pot": {
+  "episodes": 10,
+  "frames": 985,
+  "lens": [
+   95,
+   101,
+   102,
+   94,
+   98,
+   98,
+   100,
+   101,
+   101,
+   95
+  ],
+  "dim": 16,
+  "shapes": {
+   "observation.images.cam_high": [
+    3,
+    240,
+    320
+   ],
+   "observation.images.cam_left_wrist": [
+    3,
+    240,
+    320
+   ],
+   "observation.images.cam_right_wrist": [
+    3,
+    240,
+    320
+   ]
+  },
+  "tasks": [
+   "Grab the cylindrical sauce can with the left arm and move it close to the kitchenpot with smooth texture",
+   "Grab the sauce can with printed design and move it close to the gray pot with blue circular lid",
+   "Grab the white sauce can with label, shift it, and place it close to the teal pot for boiling and cooking",
+   "Lift the red sauce can and set it beside the medium teal blue kitchenpot with handles",
+   "Lift the round sauce can with yellow pattern and set it beside the black kitchenpot with silver handle bars",
+   "Lift the sauce can with printed design and place it next to the medium-sized kitchenpot",
+   "Move the medium-sized red sauce can to the silver pot with matching lid with the left arm",
+   "Use the left arm to grab the sauce can with glossy finish, move it beside the metal kitchenpot with brown handles",
+   "Use the left arm to pick the sauce can with brown lid up and set it beside the round kitchenpot",
+   "Use the right arm to lift the medium sauce can with white lid and place it next to the round blue-lid kitchenpot for stovetop"
+  ],
+  "names": {
+   "motors": [
+    "left_joint1",
+    "left_joint2",
+    "left_joint3",
+    "left_joint4",
+    "left_joint5",
+    "left_joint6",
+    "left_joint7",
+    "left_gripper",
+    "right_joint1",
+    "right_joint2",
+    "right_joint3",
+    "right_joint4",
+    "right_joint5",
+    "right_joint6",
+    "right_joint7",
+    "right_gripper"
+   ]
+  }
+ },
+ "place_container_plate": {
+  "episodes": 10,
+  "frames": 973,
+  "lens": [
+   94,
+   95,
+   95,
+   100,
+   98,
+   98,
+   100,
+   98,
+   96,
+   99
+  ],
+  "dim": 16,
+  "shapes": {
+   "observation.images.cam_high": [
+    3,
+    240,
+    320
+   ],
+   "observation.images.cam_left_wrist": [
+    3,
+    240,
+    320
+   ],
+   "observation.images.cam_right_wrist": [
+    3,
+    240,
+    320
+   ]
+  },
+  "tasks": [
+   "Grab container using the cup with black base, transfer it to the smooth greenish table plate.",
+   "Grab container using the dark inside bowl light blue outside, transfer it to the food plate.",
+   "Lift the container with the bowl with deep black hollow, then place it onto the medium round flat plate.",
+   "Lift the container with the ribbed brown cylinder cup, then place it onto the ceramic plate with smooth surface.",
+   "Move the ceramic-like white cup and drop the container onto the smooth greenish table plate",
+   "Move the container with the ceramic bowl to the medium round flat plate.",
+   "Place the container onto the medium plate for food with the ceramic bowl light gray.",
+   "Stick the container onto the round plate using the smooth light gray bowl.",
+   "Use the bowl with deep black hollow to place the container onto the flat ceramic plate with smooth texture.",
+   "Use the light gray medium-sized bowl to place the container into the medium plate for food"
+  ],
+  "names": {
+   "motors": [
+    "left_joint1",
+    "left_joint2",
+    "left_joint3",
+    "left_joint4",
+    "left_joint5",
+    "left_joint6",
+    "left_joint7",
+    "left_gripper",
+    "right_joint1",
+    "right_joint2",
+    "right_joint3",
+    "right_joint4",
+    "right_joint5",
+    "right_joint6",
+    "right_joint7",
+    "right_gripper"
+   ]
+  }
+ },
+ "place_empty_cup": {
+  "episodes": 10,
+  "frames": 1175,
+  "lens": [
+   120,
+   116,
+   121,
+   114,
+   117,
+   118,
+   118,
+   115,
+   119,
+   117
+  ],
+  "dim": 16,
+  "shapes": {
+   "observation.images.cam_high": [
+    3,
+    240,
+    320
+   ],
+   "observation.images.cam_left_wrist": [
+    3,
+    240,
+    320
+   ],
+   "observation.images.cam_right_wrist": [
+    3,
+    240,
+    320
+   ]
+  },
+  "tasks": [
+   "Drop the medium-sized plastic blue cup on top of the flat round wooden coaster.",
+   "Grab the medium blue cylindrical cup and set it onto the wooden coaster.",
+   "Lift the rounded base blue cup and place it over the coaster made of smooth wood",
+   "Position the blue rounded-bottom cup above and drop it on the smooth round palm-sized coaster",
+   "Position the rounded base blue cup squarely on top of the coaster with circular shape.",
+   "Relocate the medium blue cylindrical cup precisely onto the flat surface gray wooden coaster with arm",
+   "Set the plastic cup for drinks onto the coaster made of smooth wood using the arm.",
+   "Stick the smooth blue drinking cup onto the flat surface gray wooden coaster using the arm",
+   "Use an arm to place the smooth blue drinking cup on the flat round wooden coaster",
+   "Using the arm, align the cup with smooth plastic surface over the grainy texture coaster"
+  ],
+  "names": {
+   "motors": [
+    "left_joint1",
+    "left_joint2",
+    "left_joint3",
+    "left_joint4",
+    "left_joint5",
+    "left_joint6",
+    "left_joint7",
+    "left_gripper",
+    "right_joint1",
+    "right_joint2",
+    "right_joint3",
+    "right_joint4",
+    "right_joint5",
+    "right_joint6",
+    "right_joint7",
+    "right_gripper"
+   ]
+  }
+ },
+ "stack_blocks_three": {
+  "episodes": 10,
+  "frames": 3032,
+  "lens": [
+   304,
+   300,
+   305,
+   299,
+   320,
+   307,
+   293,
+   296,
+   302,
+   306
+  ],
+  "dim": 16,
+  "shapes": {
+   "observation.images.cam_high": [
+    3,
+    240,
+    320
+   ],
+   "observation.images.cam_left_wrist": [
+    3,
+    240,
+    320
+   ],
+   "observation.images.cam_right_wrist": [
+    3,
+    240,
+    320
+   ]
+  },
+  "tasks": [
+   "Adjust red block, green block, blue block to the center and use the right arm, the right arm, the left arm to stack blue block on green block, green block on red block.",
+   "Grab red block, green block, and blue block using the right arm, the left arm, the right arm, move them to the center, then stack them.",
+   "Move red block, green block, and blue block to the center of the table using the right arm, the right arm, and the left arm, then stack them.",
+   "Move red block, green block, and blue block to the middle and position blue block on green block, green block on top of red block.",
+   "Move red block, green block, and blue block to the table's center and stack green block over red block, blue block over green block.",
+   "Place red block, green block, and blue block at the center and stack blue block on green block, then green block on red block.",
+   "Reposition red block, green block, and blue block to the center, stacking green block on red block and blue block on green block.",
+   "Transfer red block, green block, and blue block to the center with the left arm, the right arm, and the left arm, stacking blue block on green block and green block on red block.",
+   "Use the left arm, the right arm, and the right arm to move red block, green block, blue block to the center and stack blue block on green block, green block on red block.",
+   "With the left arm, the right arm, and the left arm, shift red block, green block, and blue block to the center and arrange blue block over green block, green block on red block."
+  ],
+  "names": {
+   "motors": [
+    "left_joint1",
+    "left_joint2",
+    "left_joint3",
+    "left_joint4",
+    "left_joint5",
+    "left_joint6",
+    "left_joint7",
+    "left_gripper",
+    "right_joint1",
+    "right_joint2",
+    "right_joint3",
+    "right_joint4",
+    "right_joint5",
+    "right_joint6",
+    "right_joint7",
+    "right_gripper"
+   ]
+  }
+ },
+ "stack_blocks_two": {
+  "episodes": 10,
+  "frames": 2024,
+  "lens": [
+   202,
+   202,
+   203,
+   194,
+   215,
+   204,
+   198,
+   199,
+   200,
+   207
+  ],
+  "dim": 16,
+  "shapes": {
+   "observation.images.cam_high": [
+    3,
+    240,
+    320
+   ],
+   "observation.images.cam_left_wrist": [
+    3,
+    240,
+    320
+   ],
+   "observation.images.cam_right_wrist": [
+    3,
+    240,
+    320
+   ]
+  },
+  "tasks": [
+   "Center red block and green block on the table and stack green block on top of red block.",
+   "Move red block and green block to the center, using the right arm and the left arm, and stack green block on top of red block.",
+   "Move red block with the left arm, then stack green block on it using the right arm.",
+   "Position red block and green block at the center, then stack green block on red block.",
+   "Relocate red block and green block to the table's midpoint, and stack green block on top of red block.",
+   "Relocate red block to the middle and place green block on it.",
+   "Use the left arm to move red block and the right arm to move green block to the center, then place green block onto red block.",
+   "Use the left arm to place red block in the center; stack green block on it with the right arm.",
+   "the left arm moves red block to the center, the left arm stacks green block onto red block."
+  ],
+  "names": {
+   "motors": [
+    "left_joint1",
+    "left_joint2",
+    "left_joint3",
+    "left_joint4",
+    "left_joint5",
+    "left_joint6",
+    "left_joint7",
+    "left_gripper",
+    "right_joint1",
+    "right_joint2",
+    "right_joint3",
+    "right_joint4",
+    "right_joint5",
+    "right_joint6",
+    "right_joint7",
+    "right_gripper"
+   ]
+  }
+ }
+}

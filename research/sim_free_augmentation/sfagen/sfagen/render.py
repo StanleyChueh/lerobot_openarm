@@ -28,7 +28,8 @@ def _nearest(okn, W):
 class Renderer:
     def __init__(self, rec, device="cuda:0", cfg=None):
         # object_erode None: objects share tm_erode; object_texture False: no per-point colour atlas (both = old behaviour)
-        cfg = {"tm_erode": 21, "despeckle": True, "part_fill": True, "plate_adapt": 10, "object_erode": None, "object_texture": False, "object_mask_grow": None, **(cfg or {})}
+        cfg = {"tm_erode": 21, "despeckle": True, "part_fill": True, "plate_adapt": 10, "object_erode": None, "object_texture": False, "object_mask_grow": None,
+               "robot_texture": False, "robot_texture_erode": 3, **(cfg or {})}   # R16 robot_texture: per-point arm colour bank
         self.cfg, self.rec, self.dev = cfg, rec, device
         self.robot, self.cam = rec.robot, rec.cam; self.H, self.W = rec.H, rec.W
         self.G = mesh.Geometry(self.robot, device=device)
@@ -43,7 +44,9 @@ class Renderer:
         self.cat_of = np.array(cat_of); self.cat_of_t = torch.tensor(self.cat_of, device=device)
         self.movable = torch.tensor(self.cat_of >= 0, device=device)
         self.F = torch.tensor(rec.F, device="cpu"); self.plate = torch.tensor(rec.plate, dtype=torch.float32, device=device)
-        self._cache = {}; self._atlas = None; self.last_prov = None
+        self.Fd = self.F.to(device)   # speed S6: source frames stay on the device (was one host->device copy per look-up)
+        self._R = torch.tensor(self.cam.R, dtype=torch.float32, device=device); self._t = torch.tensor(self.cam.t, dtype=torch.float32, device=device)
+        self._cache = {}; self._atlas = None; self._ratlas = None; self.last_prov = None
 
     def atlas(self, exclude=None, step=6):
         """Per object-proxy-point colour: median over every `step`-th source frame in which the point is visible (z-test,
@@ -58,6 +61,25 @@ class Renderer:
         A = torch.full((len(self.local), 3), float("nan"), device=self.dev); A[idx] = torch.nanmedian(torch.stack(use), 0).values
         return A
 
+    def robot_atlas(self, exclude=None, step=4):
+        """R16: per robot-surface-point colour = median over every `step`-th source frame of this episode in which the point is
+        visible (z-test, same part label, inside the arm's robust mask). Fills target arm pixels that forward warping and the
+        +-45-frame look-up could not reach (surfaces turned toward the camera, parts out of view in the source frame, thin parts
+        lost to the tm_erode erosion). NaN where never seen."""
+        if self._ratlas is None:                         # (frames, colour stack, point index, median over all frames)
+            idx = torch.nonzero((self.gid < self.OBJ0) & self.movable[self.gid])[:, 0]; labs = self.gid[idx]; js = list(range(0, self.rec.T, step)); cols = []
+            for j in js:
+                rgb, v = self.lookup(j, lambda Ms: self.world(Ms)[idx], labs)
+                cols.append(torch.where(v[:, None], rgb, torch.full_like(rgb, float("nan"))).half())
+            st = torch.stack(cols); A = torch.full((len(self.local), 3), float("nan"), device=self.dev); A[idx] = torch.nanmedian(st.float(), 0).values
+            self._ratlas = (js, st, idx, A)
+        js, st, idx, A = self._ratlas
+        if exclude is None:
+            return A
+        keep = [i for i, j in enumerate(js) if not exclude[0] <= j <= exclude[1]]   # bench: never the target's own frames
+        B = torch.full_like(A, float("nan")); B[idx] = torch.nanmedian(st[keep].float(), 0).values
+        return B
+
     # ------------------------------------------------------------------ geometry
     def placements(self, q, g, objs):
         Ms = self.G.placements(q, g)
@@ -65,13 +87,14 @@ class Renderer:
         return np.concatenate([Ms, np.stack([o if o is not None else far for o in objs])], 0) if self.K else Ms
 
     def world(self, Ms, sub=None):
-        gid = self.gid if sub is None else self.gid[sub]; loc = self.local if sub is None else self.local[sub]
+        if sub is None:
+            return mesh.world_blocks(self, Ms)          # speed, bit-identical (points stored per geometry, objects last)
+        gid = self.gid[sub]; loc = self.local[sub]
         M = torch.tensor(Ms, dtype=torch.float32, device=self.dev)[gid]
         return torch.einsum("nij,nj->ni", M[:, :3, :3], loc) + M[:, :3, 3]
 
     def project(self, P):
-        R = torch.tensor(self.cam.R, dtype=torch.float32, device=self.dev); t = torch.tensor(self.cam.t, dtype=torch.float32, device=self.dev)
-        c = (P - t) @ R; K = self.cam.K
+        c = (P - self._t) @ self._R; K = self.cam.K
         return torch.stack([K[0, 0] * c[:, 0] / c[:, 2] + K[0, 2], K[1, 1] * c[:, 1] / c[:, 2] + K[1, 2]], 1), c[:, 2]
 
     def zbuf(self, Ms):
@@ -98,10 +121,24 @@ class Renderer:
         P = np.stack([(u - K[0, 2]) / K[0, 0] * z, (v - K[1, 2]) / K[1, 1] * z, z], -1) @ self.cam.R.T + self.cam.t
         S = {"Ms": Ms, "depth": d, "lab": lab, "cat": torch.tensor(cat, device=self.dev), "part": torch.tensor(part, device=self.dev),
              "sdepth": torch.tensor(depth, dtype=torch.float32, device=self.dev), "P": torch.tensor(P, dtype=torch.float32, device=self.dev)}
-        if len(self._cache) > 120:
+        cap = self.cfg.get("source_cache_frames")   # speed S6: default keeps every source frame of the demo (was 120 -> recomputed)
+        if cap is not None and len(self._cache) > cap:
             self._cache.pop(next(iter(self._cache)))
         self._cache[j] = S
         return S
+
+    def lookup_state(self, j):
+        """speed: what lookup() reads (placements, z-buffer depth / labels, mask categories) without the per-pixel part map,
+        depth fill and back-projection of source_state(); a full state of j is used when it already exists (same values)."""
+        if j in self._cache:
+            return self._cache[j]
+        L = self.__dict__.setdefault("_lcache", {})
+        if j not in L:
+            rec = self.rec
+            q = {s: rec.gv[s][j] for s in rec.arms}; g = {s: float(rec.grip_v[s][j]) for s in rec.grip_v}
+            Ms = self.placements(q, g, [rec.obj_pose(k, j + rec.lag) for k in range(self.K)])
+            d, lab, _ = self.zbuf(Ms); L[j] = {"Ms": Ms, "depth": d, "lab": lab, "cat": torch.tensor(self.robust_masks(j, lab), device=self.dev)}
+        return L[j]
 
     def robust_masks(self, j, lab):
         rec = self.rec; img = rec.F[j].astype(np.int16)
@@ -136,14 +173,14 @@ class Renderer:
         return cat
 
     def lookup(self, j, fn, labels, tol=0.015):
-        S = self.source_state(j); Pw = fn(S["Ms"]); uv, z = self.project(Pw)
+        S = self.lookup_state(j); Pw = fn(S["Ms"]); uv, z = self.project(Pw)
         ui, vi = uv[:, 0].round().long(), uv[:, 1].round().long()
         inb = (ui >= 1) & (ui < self.W - 1) & (vi >= 1) & (vi < self.H - 1) & (z > 0.05); ui, vi = ui.clamp(1, self.W - 2), vi.clamp(1, self.H - 2)
         cat = self.cat_of_t[labels]
         valid = inb & ((z - S["depth"][vi, ui]).abs() < tol) & (S["lab"][vi, ui] == labels)
         for du, dv in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
             valid &= S["cat"][vi + dv, ui + du] == cat
-        img = self.F[j].to(self.dev).permute(2, 0, 1)[None].float()
+        img = self.Fd[j].permute(2, 0, 1)[None].float()
         g = torch.stack([uv[:, 0] / (self.W - 1) * 2 - 1, uv[:, 1] / (self.H - 1) * 2 - 1], 1)[None, None]
         return Fnn.grid_sample(img, g, mode="bilinear", align_corners=True)[0, :, 0].T, valid
 
@@ -168,7 +205,7 @@ class Renderer:
         uo, _ = self.project(self.world(S["Ms"], sub)); un, _ = self.project(self.world(Mt, sub))
         disp = torch.zeros(len(Mt), device=dev).scatter_reduce(0, self.gid[sub], (un - uo).norm(dim=1), reduce="amax")
         moved = (disp >= 0.5) & self.movable
-        part = S["part"]; img_s = self.F[j].to(dev).float(); out = img_s.clone()
+        part = S["part"]; img_s = self.Fd[j].float(); out = img_s.clone()
         mv_all = (part >= 0) & moved[part.clamp(min=0)]; static = (part >= 0) & ~moved[part.clamp(min=0)]
         rm = torch.tensor(cv2.dilate(mv_all.cpu().numpy().astype(np.uint8), np.ones((7, 7), np.uint8)) > 0, device=dev) & ~static
         out[rm] = (self.adapted_plate(img_s, (part >= 0) | rm) if self.cfg["plate_adapt"] else self.plate)[rm]
@@ -223,7 +260,12 @@ class Renderer:
                 rgb, v = self.lookup(jj, fn, labs[ri]); col[ri[v]] = rgb[v]; filled[ri[v]] = True
             out[pixb[filled][:, 0], pixb[filled][:, 1]] = col[filled]; filled_n = int(filled.sum()); big[pixb[filled][:, 0], pixb[filled][:, 1]] = False
             pf = pixb[filled].cpu().numpy(); prov[pf[:, 0], pf[:, 1]] = 3                                    # 3 borrowed
-        info["borrowed_px"] = filled_n
+        info["borrowed_px"] = filled_n; info["robot_atlas_px"] = 0
+        if self.cfg["robot_texture"]:   # R16: remaining target arm pixels (not warped, not borrowed) from the colour bank
+            k = self.cfg["robot_texture_erode"]; arm = tmn & ~objpx; arm = er(arm, k) if k > 1 else arm
+            need = torch.tensor(arm & ~np.isin(prov, (2, 3, 6)), device=dev); A = self.robot_atlas(exclude); c = A[pt.clamp(min=0)]
+            sel = need & (pt >= 0) & ~torch.isnan(c[..., 0])
+            out[sel] = c[sel]; s_ = sel.cpu().numpy(); prov[s_] = 6; small &= ~s_; big &= ~sel; info["robot_atlas_px"] = int(s_.sum())
         img = out.clamp(0, 255).byte().cpu().numpy(); rest = small | big.cpu().numpy()
         info['part_filled_px']=0
         if self.cfg["part_fill"]:

@@ -1,0 +1,19 @@
+# RoboTwin aloha wrist cameras (R17). RoboTwin mounts each wrist camera at a URDF link (envs/robot/robot.py: link
+# "left_camera"/"right_camera", or "camera" per arm = left_camera/right_camera in the combined sfagen URDF) with SAPIEN camera axes
+# (x forward, y left, z up). R below maps ROS optical axes (x right, y down, z forward) into that link: columns
+# x_opt = -y_link, y_opt = -z_link, z_opt = x_link. Intrinsics: RoboTwin D435, fovy 37 deg, recorded at 640x480
+# (fy = 240 / tan(18.5 deg) = 717.284, same as the head camera). Lag 0: wrist frames are recorded with the joint states.
+observation.images.cam_left_wrist:
+  arm: L
+  parent_frame: left_camera
+  lag: 0.0
+  pos: [0.0, 0.0, 0.0]
+  R: [[0, 0, 1], [-1, 0, 0], [0, -1, 0]]
+  intrinsics: {fx: 717.284, fy: 717.284, cx: 320.0, cy: 240.0, width: 640, height: 480}
+observation.images.cam_right_wrist:
+  arm: R
+  parent_frame: right_camera
+  lag: 0.0
+  pos: [0.0, 0.0, 0.0]
+  R: [[0, 0, 1], [-1, 0, 0], [0, -1, 0]]
+  intrinsics: {fx: 717.284, fy: 717.284, cx: 320.0, cy: 240.0, width: 640, height: 480}

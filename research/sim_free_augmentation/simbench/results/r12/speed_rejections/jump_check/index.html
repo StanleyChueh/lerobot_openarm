@@ -1,0 +1,25 @@
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>R12 Jump Check</title><style>
+:root{--bg:#f5f6f8;--fg:#1a2130;--mute:#5d6779;--card:#fff;--line:#d9dee7}
+@media (prefers-color-scheme:dark){:root{--bg:#12161d;--fg:#e4e8ef;--mute:#9ba5b6;--card:#1b212b;--line:#323b49;color-scheme:dark}}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,sans-serif;margin:0;padding:24px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+main{max-width:1100px;margin:auto;display:grid;gap:18px}.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;min-width:0}
+img{max-width:100%;border-radius:6px}.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}.mute{color:var(--mute)}
+.tw{overflow-x:auto}table{border-collapse:collapse;font-size:.9rem}td,th{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+</style></head><body><main>
+<header><h1>Do joint jumps come from object jumps?</h1><p class=mute>R12 rejected examples (tags as on the speed-rejection page). Synthetic frame numbers; "approach start" = where the time stretch switches from the slowed transit to normal speed.</p></header>
+<section class=card><h2>Timing</h2><div class=tw><table>
+<tr><th>tag</th><th>accel spike (frame)</th><th>approach start</th><th>grasp</th><th>object moves before grasp?</th><th>biggest object step</th><th>IK error max</th></tr>
+<tr><td>HAN-1</td><td>51 (3.8×)</td><td>54</td><td>91</td><td>no (static at new spot)</td><td>17 mm (in handover, normal: source 17)</td><td>1.2 mm</td></tr>
+<tr><td>HAN-2</td><td>73 (25×)</td><td>75</td><td>106</td><td>no</td><td><b>80 mm at frame 108</b> (snaps into hand)</td><td>83 mm</td></tr>
+<tr><td>MOV-1</td><td>92 (13×)</td><td>96</td><td>128</td><td>no</td><td><b>48 mm at frame 131</b> (snaps into hand)</td><td>57 mm</td></tr>
+<tr><td>PLA-1</td><td>101–108 (2.9×; wrist speed 4.7×)</td><td>108</td><td>143</td><td>no</td><td>6 mm (normal)</td><td>0.1 mm</td></tr>
+<tr><td>PLA-2</td><td>115, 127 (22×)</td><td>108</td><td>142</td><td>no</td><td>6 mm</td><td>12 mm</td></tr>
+<tr><td>STA-1</td><td>none (accel 1.0×; wrist speed 1.7×)</td><td>87</td><td>117</td><td>no</td><td>7 mm</td><td>0.2 mm</td></tr></table></div>
+<p>The spikes come first, while the object is still standing on the table. The object jumps come later, at the grasp, and only where IK missed: the gripper ends 5–8 cm from the object and the object is snapped into the hand.</p></section>
+<section class=card><h2>Order in the video itself: object shift (red, measured in the synthetic frames) vs joint acceleration (blue)</h2><img src=order.png alt="object image shift and joint acceleration per frame">
+<p>The object does move in the image before the lift (red), but only from 10–35 frames before the grasp. The joint acceleration crosses its 1.5× line (blue dotted) earlier, while the object is still at 0 px. MOV-1 left out: the can sits at the image edge and the colour tracker is unreliable there.</p></section><section class=card><h2>MOV-1 (frames 0, 80, 92 spike, 128 grasp, 132)</h2><img src=mov.png alt="move_can_pot frames"></section>
+<section class=card><h2>HAN-2 (frames 0, 60, 73 spike, 106 grasp, 110)</h2><img src=han2.png alt="handover frames"></section>
+<section class=card><h2>PLA-1 (frames 0, 95, 105 spike, 143 grasp)</h2><img src=pla1.png alt="place_empty_cup frames"></section>
+<section class=card><h2>Accepted (training) episodes, frame 0, farthest moves</h2><img src=selected_f0.png alt="first frames of selected episodes">
+<p>The moved object carries a patch of its old surroundings: white halo, arm/gripper fragments (dark pieces at the can and cup, black-white chunks in handover). That is the "gripper already near the object" before the robot moves.</p></section>
+</main></body></html>

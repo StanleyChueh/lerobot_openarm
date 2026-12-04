@@ -24,8 +24,12 @@ assert len(TASKS) == 50
 BLOCK, CLEAN, K = 550, 50, 10
 
 
+START = int(__import__("os").environ.get("SUBSET_START", "0"))   # 10: the unseen check (demo_clean episodes 10-19 of the block)
+
+
 def episodes(task, k=K):
-    b = TASKS.index(task) * BLOCK
+    b = TASKS.index(task) * BLOCK + START
+    assert START + k <= CLEAN
     return list(range(b, b + k))
 
 
@@ -38,7 +42,7 @@ if __name__ == "__main__":
         src = LeRobotDataset(REPO, root=ROOT, revision=REV, episodes=eps)
         ds = split_dataset(src, {t: eps}, output_dir=out)[t]
         rec = {"task": t, "source_repo": REPO, "source_revision": REV, "source_episodes": eps,
-               "rule": "first K demo_clean episodes of the task block", "episodes": ds.meta.total_episodes,
+               "rule": f"demo_clean episodes {START}..{START + K - 1} of the task block", "episodes": ds.meta.total_episodes,
                "frames": ds.meta.total_frames, "task_strings": len(ds.meta.tasks)}
         (out / t / "subset.json").write_text(json.dumps(rec, indent=1))
         print(json.dumps(rec))

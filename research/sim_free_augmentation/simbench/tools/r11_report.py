@@ -2,7 +2,7 @@
 task's own spawn area), as dots on the head camera and in top view, plus how close a random benchmark spawn is to the
 nearest training position (2,000 points sampled uniformly from the spawn area, the area the benchmark draws from).
 Usage: r11_report.py RUN_DIR OUT_DIR TASK [TASK ...]   (R04 selections read from artifacts/simbench_runs/s1g/<task>)"""
-import base64, html, io, json, sys
+import base64, html, io, json, os, sys
 from pathlib import Path
 
 import numpy as np, yaml, matplotlib
@@ -14,6 +14,8 @@ from sfagen.context import Context  # noqa: E402
 
 run, out, tasks = Path(sys.argv[1]).resolve(), Path(sys.argv[2]), sys.argv[3:]; out.mkdir(parents=True, exist_ok=True)
 S1G = run.parent / "s1g"; rng = np.random.default_rng(0)
+# REPORT_SETS="name=run_dir;name=run_dir" compares other runs (default: v04 R04 vs this run as R11)
+SETS = [x.split("=", 1) for x in os.environ["REPORT_SETS"].split(";")] if os.environ.get("REPORT_SETS") else [("v04 (R04, N=100)", S1G), ("R11 even arena (Q=2)", run)]
 
 
 def spawn_samples(task, n=2000):
@@ -33,7 +35,7 @@ for task in tasks:
     src = np.array(list(cfg["variations"]["object_targets"]["source_positions_xy_m"].values()), float)
     cells = set(A.arena_cells(task)); E = spawn_samples(task)
     sets = {}
-    for name, f in (("v04 (R04, N=100)", S1G / task / "selection.json"), ("R11 even arena (Q=2)", run / task / "selection.json")):
+    for name, f in ((n, Path(d) / task / "selection.json") for n, d in SETS):
         if f.exists():
             sets[name] = np.array([s["pos"] for s in json.loads(f.read_text())["selection"]], float).reshape(-1, 2)
     stat = {}

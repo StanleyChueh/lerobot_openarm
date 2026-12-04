@@ -1,0 +1,22 @@
+{
+ "case": "RoboTwin Aloha handover_block, source ep 1 -> R12 export ep 15 (block_target_084, shift 12.5 cm, 276 -> 359 frames)",
+ "thumbnails": {
+  "a": "source ep 1 frame 150",
+  "b": "R06 masks (results/r06/gold_H_handover.jpg)",
+  "c": "TCP x-y, source state vs saved candidate state (CPU FK)",
+  "d": "R16 renderer, refined camera + colour bank (r16/media/bench_frames.jpg, pose-transfer benchmark frame)",
+  "e": "R12 export ep 15 frame 233 (body + both wrists); R12 data used the image-fitted camera, regeneration with R16 pending"
+ },
+ "inputs": {
+  "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r12_robotwin_same_speed/handover_block/L_export/dataset/meta/sfa_provenance.json": "faf7f4011240bd537acfd3a0da219c910d0887df68c6f782e5223fc25845578c",
+  "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_runs/r12_robotwin_same_speed/handover_block/L_export/candidates/ep1/block_target_084.npz": "68b539b7b87cd5a67020c1f63205492a6abed4b4d5d740c1fa428907703e64ac",
+  "/home/stanley/Stanley_ws/lerobot_openarm_simbench/artifacts/simbench_data/robotwin_pilot/handover_block/data/chunk-000/file-001.parquet": "d5690b2ef83333208342f1d05dec0c502808b3a760074c3c930a15e5f52b1064",
+  "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/results/r06/gold_H_handover.jpg": "55e5503ee5722f43bb100566fc5497c33df6ad208b2c8488d4b4d99f91ce5517",
+  "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/results/r16/media/bench_frames.jpg": "8386fea381fbf65213e0dcc10e3fb2f8dcb180ac07eee734a4c724269561faaa"
+ },
+ "outputs": {
+  "current_pipeline.png": "1043991c1a04216a0d4dbc104f49ab48976a13cd250f36cc98bac33ca171a4bb",
+  "current_pipeline.svg": "d5eb7ce97d52ba0b68d5b7f6ab540af033b2797d2c32016e07f82b69c7e6f407",
+  "current_pipeline.pdf": "8991d953476d1ec6ca127a18c9c36516f0d708c483ceac82e2b39c543eff5abd"
+ }
+}

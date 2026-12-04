@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R14 Camera Pilot</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1f22;--mute:#5d636b;--line:#dcd8cf;--card:#fff;--r12:#b8563f;--fit:#d79a2b;--rec:#2f7d6b;--warn:#a23b2a}
+@media (prefers-color-scheme:dark){:root{--bg:#16181b;--fg:#e8e6e1;--mute:#9aa0a7;--line:#33373c;--card:#1e2125;--r12:#e07a5f;--fit:#e8b04a;--rec:#58b59c;--warn:#ef7d6a;color-scheme:dark}}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:24px max(16px,env(safe-area-inset-left)) 60px}
+main{max-width:1000px;margin:auto}
+h1{font-size:1.6rem;margin:.2em 0}h2{font-size:1.2rem;margin-top:2.2em;border-bottom:1px solid var(--line);padding-bottom:.3em}
+p,li{max-width:72ch}.mute{color:var(--mute)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin:14px 0}
+.ans{border-left:4px solid var(--rec)}.bad{border-left:4px solid var(--warn)}
+table{border-collapse:collapse;font-size:.9rem;margin:10px 0}td,th{border-bottom:1px solid var(--line);padding:5px 9px;text-align:right}th:first-child,td:first-child{text-align:left}
+.tw{overflow-x:auto}img{max-width:100%;border:1px solid var(--line);border-radius:4px;display:block;margin:6px 0}
+figure{margin:14px 0}figcaption{font-size:.85rem;color:var(--mute)}
+code{font-size:.85em}
+.k{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+svg text{fill:var(--fg);font-size:11px}
+</style></head><body><main>
+<h1>Gripper "already next to the object": cause, fix pilot, and whether it fixes the acceleration</h1>
+<p class="mute">RoboTwin handover_block, group L, source episodes 0, 3 and 6. Date: 2026-11-28. Read-only analysis, plus two capped GPU pilot runs. No training, no pushes, no commits.</p>
+
+<div class="box ans"><b>Short answers</b>
+<ol>
+<li><b>Phase 1 (before the robot touches the object) is broken in accepted and rejected episodes alike.</b> The renderer decides once, for each <i>source</i> frame, which pixels belong to the object. It then moves every one of those pixels with the object. Every synthetic episode inherits this labelling from its source demo, whether it passed or failed the checks. In all 6 tasks measured, the labelled region is roughly the size of the 3D box the pipeline believes the object occupies, and that box is far too big.</li>
+<li><b>The cause is the camera, not the masks.</b> Our image-fitted camera is about 7 cm and 7° off from the true one. With a wrong camera, the 3D box reconstructed for the object becomes huge (handover: 44,000–86,000 px, while the block itself shows 7,300–14,700 red pixels at frame 0). It swallows the gripper and the arm's shadow, and they get moved together with the object. That is why you saw the gripper already beside the block at frame 0.
+  <ul><li>R06's better segmentation with the <i>same</i> wrong camera changed nothing: 38,500 px labelled, versus about 36,000 px in R12.</li>
+  <li>The <b>true camera recorded by RoboTwin</b> shrinks the box to about 14,000 px and the label to about 17,000 px. No gripper fragments appear at frame 0 in any of the 6 sheets below.</li></ul></li>
+<li><b>It does not fix the joint acceleration.</b> With the two cameras, the same targets are rejected for speed or acceleration: 82 of 85, 8 of 11 and 74 of 76 overlap. The joint plan is computed before any image is drawn, so the pictures cannot cause it. The acceleration spikes come first and the object image shift comes 17–60 frames later (shown last time). This confirms that.</li>
+</ol></div>
+
+<h2>1. What "phase 1" looks like: object label vs the object's 3D box</h2>
+<p>Red = pixels labelled as the object (they move with it). Blue = robot. Yellow = outline of the 3D box the pipeline believes the object occupies. The three panels are frame 0, 20 frames before the grasp, and 6 frames before the grasp.</p>
+<figure><img src="object_mask_check_fitted/handover_block_L_0.jpg" alt="fitted camera overlay"><figcaption><b>Fitted camera (as in R12).</b> The yellow box covers the gripper area. The gripper (dark red at the top) and the arm's shadow are labelled as the object, so they get copied next to the moved block.</figcaption></figure>
+<figure><img src="object_mask_check_recorded/handover_block_L_0.jpg" alt="recorded camera overlay"><figcaption><b>RoboTwin's recorded camera.</b> The box is tight around the block and the gripper is labelled robot (blue). What is left: the arm's shadow on the table next to the block (pink, below it) is still labelled as the object. The box also extends a little below the block.</figcaption></figure>
+
+<div class="tw"><table>
+<tr><th>handover ep</th><th>run</th><th>object label px (median)</th><th>3D box px</th><th>label outside box</th><th>label growth, last 10 frames</th></tr>
+<tr><td>0</td><td>R12 (fitted cam, R12 masks)</td><td>35,708</td><td>43,965</td><td>1.6 %</td><td>1.75×</td></tr>
+<tr><td>0</td><td>pilot fitted (fitted cam, R06 masks)</td><td>35,394</td><td>43,965</td><td>1.6 %</td><td>1.55×</td></tr>
+<tr><td>0</td><td>pilot recorded (true cam, R06 masks)</td><td><b>16,684</b></td><td><b>14,062</b></td><td>18.2 %</td><td>1.36×</td></tr>
+<tr><td>3</td><td>R12</td><td>49,939</td><td>86,196</td><td>4.1 %</td><td>0.87×</td></tr>
+<tr><td>3</td><td>pilot fitted</td><td>49,487</td><td>86,196</td><td>1.4 %</td><td>0.78×</td></tr>
+<tr><td>3</td><td>pilot recorded</td><td><b>23,895</b></td><td><b>37,141</b></td><td>0.0 %</td><td>1.00×</td></tr>
+<tr><td>6</td><td>R12</td><td>39,625</td><td>45,713</td><td>1.0 %</td><td>1.29×</td></tr>
+<tr><td>6</td><td>pilot fitted</td><td>38,521</td><td>45,713</td><td>0.9 %</td><td>1.21×</td></tr>
+<tr><td>6</td><td>pilot recorded</td><td><b>16,972</b></td><td><b>14,603</b></td><td>19.4 %</td><td>1.21×</td></tr>
+</table></div>
+<p class="mute">With the true camera, the "outside box" share goes up because the box itself got small. Those pixels are the arm's shadow next to the block. The block itself shows 7,300 (ep 0), 14,700 (ep 3) and 8,100 (ep 6) red pixels at frame 0, so with the true camera the label is about 1.6–2.3× the block, versus 3.4–4.9× with the fitted camera.</p>
+
+<svg viewBox="0 0 600 170" width="100%" style="max-width:600px" role="img" aria-label="object label pixels per episode">
+<g transform="translate(40,10)">
+<line x1="0" y1="130" x2="540" y2="130" stroke="currentColor" opacity=".3"/>
+<!-- scale: 50,000 px = 120 -->
+<rect x="20" y="44.3" width="40" height="85.7" fill="var(--r12)"/><rect x="62" y="45.1" width="40" height="84.9" fill="var(--fit)"/><rect x="104" y="90" width="40" height="40" fill="var(--rec)"/>
+<rect x="200" y="10.1" width="40" height="119.9" fill="var(--r12)"/><rect x="242" y="11.2" width="40" height="118.8" fill="var(--fit)"/><rect x="284" y="72.7" width="40" height="57.3" fill="var(--rec)"/>
+<rect x="380" y="34.9" width="40" height="95.1" fill="var(--r12)"/><rect x="422" y="37.5" width="40" height="92.5" fill="var(--fit)"/><rect x="464" y="89.3" width="40" height="40.7" fill="var(--rec)"/>
+<text x="82" y="148" text-anchor="middle">ep 0</text><text x="262" y="148" text-anchor="middle">ep 3</text><text x="442" y="148" text-anchor="middle">ep 6</text>
+<text x="-4" y="133" text-anchor="end">0</text><text x="-4" y="13" text-anchor="end">50k</text>
+</g></svg>
+<p class="mute"><span class="k" style="background:var(--r12)"></span>R12 <span class="k" style="background:var(--fit)"></span>pilot fitted camera <span class="k" style="background:var(--rec)"></span>pilot recorded camera. These are the pixels labelled as the object before the grasp (median per frame).</p>
+
+<h3>All tasks in R12 (fitted camera)</h3>
+<div class="tw"><table>
+<tr><th>task</th><th>object label px</th><th>3D box px</th><th>outside box</th><th>growth, last 10 frames (max)</th></tr>
+<tr><td>handover_block</td><td>39,426</td><td>49,852</td><td>2.2 %</td><td>1.31 (2.23)</td></tr>
+<tr><td>move_can_pot</td><td>9,969</td><td>11,734</td><td>4.7 %</td><td>0.93 (1.34)</td></tr>
+<tr><td>place_empty_cup</td><td>11,607</td><td>12,217</td><td>2.4 %</td><td>0.98 (1.62)</td></tr>
+<tr><td>stack_blocks_three</td><td>8,924</td><td>7,776</td><td>13.9 %</td><td>1.23 (1.85)</td></tr>
+<tr><td>stack_blocks_two</td><td>8,388</td><td>7,398</td><td>12.8 %</td><td>1.10 (2.04)</td></tr>
+<tr><td>place_container_plate</td><td>13,092</td><td>17,349</td><td>1.5 %</td><td>1.06 (2.04)</td></tr>
+</table></div>
+<p class="mute">pick_dual_bottles: this measurement ran out of memory and was not re-run, because that task has no empty cells. Per-episode overlays are in <code>../r12/object_mask_check/</code>.</p>
+<figure><img src="../r12/object_mask_check/stack_blocks_two_LL_0.jpg" alt="stack two" onerror="this.remove()"><figcaption>An example from another task in R12 (stack_blocks_two). The same kind of label spill appears near the approaching gripper.</figcaption></figure>
+
+<h2>2. Rendered synthetic frames: R12 vs the two pilots</h2>
+<p>Rows: source demo, R12, pilot with the fitted camera, pilot with the recorded camera. Columns: frame 0 (robot not moved yet), the approach point, and 3 frames before the grasp. Both pilots use the same world target. R12 used the nearest passing target it had, which was 2–12 cm away (it rendered far fewer per episode).</p>
+<p>Targets were chosen by a fixed rule before looking at the frames: for each episode, the largest and the median shift that passed in the recorded pilot.</p>
+<figure><img src="sheets/ep0_max_zoom.jpg" alt="ep0 zoom"><figcaption>Episode 0, close-up of frame 0. R12 and the fitted pilot show black gripper pieces and a grey cut-out patch next to the block. The recorded-camera pilot shows only a faint grey ghost where the block used to stand.</figcaption></figure>
+<figure><img src="sheets/ep0_max_sheet.jpg" alt="ep0 sheet"></figure>
+<figure><img src="sheets/ep3_max_sheet.jpg" alt="ep3 sheet"><figcaption>Episode 3, far target (0.80, 0.23) m. With the recorded camera, frame 0 is clean. Near the grasp, the gripper is mostly above the top edge of the image. That is plausible with the true camera, since the target is at the image edge, but it was not separately checked.</figcaption></figure>
+<figure><img src="sheets/ep6_med_sheet.jpg" alt="ep6 sheet"></figure>
+<p class="mute">More sheets: <code>sheets/ep0_med_*</code>, <code>sheets/ep3_med_*</code>, <code>sheets/ep6_max_*</code>. Targets and candidate IDs are in <code>sheets/sheets.json</code>.</p>
+
+<h2>3. Does the fix change the speed/acceleration rejections? No</h2>
+<div class="tw"><table>
+<tr><th>source ep</th><th>candidates</th><th>speed/accel rejected, fitted cam</th><th>speed/accel rejected, recorded cam</th><th>rejected in both</th><th>passed: fitted / recorded</th></tr>
+<tr><td>0</td><td>126</td><td>85</td><td>89</td><td>82</td><td>34 / 31</td></tr>
+<tr><td>3</td><td>126</td><td>11</td><td>27</td><td>8</td><td>78 / 47</td></tr>
+<tr><td>6</td><td>126</td><td>76</td><td>78</td><td>74</td><td>38 / 37</td></tr>
+<tr><td><b>all</b></td><td>378</td><td>172 (46 %)</td><td>194 (51 %)</td><td>164</td><td>150 / 115</td></tr>
+</table></div>
+<p>The same targets fail. Episode 3 differs because the true camera places the source block 4.6 cm away from where the fitted camera put it. The source x/y changes from (0.696, 0.095) to (0.655, 0.074) m, so the same world targets need longer moves.</p>
+<p>The recorded-camera pilot also loses 52 versus 37 candidates in episode 3 to the timing check (<code>timing_ok</code>), for the same reason. These are not image failures.</p>
+<p>R12, for reference, on the same three demos but with its own target set: 125 of 175 candidates (71 %) were rejected for speed or acceleration.</p>
+<p>So the acceleration question is still the separate decision from last time: whether to keep the current per-demo speed and acceleration limit, or use a limit you provide.</p>
+
+<h2>4. What is still wrong with the recorded camera</h2>
+<ul>
+<li>The arm's shadow next to the object is labelled as the object: 18–22 % of the label in episodes 0 and 6 in the last 10 frames before the grasp. It moves with the block, so a faint shadow patch travels with it.</li>
+<li>The object's 3D box extends somewhat below the visible block. The likely cause is a table height or object height error; not checked yet.</li>
+<li>A faint grey ghost remains where the block stood in the source demo (inpainting).</li>
+<li>Fewer candidates pass: 115 versus 150, all from speed/accel and timing checks. The yield per cell is not known until a full run.</li>
+<li>Only one task and 3 demos were tested. The other 6 tasks and Franka are untested with the recorded camera.</li>
+</ul>
+
+<h2>5. What this means and the decision for you</h2>
+<p><b>Our pipeline is only as good as its camera.</b> For RoboTwin, the benchmark records the true camera, so using it is honest: it is benchmark-provided input, like the URDF. For the real OpenArm there is no recorded camera, and our image-only calibration error (about 4–12 cm) is exactly what produced these artifacts. The paper's "dataset + URDF only" claim therefore needs either a better camera calibration step or a known camera as an additional input.</p>
+<p><b>Proposed next step:</b> a new pre-registered run, R14. It changes only two things, for all RoboTwin tasks: RoboTwin's recorded camera, and R06 masks. The gates, Q=2 and the speed rules stay the same as R12. R12 stays as the negative result. Both changes would also apply to Franka (R13), which has a recorded camera too. I won't start it without your go.</p>
+
+<h2>Files</h2>
+<ul class="mute">
+<li>Pilot runs: <code>artifacts/simbench_runs/r14_pilot_{fitted,recorded}/</code> (logs in <code>logs/</code>, checks in <code>handover_block/L/candidates/ep*/checks.json</code>)</li>
+<li>Configs: <code>simbench/configs/r14pilot_{fitted,recorded}/</code>. Driver: <code>simbench/tools/r14_pilot.py</code>. Sheets: <code>tools/r14_pilot_sheet.py</code>. Label check: <code>tools/r12_object_mask_check.py</code> (now reads <code>MASKCHECK_CFG</code>; the calibration copy is optional).</li>
+<li>True camera: <code>simbench/results/r13/aloha_camera_truth.json</code></li>
+</ul>
+</main></body></html>

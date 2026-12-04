@@ -1,0 +1,844 @@
+{
+ "handover_block_0": {
+  "key": "block_target_010",
+  "marks": {
+   "t_motion": 0,
+   "t_approach": 18,
+   "t_grasp": 91,
+   "t_rejoin": 151,
+   "next_event": 161,
+   "r_app_m": 0.1,
+   "approach_metric": "3D distance to object bounds; final travel bout",
+   "protected_windows": [
+    [
+     47,
+     67
+    ],
+    [
+     153,
+     173
+    ],
+    [
+     175,
+     195
+    ],
+    [
+     252,
+     272
+    ]
+   ],
+   "transit_lift_m": 0.2916079383827586,
+   "t_motion_out": 0,
+   "t_approach_out": 54,
+   "t_grasp_out": 91,
+   "t_rejoin_out": 355,
+   "time_scale": 3.0,
+   "retiming_mode": "local",
+   "source_t_grasp": 55,
+   "frames_out": 478,
+   "frames_added": 204,
+   "src_knots": [
+    0,
+    18,
+    47,
+    65,
+    67,
+    151,
+    153,
+    173,
+    175,
+    195,
+    252,
+    272,
+    273
+   ],
+   "out_knots": [
+    0,
+    54,
+    83,
+    101,
+    103,
+    355,
+    357,
+    377,
+    379,
+    399,
+    456,
+    476,
+    477
+   ],
+   "target_xy_m": [
+    0.65,
+    0.2
+   ]
+  },
+  "holder_source_time": [
+   [
+    "table",
+    0.0,
+    58.0
+   ],
+   [
+    "L",
+    58.0,
+    183.0
+   ],
+   [
+    "R",
+    183.0,
+    260.0
+   ],
+   [
+    "placed",
+    260.0,
+    274.0
+   ]
+  ],
+  "accel_peaks": [
+   [
+    51,
+    3.8,
+    15.7
+   ],
+   [
+    52,
+    3.6,
+    16.3
+   ],
+   [
+    50,
+    2.6,
+    15.1
+   ],
+   [
+    48,
+    2.0,
+    14.3
+   ]
+  ],
+  "obj_step_peaks_mm": [
+   [
+    429,
+    16.7,
+    225.0
+   ],
+   [
+    432,
+    16.6,
+    228.0
+   ],
+   [
+    428,
+    16.2,
+    224.0
+   ],
+   [
+    433,
+    16.0,
+    229.0
+   ]
+  ],
+  "src_obj_step_max_mm": 16.8,
+  "tcp_step_max_mm": 23.0,
+  "src_tcp_step_max_mm": 19.5,
+  "tcp_obj_dist_mm_at_peak_obj_step": 390.7,
+  "ik_mm_max": 1.2,
+  "ik_peak_frame": 51,
+  "frame0_tcp_offset_mm": 4.2,
+  "frame0_obj_shift_mm": 114.6,
+  "joint0_diff_rad": 0.0
+ },
+ "handover_block_1": {
+  "key": "block_target_124",
+  "marks": {
+   "t_motion": 0,
+   "t_approach": 25,
+   "t_grasp": 106,
+   "t_rejoin": 160,
+   "next_event": 170,
+   "r_app_m": 0.1,
+   "approach_metric": "3D distance to object bounds; final travel bout",
+   "protected_windows": [
+    [
+     48,
+     68
+    ],
+    [
+     162,
+     182
+    ],
+    [
+     184,
+     204
+    ],
+    [
+     264,
+     284
+    ]
+   ],
+   "transit_lift_m": 0.0,
+   "t_motion_out": 0,
+   "t_approach_out": 75,
+   "t_grasp_out": 106,
+   "t_rejoin_out": 394,
+   "time_scale": 3.0,
+   "retiming_mode": "local",
+   "source_t_grasp": 56,
+   "frames_out": 520,
+   "frames_added": 234,
+   "src_knots": [
+    0,
+    25,
+    48,
+    66,
+    68,
+    160,
+    162,
+    182,
+    184,
+    204,
+    264,
+    284,
+    285
+   ],
+   "out_knots": [
+    0,
+    75,
+    98,
+    116,
+    118,
+    394,
+    396,
+    416,
+    418,
+    438,
+    498,
+    518,
+    519
+   ],
+   "target_xy_m": [
+    0.89,
+    0.23
+   ]
+  },
+  "holder_source_time": [
+   [
+    "table",
+    0.0,
+    59.0
+   ],
+   [
+    "L",
+    59.0,
+    192.0
+   ],
+   [
+    "R",
+    192.0,
+    272.0
+   ],
+   [
+    "placed",
+    272.0,
+    286.0
+   ]
+  ],
+  "accel_peaks": [
+   [
+    73,
+    25.5,
+    23.2
+   ],
+   [
+    74,
+    19.2,
+    24.0
+   ],
+   [
+    75,
+    11.9,
+    25.0
+   ],
+   [
+    71,
+    7.3,
+    21.8
+   ]
+  ],
+  "obj_step_peaks_mm": [
+   [
+    108,
+    79.5,
+    58.0
+   ],
+   [
+    471,
+    12.7,
+    237.0
+   ],
+   [
+    472,
+    12.6,
+    238.0
+   ],
+   [
+    469,
+    12.5,
+    235.0
+   ]
+  ],
+  "src_obj_step_max_mm": 22.3,
+  "tcp_step_max_mm": 23.7,
+  "src_tcp_step_max_mm": 26.9,
+  "tcp_obj_dist_mm_at_peak_obj_step": 170.5,
+  "ik_mm_max": 83.3,
+  "ik_peak_frame": 135,
+  "frame0_tcp_offset_mm": 0.0,
+  "frame0_obj_shift_mm": 125.4,
+  "joint0_diff_rad": 0.0
+ },
+ "place_empty_cup_0": {
+  "key": "cup_target_007",
+  "marks": {
+   "t_motion": 0,
+   "t_approach": 36,
+   "t_grasp": 143,
+   "t_rejoin": 136,
+   "next_event": 146,
+   "r_app_m": 0.1,
+   "approach_metric": "3D distance to object bounds; final travel bout",
+   "protected_windows": [
+    [
+     63,
+     83
+    ],
+    [
+     138,
+     158
+    ]
+   ],
+   "transit_lift_m": 0.0,
+   "t_motion_out": 0,
+   "t_approach_out": 108,
+   "t_grasp_out": 143,
+   "t_rejoin_out": 314,
+   "time_scale": 3.0,
+   "retiming_mode": "local",
+   "source_t_grasp": 71,
+   "frames_out": 351,
+   "frames_added": 178,
+   "src_knots": [
+    0,
+    36,
+    63,
+    81,
+    83,
+    136,
+    138,
+    158,
+    172
+   ],
+   "out_knots": [
+    0,
+    108,
+    135,
+    153,
+    155,
+    314,
+    316,
+    336,
+    350
+   ],
+   "target_xy_m": [
+    0.455,
+    -0.2
+   ]
+  },
+  "holder_source_time": [
+   [
+    "table",
+    0.0,
+    74.0
+   ],
+   [
+    "R",
+    74.0,
+    146.0
+   ],
+   [
+    "placed",
+    146.0,
+    173.0
+   ]
+  ],
+  "accel_peaks": [
+   [
+    101,
+    2.9,
+    30.8
+   ],
+   [
+    107,
+    2.7,
+    35.0
+   ],
+   [
+    103,
+    2.5,
+    31.9
+   ],
+   [
+    108,
+    2.4,
+    36.0
+   ]
+  ],
+  "obj_step_peaks_mm": [
+   [
+    315,
+    6.3,
+    137.0
+   ],
+   [
+    314,
+    6.0,
+    136.0
+   ],
+   [
+    278,
+    5.3,
+    119.3
+   ],
+   [
+    279,
+    5.3,
+    119.6
+   ]
+  ],
+  "src_obj_step_max_mm": 21.5,
+  "tcp_step_max_mm": 12.5,
+  "src_tcp_step_max_mm": 21.2,
+  "tcp_obj_dist_mm_at_peak_obj_step": 75.7,
+  "ik_mm_max": 0.1,
+  "ik_peak_frame": 114,
+  "frame0_tcp_offset_mm": 0.0,
+  "frame0_obj_shift_mm": 35.9,
+  "joint0_diff_rad": 0.0
+ },
+ "place_empty_cup_1": {
+  "key": "cup_target_212",
+  "marks": {
+   "t_motion": 0,
+   "t_approach": 36,
+   "t_grasp": 142,
+   "t_rejoin": 129,
+   "next_event": 139,
+   "r_app_m": 0.1,
+   "approach_metric": "3D distance to object bounds; final travel bout",
+   "protected_windows": [
+    [
+     62,
+     82
+    ],
+    [
+     131,
+     151
+    ]
+   ],
+   "transit_lift_m": 0.0,
+   "t_motion_out": 0,
+   "t_approach_out": 108,
+   "t_grasp_out": 142,
+   "t_rejoin_out": 295,
+   "time_scale": 3.0,
+   "retiming_mode": "local",
+   "source_t_grasp": 70,
+   "frames_out": 331,
+   "frames_added": 166,
+   "src_knots": [
+    0,
+    36,
+    62,
+    80,
+    82,
+    129,
+    131,
+    151,
+    164
+   ],
+   "out_knots": [
+    0,
+    108,
+    134,
+    152,
+    154,
+    295,
+    297,
+    317,
+    330
+   ],
+   "target_xy_m": [
+    0.68,
+    0.265
+   ]
+  },
+  "holder_source_time": [
+   [
+    "table",
+    0.0,
+    73.0
+   ],
+   [
+    "L",
+    73.0,
+    139.0
+   ],
+   [
+    "placed",
+    139.0,
+    165.0
+   ]
+  ],
+  "accel_peaks": [
+   [
+    115,
+    22.5,
+    43.0
+   ],
+   [
+    127,
+    16.6,
+    55.0
+   ],
+   [
+    114,
+    5.8,
+    42.0
+   ],
+   [
+    128,
+    5.4,
+    56.0
+   ]
+  ],
+  "obj_step_peaks_mm": [
+   [
+    265,
+    6.3,
+    114.7
+   ],
+   [
+    293,
+    6.3,
+    127.1
+   ],
+   [
+    264,
+    6.2,
+    114.5
+   ],
+   [
+    268,
+    6.2,
+    115.6
+   ]
+  ],
+  "src_obj_step_max_mm": 22.0,
+  "tcp_step_max_mm": 12.1,
+  "src_tcp_step_max_mm": 21.9,
+  "tcp_obj_dist_mm_at_peak_obj_step": 83.6,
+  "ik_mm_max": 12.0,
+  "ik_peak_frame": 120,
+  "frame0_tcp_offset_mm": 0.0,
+  "frame0_obj_shift_mm": 265.6,
+  "joint0_diff_rad": 0.0
+ },
+ "move_can_pot_0": {
+  "key": "can_target_024",
+  "marks": {
+   "t_motion": 0,
+   "t_approach": 32,
+   "t_grasp": 128,
+   "t_rejoin": 125,
+   "next_event": 135,
+   "r_app_m": 0.1,
+   "approach_metric": "3D distance to object bounds; final travel bout",
+   "protected_windows": [
+    [
+     56,
+     76
+    ],
+    [
+     127,
+     147
+    ]
+   ],
+   "transit_lift_m": 0.0,
+   "t_motion_out": 0,
+   "t_approach_out": 96,
+   "t_grasp_out": 128,
+   "t_rejoin_out": 287,
+   "time_scale": 3.0,
+   "retiming_mode": "local",
+   "source_t_grasp": 64,
+   "frames_out": 311,
+   "frames_added": 162,
+   "src_knots": [
+    0,
+    32,
+    56,
+    74,
+    76,
+    125,
+    127,
+    147,
+    148
+   ],
+   "out_knots": [
+    0,
+    96,
+    120,
+    138,
+    140,
+    287,
+    289,
+    309,
+    310
+   ],
+   "target_xy_m": [
+    0.8,
+    0.28
+   ]
+  },
+  "holder_source_time": [
+   [
+    "table",
+    0.0,
+    67.0
+   ],
+   [
+    "L",
+    67.0,
+    135.0
+   ],
+   [
+    "placed",
+    135.0,
+    149.0
+   ]
+  ],
+  "accel_peaks": [
+   [
+    92,
+    13.4,
+    28.6
+   ],
+   [
+    94,
+    10.6,
+    30.1
+   ],
+   [
+    95,
+    6.0,
+    31.0
+   ],
+   [
+    163,
+    3.9,
+    88.4
+   ]
+  ],
+  "obj_step_peaks_mm": [
+   [
+    131,
+    47.9,
+    67.0
+   ],
+   [
+    284,
+    6.9,
+    122.2
+   ],
+   [
+    283,
+    6.6,
+    121.4
+   ],
+   [
+    285,
+    6.5,
+    123.1
+   ]
+  ],
+  "src_obj_step_max_mm": 15.5,
+  "tcp_step_max_mm": 19.7,
+  "src_tcp_step_max_mm": 20.6,
+  "tcp_obj_dist_mm_at_peak_obj_step": 33.1,
+  "ik_mm_max": 57.3,
+  "ik_peak_frame": 109,
+  "frame0_tcp_offset_mm": 0.0,
+  "frame0_obj_shift_mm": 63.6,
+  "joint0_diff_rad": 0.0
+ },
+ "stack_blocks_three_0": {
+  "key": "block_a_target_011",
+  "marks": {
+   "t_motion": 0,
+   "t_approach": 29,
+   "t_grasp": 117,
+   "t_rejoin": 119,
+   "next_event": 129,
+   "r_app_m": 0.1,
+   "approach_metric": "3D distance to object bounds; final travel bout",
+   "protected_windows": [
+    [
+     51,
+     71
+    ],
+    [
+     121,
+     141
+    ],
+    [
+     206,
+     226
+    ],
+    [
+     273,
+     293
+    ],
+    [
+     360,
+     380
+    ],
+    [
+     436,
+     456
+    ]
+   ],
+   "transit_lift_m": 0.0,
+   "t_motion_out": 0,
+   "t_approach_out": 87,
+   "t_grasp_out": 117,
+   "t_rejoin_out": 273,
+   "time_scale": 3.0,
+   "retiming_mode": "local",
+   "source_t_grasp": 59,
+   "frames_out": 626,
+   "frames_added": 154,
+   "src_knots": [
+    0,
+    29,
+    51,
+    69,
+    71,
+    119,
+    121,
+    141,
+    206,
+    226,
+    273,
+    293,
+    360,
+    380,
+    436,
+    456,
+    471
+   ],
+   "out_knots": [
+    0,
+    87,
+    109,
+    127,
+    129,
+    273,
+    275,
+    295,
+    360,
+    380,
+    427,
+    447,
+    514,
+    534,
+    590,
+    610,
+    625
+   ],
+   "target_xy_m": [
+    0.575,
+    0.16
+   ]
+  },
+  "holder_source_time": [
+   [
+    "table",
+    0.0,
+    62.0
+   ],
+   [
+    "L",
+    62.0,
+    129.0
+   ],
+   [
+    "placed",
+    129.0,
+    472.0
+   ]
+  ],
+  "accel_peaks": [
+   [
+    409,
+    1.0,
+    255.0
+   ],
+   [
+    536,
+    1.0,
+    382.0
+   ],
+   [
+    571,
+    1.0,
+    417.0
+   ],
+   [
+    412,
+    1.0,
+    258.0
+   ]
+  ],
+  "obj_step_peaks_mm": [
+   [
+    270,
+    7.1,
+    116.2
+   ],
+   [
+    269,
+    7.0,
+    115.4
+   ],
+   [
+    132,
+    6.7,
+    73.8
+   ],
+   [
+    268,
+    6.4,
+    114.6
+   ]
+  ],
+  "src_obj_step_max_mm": 24.8,
+  "tcp_step_max_mm": 20.4,
+  "src_tcp_step_max_mm": 24.8,
+  "tcp_obj_dist_mm_at_peak_obj_step": 44.8,
+  "ik_mm_max": 0.2,
+  "ik_peak_frame": 25,
+  "frame0_tcp_offset_mm": 0.1,
+  "frame0_obj_shift_mm": 125.8,
+  "joint0_diff_rad": 0.0
+ }
+}

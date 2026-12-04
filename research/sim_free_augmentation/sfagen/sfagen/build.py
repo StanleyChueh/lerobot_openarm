@@ -40,7 +40,8 @@ def run(ctx, out_repo, device="cuda:0", mixed_repo=None, log=print):
     if out.exists():
         raise FileExistsError(f"Refusing to replace an existing export: {out}; choose a new work directory")
     ds = LeRobotDataset.create(repo_id=out_repo, fps=ctx.src.fps, features=_features(ctx), root=out,
-                               robot_type=ctx.src.info.get("robot_type"), use_videos=True, streaming_encoding=False, image_writer_threads=4, encoder_threads=2,
+                               robot_type=ctx.src.info.get("robot_type"), use_videos=True, image_writer_threads=4,
+                               streaming_encoding=bool(ctx.cfg.get("build", {}).get("streaming_encoding", True)), encoder_threads=int(ctx.cfg.get("build", {}).get("encoder_threads", 2)),
                                rgb_encoder=RGBEncoderConfig(**ctx.cfg["video_encoding"]) if ctx.cfg.get("video_encoding") else None)
     wa = ctx.cfg["source"].get("wrist_camera_arms", {}); eps = []; n = 0
     for e in ctx.episodes():

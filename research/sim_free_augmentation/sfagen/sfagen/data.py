@@ -36,6 +36,13 @@ class Source:
         d = self.df[self.df.episode_index == e].sort_values("frame_index")
         return np.stack(d["observation.state"].to_numpy()).astype(np.float64), np.stack(d["action"].to_numpy()).astype(np.float64)
 
+    def eef(self, e, key):
+        """measured tool poses per frame (T, 7 per arm: xyz + quat wxyz, arms in robot order), or None if not recorded"""
+        if key not in self.df.columns:
+            return None
+        d = self.df[self.df.episode_index == e].sort_values("frame_index")
+        return np.stack(d[key].to_numpy()).astype(np.float64)
+
     def decode(self, cam, e):
         r = self.eps[self.eps.episode_index == e].iloc[0]
         ci, fi = int(r[f"videos/{cam}/chunk_index"]), int(r[f"videos/{cam}/file_index"])

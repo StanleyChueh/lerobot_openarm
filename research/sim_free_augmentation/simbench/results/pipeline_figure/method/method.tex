@@ -1,0 +1,192 @@
+% sfagen method section draft (2026-11-30). Every equation mirrors the code it cites (research/sim_free_augmentation/sfagen/sfagen/).
+% Needs: \usepackage{amsmath,amssymb,graphicx}. Figures: paper_pipeline.pdf (../), fig_motion.pdf, fig_camera.pdf, fig_render.pdf, fig_render_qual.pdf.
+
+\section{Method}
+\label{sec:method}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/paper_pipeline.pdf}
+  \caption{\textbf{sfagen.} From about ten demonstrations and the robot URDF only, (A) we recover the camera, the table
+  plane, per-frame arm and object masks with a holder timeline, and a 3D object proxy. (B) For target object positions on a
+  3\,cm grid we edit the demonstrated motion and reject candidates that fail kinematic and swept-collision gates. (C) We
+  select $Q$ episodes per cell before rendering and re-render the frames by mesh-guided forward warping. (D) The result
+  is a LeRobot dataset. No simulator state is used.}
+  \label{fig:pipeline}
+\end{figure*}
+
+\paragraph{Setup and notation.}
+A source demonstration is $\mathcal{D}=\{(I_t,\mathbf{q}_t,\mathbf{a}_t)\}_{t=0}^{T-1}$ with RGB frames $I_t$, joint states
+$\mathbf{q}_t\in\mathbb{R}^{n}$ and commanded actions $\mathbf{a}_t$. Forward kinematics of the URDF gives the world pose
+$T_\ell(\mathbf{q})\in SE(3)$ of every link $\ell$ and of the tool frame $T_{\mathrm{tcp}}(\mathbf{q})$. A camera is
+$C=(K,R,\mathbf{c})$ with intrinsics $K$ and pose $T_{\mathrm{cam}}=(R,\mathbf{c})$ (rotation camera$\to$world, centre
+$\mathbf{c}$); it projects a world point by
+\begin{equation}
+  \pi_C(\mathbf{X}) = \operatorname{dehom}\!\big(K\,R^{\top}(\mathbf{X}-\mathbf{c})\big).
+\end{equation}
+
+\subsection{Scene recovery}
+\paragraph{Camera from point tracks and joints.}
+We track image points on everything that moves (KLT, forward--backward checked), giving tracks
+$\{\mathbf{u}_{k,t}\}_{t\in\mathcal{T}_k}$. For a camera hypothesis $C$ and a moving robot part $p$, the track is
+triangulated in the part's own frame, using its exact per-frame pose from the recorded joints,
+\begin{equation}
+  \hat{\mathbf{X}}_{k,p}(C)=\arg\min_{\mathbf{X}}\sum_{t\in\mathcal{T}_k}\big\|\pi_C\big(T_p(\mathbf{q}_t)\mathbf{X}\big)-\mathbf{u}_{k,t}\big\|^2 ,
+\end{equation}
+and scored by the best part,
+\begin{equation}
+  c_k(C)=\min_{p}\Big[\operatorname{RMS}_{t}\big\|\pi_C\big(T_p(\mathbf{q}_t)\hat{\mathbf{X}}_{k,p}\big)-\mathbf{u}_{k,t}\big\|
+          +\lambda\,\operatorname{dist}\big(\hat{\mathbf{X}}_{k,p},\mathcal{S}_p\big)\Big],
+  \qquad
+  C^{\star}=\arg\min_{C}\sum_k \rho\big(\min(c_k(C),\,\bar c)\big),
+  \label{eq:track}
+\end{equation}
+where $\mathcal{S}_p$ is the URDF surface of part $p$ ($\lambda=200$\,px/m), $\bar c=20$\,px and $\rho$ is a soft-$\ell_1$
+loss. A wrong camera cannot explain the tracked motion with any rigid point on any part, so the cost is lowest at the
+true camera; unlike silhouette IoU, Eq.~\eqref{eq:track} works when the arm is barely visible.
+
+\paragraph{Contour refinement, one camera per rig.}
+Starting from $C^\star$, we pair every outer-contour pixel of the projected robot with the 3D surface point behind it,
+$\mathbf{X}_j$, and the nearest edge $\mathbf{u}_j$ of the segmented arm mask within $\tau$ pixels, and solve
+\begin{equation}
+  (R,\mathbf{c})\leftarrow\arg\min_{R,\mathbf{c}}\sum_{(\mathbf{X}_j,\mathbf{u}_j)\in\mathcal{E}_\tau}\big\|\pi_C(\mathbf{X}_j)-\mathbf{u}_j\big\|^2,
+  \qquad \tau = 40\rightarrow 3\ \text{px},
+\end{equation}
+with $K$ fixed to the camera's own intrinsics. Pairs $\mathcal{E}_\tau$ are pooled over all tasks recorded on the same
+rig, because one task's images can leave depth and focal length ambiguous. The update is kept only if the mean contour
+distance on held-out episodes decreases.
+
+\paragraph{Table, masks and holders.}
+The table height is the lowest arm point over all source demos, $z_{\mathrm{table}}=\min_{t,\mathbf{x}\in\mathrm{arm}(\mathbf{q}_t)} x_z-5$\,mm.
+Arm masks come from SAM2 video segmentation prompted by the projected URDF; the object is segmented in frame 0 as what
+disappears after its grasp at $t_g$. The object pose follows a holder timeline:
+\begin{equation}
+  O(t)=\begin{cases} O(0), & t\le t_g\ (\text{on the table})\\
+       T_{\mathrm{tcp}}(\mathbf{q}_t)\,T_{\mathrm{tcp}}(\mathbf{q}_{t_g})^{-1}O(t_g), & \text{while held}\end{cases}
+\end{equation}
+with hand-over to another closed gripper, and otherwise left where it is released.
+
+\paragraph{Partial visibility.} No stage obtains the arm's position from the image: forward kinematics places every link
+at every frame and $\pi_C$ projects it whether or not it falls inside the image. Mask prompts are generated only for links
+that project into the image, so an arm outside the view yields an empty mask (Fig.~\ref{fig:visibility}); object pose,
+motion editing and all gates are image-free except that the moved object must remain visible. When an arm enters the view
+in the edited trajectory but not in the source frame, its pixels are taken from other frames of the same demonstration
+and from a per-mesh-point colour bank.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/vis_strip.pdf}\\[2pt]
+  \includegraphics[width=0.40\textwidth]{figures/vis_counts.pdf}\hfill
+  \includegraphics[width=0.58\textwidth]{figures/vis_render.pdf}
+  \caption{\textbf{Arm outside the camera view} (RoboTwin Franka place\_empty\_cup). Top: URDF projection (green), SAM2 arm
+  mask (blue) and object mask (orange); the gripper projects 93\,px outside the image at $t=14$. Bottom left: arm pixels
+  predicted by the URDF and found by SAM2 agree, both zero on frames 3--25. Bottom right: frame 89 rendered from frame 14,
+  where the arm is out of view (frames $89\pm5$ excluded); 80\% of the arm pixels come from the colour bank.}
+  \label{fig:visibility}
+\end{figure*}
+
+\subsection{Motion synthesis}
+\paragraph{Targets.} Candidate object positions are the cells of a $\delta=3$\,cm grid around the demonstrated positions
+in which the object stays visible in the camera.
+
+\paragraph{Object-centric edit.} For a shift $\mathbf{d}=\mathbf{p}^\star-\mathbf{p}^{\mathrm{src}}$ the grasping arm's
+TCP is translated by $w(t)\,\mathbf{d}$ (orientation unchanged), with $S(x)=3x^2-2x^3$ and
+\begin{equation}
+  w(t)=\begin{cases}
+   S\!\big(\tfrac{t-t_m}{t_a-t_m}\big), & t_m\le t<t_a\\
+   1, & t_a\le t\le t_g+10\\
+   1-S\!\big(\tfrac{t-t_g-10}{t_r-t_g-10}\big), & t_g+10<t<t_r\\
+   0, & \text{otherwise,}\end{cases}
+  \label{eq:w}
+\end{equation}
+where $t_m$ is the motion onset, $t_a=t_g-15$, and $t_r$ is the lift apex, after which the recording is kept
+(Fig.~\ref{fig:motion}a). On the exact frames $\mathcal{X}=\{t:w(t)\ge0.999\}$ we solve damped-least-squares IK for
+$T_{\mathrm{tcp}}(\mathbf{q}_t)$ shifted by $\mathbf{d}$, warm-started along the source motion, giving
+$\Delta\mathbf{q}_t=\mathbf{q}'_t-\mathbf{q}_t$. Elsewhere the offset is blended in joint space, which avoids Cartesian
+paths through singular start poses:
+\begin{equation}
+  \Delta\mathbf{q}_t = H\!\Big(\tfrac{t-t_0}{t_e-t_0}\Big),\qquad
+  H(s)=(3s^2-2s^3)\,\Delta\mathbf{q}_{t_e}+(s^3-s^2)\,(t_e-t_0)\,\Delta\dot{\mathbf{q}}_{t_e},
+\end{equation}
+a cubic Hermite from zero at the last unedited frame $t_0$ to the first exact frame $t_e$ (mirrored for the ramp-out),
+so joint velocity is continuous (Fig.~\ref{fig:motion}b). Actions keep the recorded command lead $k$:
+$\mathbf{a}'_t=\mathbf{a}_t+\Delta\mathbf{q}_{t+k}$, $k=\arg\min_{k\le 6}\frac1T\sum_t|\mathbf{a}_t-\mathbf{q}_{t+k}|$;
+gripper commands are copied unchanged.
+
+\paragraph{Same speed, longer episode.} A farther target means a longer path. Instead of moving faster, we retime with a
+monotone map $\tau:\{0,\dots,N-1\}\to[0,T-1]$ from output frames to source time, with slope 1 inside gripper-event
+windows and slope $1/s$ in the transit spans $[t_m,t_a]$ and $[t_g+10,t_r]$, joined by the quintic ease
+$E(u)=u^3(10-15u+6u^2)$. The smallest stretch $s\ge1$ that passes the speed gate is used, and
+\begin{equation}
+  \mathbf{q}^{\mathrm{out}}_n=\mathbf{q}'(\tau_n),\qquad
+  \mathbf{a}^{\mathrm{out}}_n=\mathbf{a}(\tau_n)+\mathbf{q}^{\mathrm{out}}_{n+k}-\mathbf{q}(\tau_n+k)
+\end{equation}
+(Fig.~\ref{fig:motion}c).
+
+\paragraph{Gates.} A candidate is kept only if every check passes: joint limits (URDF extended to the demonstrated range),
+IK error ($\le1$\,mm and $0.5^\circ$ on exact frames, $\le5$\,mm and $2^\circ$ on blend frames), and per joint $j$
+\begin{equation}
+  \max_t\frac{|\dot a'_{t,j}|}{\bar v_j}\le1.25,\qquad \max_t\frac{|\ddot a'_{t,j}|}{\bar\alpha_j}\le1.5,
+  \qquad \bar v_j=\max_{i,t}|\dot a^{(i)}_{t,j}|,\ \bar\alpha_j=\max_{i,t}|\ddot a^{(i)}_{t,j}|
+\end{equation}
+over all source demos $i$.
+\emph{Swept-collision certificate.} For consecutive configurations $\mathbf{q}_a,\mathbf{q}_b$ and a geometry pair $(g,h)$,
+the motion of any point is bounded by $\delta_{gh}=\sum_j c_{gh,j}\,|q_{b,j}-q_{a,j}|$, where $c_{gh,j}$ is the lever arm of
+joint $j$ (1 for prismatic joints; shared ancestors cancel), plus the motion of any held payload. The interval is certified if
+\begin{equation}
+  d_{gh}\big(\tfrac{\mathbf{q}_a+\mathbf{q}_b}{2}\big)\ \ge\ m_{gh}+\tfrac12\delta_{gh},
+\end{equation}
+otherwise it is bisected (up to 8 levels) and rejected if the clearance at a sample is below $m_{gh}$
+($m=20$\,mm between free pairs, 2\,mm between mechanical neighbours). This certifies the whole continuous
+interpolation, not only the sampled frames.
+
+\subsection{Image synthesis}
+\paragraph{Even selection before rendering.} Positions are binned into $\delta$-cells $c$ with counts $n_c$ initialised by the
+source demos. We repeatedly pick the emptiest cell with a passing candidate, breaking ties by the largest distance to all
+occupied positions, and within the cell the candidate whose source demo is least used, then the smallest shift:
+\begin{equation}
+  c^\star=\arg\min_{c:\,\mathcal{A}_c\neq\emptyset} n_c,\qquad n_{c^\star}\leftarrow n_{c^\star}+1 ,
+\end{equation}
+until $N$ episodes are chosen (or $n_c\le Q$ in quota mode). Only the selected candidates are rendered.
+
+\paragraph{Rendering.} Each moved part $P$ (robot link or object) moves rigidly by
+$M_P=T_P(\mathbf{q}')\,T_P(\mathbf{q})^{-1}$. A source pixel $\mathbf{u}$ of $P$ with mesh depth $z(\mathbf{u})$ is forward-warped to
+\begin{equation}
+  \mathbf{u}'=\pi_C\big(M_P\,\pi_C^{-1}(\mathbf{u},z(\mathbf{u}))\big)
+\end{equation}
+with z-testing. Vacated pixels are replaced by a clean plate (temporal median of robot- and object-free pixels). Target
+pixels no warp reaches are taken from nearby source frames, then from a per-mesh-point colour bank of the arm, and
+remaining holes are inpainted (Fig.~\ref{fig:render}).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_motion.pdf}
+  \caption{\textbf{Motion edit.} (a) Offset weight $w(t)$ of Eq.~\eqref{eq:w}; the shaded window is solved exactly by IK.
+  (b) One joint: source (gray) and edited (orange) trajectory, joined by cubic Hermite ramps. (c) Retiming: the slope of
+  $\tau$ is 1 (source pace) around gripper events and $1/s$ during transit, so a longer path is covered at the source speed.
+  Curves are drawn by the pipeline's own functions on an illustrative phase layout.}
+  \label{fig:motion}
+\end{figure*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_camera.pdf}
+  \caption{\textbf{Camera.} Median reprojection error against the simulator's recorded camera (RoboTwin, Aloha rig).
+  Per-task refinement (gray) leaves move\_can\_pot above the 5\,px gate; one camera per rig reaches 1.0\,px on all 7 tasks
+  (Franka rig: 1.6\,px, 5/5 tasks).}
+  \label{fig:camera}
+\end{figure}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_render_qual.pdf}\\[2pt]
+  \includegraphics[width=0.48\textwidth]{figures/fig_render.pdf}
+  \caption{\textbf{Rendering.} Top: the same synthetic frame rendered with the image-fitted (R12) camera, the rig camera
+  (R16) and the rig camera with the arm colour bank, next to the simulator frame. Bottom: PSNR against simulator frames
+  (handover\_block, 134 frame pairs; differences with 95\% bootstrap intervals). Holes on surfaces never seen in the
+  source demos remain.}
+  \label{fig:render}
+\end{figure*}
+
+% Evaluation metric (for the experiments section): success rate with a 95% Wilson interval,
+% \hat p \pm ... = \frac{\hat p+\frac{z^2}{2n}\pm z\sqrt{\frac{\hat p(1-\hat p)}{n}+\frac{z^2}{4n^2}}}{1+\frac{z^2}{n}},\ z=1.96.

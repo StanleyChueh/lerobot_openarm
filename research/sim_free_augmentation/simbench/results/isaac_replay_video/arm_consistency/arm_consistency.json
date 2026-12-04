@@ -1,0 +1,83 @@
+{
+ "frames": 434,
+ "per_camera": {
+  "isaac_mount": {
+   "R": {
+    "mean_iou": 0.6503330663771578,
+    "frames": 434
+   },
+   "L": {
+    "mean_iou": 0.7175099511424049,
+    "frames": 434
+   }
+  },
+  "r16_tracks_icp": {
+   "R": {
+    "mean_iou": 0.5887667550708432,
+    "frames": 434
+   },
+   "L": {
+    "mean_iou": 0.6927272771578745,
+    "frames": 434
+   }
+  },
+  "r10_iou_fit": {
+   "R": {
+    "mean_iou": 0.7089695714828997,
+    "frames": 434
+   },
+   "L": {
+    "mean_iou": 0.8041059811290845,
+    "frames": 434
+   }
+  }
+ },
+ "per_arm_fit": {
+  "R": {
+   "params6": [
+    -0.013148136185746494,
+    -0.0003253468801634469,
+    0.0361856855862581,
+    0.0005674783816971969,
+    -0.0015549694753206696,
+    0.004807790923416826
+   ],
+   "fit_iou_own_arm": 0.7276348204930791,
+   "iou_all_frames": {
+    "R": {
+     "mean_iou": 0.7120146159633784,
+     "frames": 434
+    },
+    "L": {
+     "mean_iou": 0.6821265612280318,
+     "frames": 434
+    }
+   }
+  },
+  "L": {
+   "params6": [
+    0.016783370353223703,
+    0.015848040375409937,
+    0.001179779172691495,
+    -0.017965010279113944,
+    -0.002456677438910174,
+    0.003083733362887009
+   ],
+   "fit_iou_own_arm": 0.8336612941639557,
+   "iou_all_frames": {
+    "R": {
+     "mean_iou": 0.6030748474035381,
+     "frames": 434
+    },
+    "L": {
+     "mean_iou": 0.814096018349035,
+     "frames": 434
+    }
+   }
+  }
+ },
+ "left_vs_right_camera_px_median": 15.998254303668837,
+ "left_vs_right_camera_centre_cm": 1.8634338938817079,
+ "left_vs_right_camera_rot_deg": 2.7968462894647725,
+ "params_note": "params6 = sfagen Camera.perturbed first 6 entries (see sfagen/camera.py), focal fixed"
+}

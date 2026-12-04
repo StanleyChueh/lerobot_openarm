@@ -1,0 +1,147 @@
+<title>R16 Fix Showcase</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+:root { --bg:#f6f7f9; --card:#ffffff; --fg:#1c232b; --mut:#5b6672; --line:#d9dee4; --old:#d2463c; --new:#2d6fe0; --ok:#1f9d55; --okbg:#e3f4ea; --badbg:#fbe7e5; --warn:#b7791f; --warnbg:#fdf1dc; --chip:#eef1f5 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#12161b; --card:#1a2027; --fg:#e6eaef; --mut:#9aa6b2; --line:#2c343e; --old:#f0776d; --new:#6d9df5; --ok:#4cc483; --okbg:#173326; --badbg:#3a1f1d; --warn:#e0a84a; --warnbg:#3a2d16; --chip:#232b34; color-scheme: dark } }
+:root[data-theme="dark"] { --bg:#12161b; --card:#1a2027; --fg:#e6eaef; --mut:#9aa6b2; --line:#2c343e; --old:#f0776d; --new:#6d9df5; --ok:#4cc483; --okbg:#173326; --badbg:#3a1f1d; --warn:#e0a84a; --warnbg:#3a2d16; --chip:#232b34; color-scheme: dark }
+body { background:var(--bg); color:var(--fg); font:15px/1.55 Inter, system-ui, sans-serif; margin:0 }
+.wrap { max-width:1080px; margin:0 auto; padding-block:28px 60px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); display:grid; gap:28px }
+h1, h2, h3 { font-family:"Space Grotesk", Inter, sans-serif; text-wrap:balance; margin:0 }
+h1 { font-size:30px } h2 { font-size:22px } h3 { font-size:16px }
+p { margin:0; max-width:68ch } .mut { color:var(--mut) } code { font:13px "JetBrains Mono", monospace; background:var(--chip); padding:1px 5px; border-radius:4px }
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; display:grid; gap:14px; min-width:0 }
+.row { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px }
+.row > * { min-width:0 }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px }
+.kpi { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; display:grid; gap:4px }
+.kpi b { font:700 24px "Space Grotesk", sans-serif } .kpi .old { color:var(--old) } .kpi .new { color:var(--new) }
+.tag { justify-self:start; width:max-content; max-width:100%; display:inline-block; font-size:11px; letter-spacing:.06em; text-transform:uppercase; font-weight:600; padding:2px 8px; border-radius:99px; background:var(--chip); color:var(--mut) }
+.tag.ok { background:var(--okbg); color:var(--ok) } .tag.warn { background:var(--warnbg); color:var(--warn) } .tag.bad { background:var(--badbg); color:var(--old) }
+video, img { width:100%; height:auto; border-radius:8px; border:1px solid var(--line); background:#000 } img { background:var(--card) }
+figure { margin:0; display:grid; gap:6px; min-width:0 } figcaption { font-size:13px; color:var(--mut) }
+svg { width:100%; height:auto; font-family:Inter, sans-serif }
+svg .grid { stroke:var(--line) } svg .tick { font-size:10px; fill:var(--mut) } svg .lab { font-size:11.5px; fill:var(--fg) } svg .val { font-size:11px; fill:var(--mut); font-family:"JetBrains Mono", monospace }
+svg .okbg { fill:var(--okbg) } svg .badbg { fill:var(--badbg) } svg .old { fill:var(--old) } svg .new { fill:var(--new) } svg .rej { fill:var(--card); stroke:var(--mut); stroke-width:2 }
+svg .conn { stroke:var(--mut); stroke-width:1.5; stroke-dasharray:3 3 } svg .line { stroke:var(--new); stroke-width:2 } svg .barold { fill:var(--old); opacity:.8 } svg .barnew { fill:var(--new) }
+.key { display:flex; flex-wrap:wrap; gap:14px; font-size:13px; color:var(--mut) } .key i { display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:6px; vertical-align:-1px }
+.steps { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px; counter-reset:s }
+.steps div { border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:13.5px; counter-increment:s } .steps div::before { content:counter(s); font:700 13px "Space Grotesk"; color:var(--new); margin-right:6px }
+.tbl { overflow-x:auto } table { border-collapse:collapse; width:100%; min-width:720px; font-size:13.5px } th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top } th { font-size:12px; color:var(--mut); font-weight:600 }
+ul { margin:0; padding-left:20px; display:grid; gap:6px } li { max-width:72ch }
+.verdict { border-left:4px solid var(--warn); background:var(--warnbg); padding:14px 16px; border-radius:8px; display:grid; gap:8px }
+</style>
+
+<div class="wrap">
+<header style="display:grid;gap:10px">
+  <span class="tag">R16 · RoboTwin + OpenArm · 2026-11-30</span>
+  <h1>How R16 fixed the old generation pipeline, and what is still open</h1>
+  <p class="mut">Every video is a real source demo or a rendered synthetic episode. Colour code: <b style="color:var(--ok)">green</b> = the camera the simulator recorded (ground truth); <b style="color:var(--old)">red</b> = old pipeline; <b style="color:var(--new)">blue</b> = R16.</p>
+</header>
+
+<section class="kpis">
+  <div class="kpi"><span class="tag ok">Problem 1 · camera</span><b><span class="old">{{N_OLD}}</span> → <span class="new">{{N_NEW}}</span> / {{N_ALL}}</b><span class="mut">tasks with a camera within 5 px (7 Aloha + 5 Franka)</span></div>
+  <div class="kpi"><span class="tag ok">Problem 2 · Franka arm hidden</span><b><span class="old">{{FMC_OLD}} px</span> → <span class="new">{{FMC_NEW}} px</span></b><span class="mut">Franka move_can_pot, where only the hand is ever visible</span></div>
+  <div class="kpi"><span class="tag ok">Problem 3 · wasted renders</span><b><span class="old">{{MIN_A}}</span> → <span class="new">{{MIN_S}} min</span></b><span class="mut">GPU render time for the same 7-task coverage</span></div>
+  <div class="kpi"><span class="tag warn">Render quality</span><b><span class="old">15.0</span> → <span class="new">20.4 dB</span></b><span class="mut">PSNR against the real frame; holes on the gripper remain</span></div>
+</section>
+
+<section class="card">
+  <span class="tag ok">Problem 1 — solved on RoboTwin</span>
+  <h2>One camera per rig, not one per task</h2>
+  <p>On move_can_pot the old camera looked right in single frames but was about 10 % too zoomed in, which it made up for by being placed too far back. Watch the red outline drift off the arm as it moves toward the image edge. The blue rig camera stays on the green outline across the whole demo.</p>
+  <figure><video src="showcase_media/outline_aloha_move_can_pot.mp4" controls muted loop playsinline autoplay></video>
+    <figcaption>Aloha move_can_pot, source demo 0, every frame. Old: the task's own <code>--search</code> camera ({{MCP_OLD}} px). Blue: the R16 rig camera ({{MCP_NEW}} px).</figcaption></figure>
+  <div class="steps">
+    <div>Gather every camera any run produced for any task on this rig.</div>
+    <div>Score each one on all the rig's tasks with the joint-trajectory track cost, and keep the best.</div>
+    <div>Refine with contour ICP on edge frames pooled from all tasks, with the camera's own zoom fixed.</div>
+    <div>Keep a refine round only if the edge distance on held-out demos drops.</div>
+  </div>
+  <div class="row">
+    <figure>{{C_ROUND_A}}<figcaption>Aloha: {{AL_START}} → {{AL_END}} px in two rounds; the third round did not improve held-out demos, so it was rejected.</figcaption></figure>
+    <figure>{{C_ROUND_F}}<figcaption>Franka: the pick was already {{FR_START}} px (the place_empty_cup tracks camera). The pooled refine moved it to {{FR_END}} px, slightly worse but still a pass. On Franka the gain comes from sharing the camera across tasks, not from the refine.</figcaption></figure>
+  </div>
+  <figure>{{C_CAM}}<div class="key"><span><i style="background:var(--old)"></i>old pipeline (task's own --search camera)</span><span><i style="background:var(--new)"></i>R16 rig camera</span><span><i style="background:var(--okbg)"></i>pass ≤ 5 px</span></div></figure>
+  <figure><img src="showcase_media/grid_cameras.jpg" alt="robot outline per task with old and rig camera"><figcaption>One frame per task. Thick green = recorded camera, thin red = old, thin blue = rig. Blue sits on green everywhere.</figcaption></figure>
+</section>
+
+<section class="card">
+  <span class="tag ok">Problem 2 — solved on RoboTwin</span>
+  <h2>Franka: use the joint trajectory when the arm is barely visible</h2>
+  <p>You were right that visibility is the cause. The Franka arm is outside the image for the first {{FIRST_VIS}} frames, and after that only the white hand shows, on a white table. A silhouette score has almost nothing to match, so it preferred a wrong camera. <code>calibrate --tracks</code> follows {{N_TRACKS}} moving image points (yellow). The recorded joints give each robot part's exact 3D pose, so each track must sit on the robot surface, and only one camera makes that consistent.</p>
+  <figure><video src="showcase_media/tracks_franka.mp4" controls muted loop playsinline autoplay></video>
+    <figcaption>Franka place_empty_cup demo 0. Yellow tails = KLT point tracks. Red = old camera, blue = camera solved from the tracks + joint trajectory alone (3.8 px; the contour refine then takes it to 0.95 px), green = recorded.</figcaption></figure>
+  <figure>{{C_VIS}}</figure>
+  <div class="row">
+    <figure><video src="showcase_media/outline_franka_move_can_pot.mp4" controls muted loop playsinline></video>
+      <figcaption>Franka move_can_pot, the hardest case: only the hand in a corner. Per-task methods fail (red, orange). The rig camera from the other Franka tasks (blue) fits.</figcaption></figure>
+    <figure><img src="media/franka_visibility_sheet.jpg" alt="Franka frames over time"><figcaption>Franka frames sampled through a demo: the arm enters late and stays small.</figcaption></figure>
+  </div>
+</section>
+
+<section class="card">
+  <span class="tag ok">Problem 3 — waste solved</span> <span class="tag warn">quality partly solved</span>
+  <h2>Render only what will be kept, and render it correctly</h2>
+  <p>The old 66 % "thrown away" were good renders made in excess: R12 rendered every passing candidate, then kept 2 per 3 cm cell. R16 runs the selection first (<code>balanced_select.py --prerender</code>) and renders only the picks (<code>sfagen render --only</code>). The coverage comes out identical on 7/7 tasks.</p>
+  <figure>{{C_MIN}}<div class="key"><span><i style="background:var(--old)"></i>R12: render all, then select</span><span><i style="background:var(--new)"></i>R16: select, then render</span></div></figure>
+  <p>The broken-looking arm in R12 videos came mostly from the wrong camera: the renderer pasted arm pixels in the wrong place. With the right camera, and a texture bank that fills missing arm pixels with each surface point's colour from other frames of the same demo, the arm holds together.</p>
+  <figure><video src="showcase_media/render_before_after.mp4" controls muted loop playsinline autoplay></video>
+    <figcaption>Handover block, source demo 9, two synthetic episodes. Top: R12 settings ({{MISS_OLD}} % of the arm missing on average). Bottom: refined camera + texture bank ({{MISS_NEW}} %). Each camera reconstructs the scene differently, so the target positions differ.</figcaption></figure>
+  <figure><img src="showcase_media/frame0_handover_ep9.jpg" alt="frame 0 of the synthetic episode with each camera"><figcaption>Frame 0 (robot has not moved yet), handover demo 9. From left: source | R12 camera | R12 camera + texture | refined camera | refined + texture. With the R12 camera, black gripper pieces sit next to the block. With the refined camera they are gone, but the block looks bent and a faint grey ghost remains. The two cameras give different targets (099 vs 029), so this is not a matched pair.</figcaption></figure>
+  <figure>{{C_PSNR}}<figcaption>Render benchmark: re-render a real frame from another demo and compare with the recording (134 frame pairs, handover block). Copying the source frame, the "borrow frames" idea, scores lowest because the arm and object are then in the wrong place. Camera fix +3.6 dB [2.8, 4.7]; texture bank another +1.7 dB [1.5, 1.9].</figcaption></figure>
+  <figure><img src="media/bench_frames.jpg" alt="benchmark frames"><figcaption>Benchmark frames: real | R12 camera | refined camera | refined + texture bank.</figcaption></figure>
+</section>
+
+<section class="card">
+  <span class="tag bad">Still open</span>
+  <h2>What is not solved</h2>
+  <div class="row">
+    <figure><img src="showcase_media/holes.jpg" alt="worst frames of the R16 render"><figcaption>The three worst frames of the R16 render above ({{HOLE_MISS}} of the arm missing). Holes sit on the gripper and on surfaces no source frame ever showed, so the texture bank has no colour for them.</figcaption></figure>
+    <figure><video src="showcase_media/outline_openarm_pringles.mp4" controls muted loop playsinline></video>
+      <figcaption>OpenArm real (Pringles). Two image-only cameras, R15 refine (red) and R16 tracks (blue), differ by 5 cm / 7°. No recorded camera exists, so neither can be checked.</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>Gripper holes.</b> These need a surface model with colour for parts never seen (for example a textured gripper mesh, or generative inpainting with a check). Not started.</li>
+    <li><b>Real camera can't be verified.</b> Every camera result above is checked against the simulator's recorded camera. On OpenArm, one ChArUco board photo would give that check.</li>
+    <li><b>Real robot model is off.</b> The OpenArm right arm is 1–2.5 cm off in the URDF (R13: shoulder side). It needs a fiducial measurement and has not been fixed.</li>
+    <li><b>Per-rig needs several tasks.</b> A rig with a single task, where the arm is barely visible, still falls back to the per-task rule, which passed 3 of 4 unseen Franka tasks.</li>
+    <li><b>No downstream proof yet.</b> No policy has been trained on the R16 data; R12 data used the old camera. Regenerating needs your go.</li>
+    <li><b>Wrist cameras</b> are copied from the source demo (re-timed), not re-rendered. The OpenArm wrist render failed its held-out gate.</li>
+  </ul>
+</section>
+
+<section class="card">
+  <span class="tag">Generality</span>
+  <h2>Can it adapt to any simulation benchmark, and to the real world?</h2>
+  <div class="verdict">
+    <p><b>Not "any" yet.</b> It works on RoboTwin: two robots (bimanual Aloha, single-arm Franka), 12 tasks, from the URDF and the demos alone, with no per-task tuning. Real-world use is shown only up to dataset generation (OpenArm v01), and the real camera and the arm model are still unverified.</p>
+  </div>
+  <h3>What a new benchmark or robot must provide</h3>
+  <ul>
+    <li><b>URDF + meshes</b> that match the robot. On RoboTwin Franka, FK matched the recorded end pose within 0.5–1.5 mm. On OpenArm it is off by 1–2.5 cm.</li>
+    <li><b>Joint angles recorded every frame</b>, not only the end-effector pose. Both rendering and <code>--tracks</code> need FK.</li>
+    <li><b>A fixed third-person camera with known zoom</b> (intrinsics), ideally shared by several tasks so the rig rule applies.</li>
+    <li><b>Rigid tabletop objects</b> that SAM2 can segment. Cloth, liquids and articulated objects are untested.</li>
+  </ul>
+  <div class="tbl"><table>
+    <tr><th>Setting</th><th>Robot model</th><th>Camera</th><th>Synthetic data</th><th>Policy benefit</th></tr>
+    <tr><td><b>RoboTwin Aloha</b> (sim, bimanual, 7 tasks)</td><td><span class="tag ok">works</span></td><td><span class="tag ok">1.0 px rig</span></td><td><span class="tag warn">R12 generated with the old camera; regenerate</span></td><td><span class="tag">not measured</span></td></tr>
+    <tr><td><b>RoboTwin Franka</b> (sim, single arm, 5 tasks)</td><td><span class="tag ok">FK 0.5–1.5 mm</span></td><td><span class="tag ok">1.6 px rig</span></td><td><span class="tag">not generated yet</span></td><td><span class="tag">not measured</span></td></tr>
+    <tr><td><b>OpenArm real</b> (Pringles)</td><td><span class="tag bad">1–2.5 cm off</span></td><td><span class="tag warn">unverifiable</span></td><td><span class="tag ok">v01 datasets published</span></td><td><span class="tag warn">real-robot evals of earlier versions only</span></td></tr>
+    <tr><td><b>LIBERO</b> (sim, Franka)</td><td><span class="tag">Panda URDF available</span></td><td><span class="tag">untested</span></td><td><span class="tag bad">blocked: LeRobot copy has no joint angles</span></td><td>—</td></tr>
+    <tr><td><b>Other sims / new real robots</b></td><td colspan="4"><span class="tag">untested</span>: should work when the four requirements above hold. Expected new work: a data converter, and one board photo for a real camera.</td></tr>
+  </table></div>
+  <p class="mut">The LIBERO note comes from the R08 check of the LeRobot LIBERO copy. I have not checked whether the original LIBERO files store joint angles.</p>
+</section>
+
+<section class="card">
+  <h3>Decisions for you</h3>
+  <ul>
+    <li>Adopt per-rig camera calibration as the pipeline rule.</li>
+    <li>Regenerate the 7 R12 Aloha datasets with the rig camera, select-before-render and the texture bank: about 4.3 GPU-hours. Needs your go.</li>
+    <li>Take one ChArUco board photo with the OpenArm body camera, so the real camera can be checked.</li>
+  </ul>
+  <p class="mut">Built by <code>simbench/tools/r16_showcase_media.py</code> + <code>r16_showcase.py</code> from artifacts/simbench_runs/r16_* (read-only). Full numbers: <a href="index.html">R16 report</a>.</p>
+</section>
+</div>

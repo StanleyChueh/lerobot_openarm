@@ -1,0 +1,101 @@
+{
+ "version": "1.1",
+ "base_v1_0": {
+  "urdf": "/home/stanley/Stanley_ws/lerobot_openarm/model/openarm_description.urdf",
+  "sha256": "7b3bcad456fbe188af102a32b3b91e177e5c53e2242247e992d79c167e6c205d"
+ },
+ "r2r2r_urdf_sha256": "de1d28fd8d89bfd94c59fe26f677932f41a55fa081910273f6110ac990c4a439",
+ "urdf_sha256": "4f9e7eeb4319f0501cbb58a1c157d9260b5715044c163af3e7089e1e747857e9",
+ "meshes_changed_vs_v1_0": [
+  "body_camera.stl",
+  "body_link0_noshell.stl",
+  "body_link0_symp_noshell.stl",
+  "hand.stl"
+ ],
+ "meshes": {
+  "body_camera.stl": {
+   "from": "/home/stanley/Downloads/openarm_r2r2r_description-20261130T140558Z-1-001/openarm_r2r2r_description/meshes/body_camera.stl",
+   "sha256": "d8b82de7531da5c6ab5a11d3e2444d3ce219d9c047fc4064ff982966909f0dae"
+  },
+  "body_link0_noshell.stl": {
+   "from": "/home/stanley/Downloads/openarm_r2r2r_description-20261130T140558Z-1-001/openarm_r2r2r_description/meshes/body_link0_noshell.stl",
+   "sha256": "6888b18e5ed9784a7a495a148996b97c3b628f24ed08c4fca53c8f35cb1abcc0"
+  },
+  "body_link0_symp_noshell.stl": {
+   "from": "/home/stanley/Downloads/openarm_r2r2r_description-20261130T140558Z-1-001/openarm_r2r2r_description/meshes/body_link0_symp_noshell.stl",
+   "sha256": "886d191087a249792704a3a4655881410a1c3f1fd6d734dc2624df2868bf7368"
+  },
+  "finger.stl": {
+   "from": "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/finger.stl",
+   "sha256": "8e96e1314618cf434908f70df78f68dd2b049c03538964e8d41fc99abe41564d"
+  },
+  "hand.stl": {
+   "from": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/assets/openarm_slide_fix/meshes/hand.stl",
+   "sha256": "d5cffacff4381b8877235dafec758cad620c21df8769b7447b822ca73f1817a4"
+  },
+  "link0.stl": {
+   "from": "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link0.stl",
+   "sha256": "c77bdc9419947088e1dfc452e29c6092cc7b02b239ff4f2f5be3d77e393af185"
+  },
+  "link0_symp.stl": {
+   "from": "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link0_symp.stl",
+   "sha256": "baf52578e1d9e6225f3818cae82b6074a0b948d3cef8e9a3e6dfafca78507590"
+  },
+  "link1.stl": {
+   "from": "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link1.stl",
+   "sha256": "2a182c7fd4d25226aff6d9e2dd9d1008a85fce7df8e16525722a5c5053f8b055"
+  },
+  "link1_symp.stl": {
+   "from": "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link1_symp.stl",
+   "sha256": "066113d13d5cc85098609003bc7ebb73c570015350877f5ed7162ef1b6601852"
+  },
+  "link2.stl": {
+   "from": "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link2.stl",
+   "sha256": "de1b190a56c16dea14546fb8e22c86eccabc2ca5e054819630c1932592381745"
+  },
+  "link2_symp.stl": {
+   "from": "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link2_symp.stl",
+   "sha256": "382ab32e4ae0880e8a1512e7a6ca6ce1f478a6c125db4efa977429ffb1d6b02a"
+  },
+  "link3.stl": {
+   "from": "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link3.stl",
+   "sha256": "8d47d75d0c47a65021708ba63cb73162bf7c3b1d14e9cfc70dfa47336034ac76"
+  },
+  "link3_symp.stl": {
+   "from": "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link3_symp.stl",
+   "sha256": "00c908cefab152c00416a570a48bf9aafed1549085f19ff2d882dc3f355d9f59"
+  },
+  "link4.stl": {
+   "from": "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link4.stl",
+   "sha256": "8ca8149f2ce8b1b102270ec0b1a4b75c3e6f98c09b084430a450adce808607e1"
+  },
+  "link4_symp.stl": {
+   "from": "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link4_symp.stl",
+   "sha256": "b54883b8c7c96268a68a5879f95998a53ad0b0c4fe74325fad63a6caef669c73"
+  },
+  "link5.stl": {
+   "from": "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link5.stl",
+   "sha256": "30ea7abfdd3661b315f897bb82a5f34fd966357b358e890e155e928e931ea975"
+  },
+  "link5_symp.stl": {
+   "from": "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link5_symp.stl",
+   "sha256": "678a2802906eff7b45a836d2f34a2d8e51def50b6599376968f888e05c72739e"
+  },
+  "link6.stl": {
+   "from": "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link6.stl",
+   "sha256": "e49f91279f109baecb9ff54f5041eeb4514f757ba6daa65c3ea01fb1991967e4"
+  },
+  "link6_symp.stl": {
+   "from": "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link6_symp.stl",
+   "sha256": "95529bec23733476dfdbbb266c7db0d25a473a568de73c8337a82440fe4a9ac3"
+  },
+  "link7.stl": {
+   "from": "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link7.stl",
+   "sha256": "a91593b67d2dec16d1dfb6f1305df3ddcd214cdef02e97d5aba30bc633e775b2"
+  },
+  "link7_symp.stl": {
+   "from": "/home/stanley/Stanley_ws/lerobot_openarm/model/meshes/link7_symp.stl",
+   "sha256": "434f207f21f75f5f0bd604e390b8e5bc7b62b619265222846770e06b3f9b5cfb"
+  }
+ }
+}

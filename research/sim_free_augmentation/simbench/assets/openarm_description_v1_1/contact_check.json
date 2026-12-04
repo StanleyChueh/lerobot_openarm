@@ -1,0 +1,679 @@
+{
+ "models": {
+  "v1.0": "/home/stanley/Stanley_ws/lerobot_openarm/model/openarm_description.urdf",
+  "railfix": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/assets/openarm_slide_fix/openarm_description.urdf",
+  "v1.1": "/home/stanley/Stanley_ws/lerobot_openarm_simbench/research/sim_free_augmentation/simbench/assets/openarm_description_v1_1/openarm_description.urdf"
+ },
+ "demos": {
+  "0": {
+   "v1.0": {
+    "L-R": {
+     "min_mm": 27.5,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.9,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.9,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 74.3,
+    "column_depth_L_mm": 107.2,
+    "column_depth_R_frame": 79,
+    "column_depth_L_frame": 163,
+    "frames": 273
+   },
+   "railfix": {
+    "L-R": {
+     "min_mm": 27.5,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.9,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.9,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 79.0,
+    "column_depth_L_mm": 110.4,
+    "column_depth_R_frame": 79,
+    "column_depth_L_frame": 163,
+    "frames": 273
+   },
+   "v1.1": {
+    "L-R": {
+     "min_mm": 27.5,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.9,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.9,
+     "contact_frames": 0
+    },
+    "cam-L": {
+     "min_mm": 81.1,
+     "contact_frames": 0
+    },
+    "cam-R": {
+     "min_mm": 81.1,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 79.0,
+    "column_depth_L_mm": 110.4,
+    "column_depth_R_frame": 79,
+    "column_depth_L_frame": 163,
+    "frames": 273
+   }
+  },
+  "1": {
+   "v1.0": {
+    "L-R": {
+     "min_mm": 26.5,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 74.7,
+    "column_depth_L_mm": 74.7,
+    "column_depth_R_frame": 202,
+    "column_depth_L_frame": 151,
+    "frames": 263
+   },
+   "railfix": {
+    "L-R": {
+     "min_mm": 26.5,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 80.3,
+    "column_depth_L_mm": 79.1,
+    "column_depth_R_frame": 202,
+    "column_depth_L_frame": 151,
+    "frames": 263
+   },
+   "v1.1": {
+    "L-R": {
+     "min_mm": 26.5,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "cam-L": {
+     "min_mm": 81.0,
+     "contact_frames": 0
+    },
+    "cam-R": {
+     "min_mm": 81.0,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 80.3,
+    "column_depth_L_mm": 79.1,
+    "column_depth_R_frame": 202,
+    "column_depth_L_frame": 151,
+    "frames": 263
+   }
+  },
+  "2": {
+   "v1.0": {
+    "L-R": {
+     "min_mm": 29.7,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 14.2,
+    "column_depth_L_mm": 86.8,
+    "column_depth_R_frame": 70,
+    "column_depth_L_frame": 171,
+    "frames": 280
+   },
+   "railfix": {
+    "L-R": {
+     "min_mm": 29.7,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 16.3,
+    "column_depth_L_mm": 90.5,
+    "column_depth_R_frame": 70,
+    "column_depth_L_frame": 170,
+    "frames": 280
+   },
+   "v1.1": {
+    "L-R": {
+     "min_mm": 29.7,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "cam-L": {
+     "min_mm": 81.1,
+     "contact_frames": 0
+    },
+    "cam-R": {
+     "min_mm": 81.1,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 16.3,
+    "column_depth_L_mm": 90.5,
+    "column_depth_R_frame": 70,
+    "column_depth_L_frame": 170,
+    "frames": 280
+   }
+  },
+  "3": {
+   "v1.0": {
+    "L-R": {
+     "min_mm": 33.9,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 44.9,
+    "column_depth_L_mm": 68.5,
+    "column_depth_R_frame": 59,
+    "column_depth_L_frame": 144,
+    "frames": 250
+   },
+   "railfix": {
+    "L-R": {
+     "min_mm": 33.9,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 52.4,
+    "column_depth_L_mm": 73.0,
+    "column_depth_R_frame": 59,
+    "column_depth_L_frame": 144,
+    "frames": 250
+   },
+   "v1.1": {
+    "L-R": {
+     "min_mm": 33.9,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "cam-L": {
+     "min_mm": 81.0,
+     "contact_frames": 0
+    },
+    "cam-R": {
+     "min_mm": 81.0,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 52.4,
+    "column_depth_L_mm": 73.0,
+    "column_depth_R_frame": 59,
+    "column_depth_L_frame": 144,
+    "frames": 250
+   }
+  },
+  "4": {
+   "v1.0": {
+    "L-R": {
+     "min_mm": 40.1,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.7,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 42.8,
+    "column_depth_L_mm": 96.7,
+    "column_depth_R_frame": 192,
+    "column_depth_L_frame": 148,
+    "frames": 250
+   },
+   "railfix": {
+    "L-R": {
+     "min_mm": 40.1,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.7,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 49.2,
+    "column_depth_L_mm": 100.2,
+    "column_depth_R_frame": 192,
+    "column_depth_L_frame": 148,
+    "frames": 250
+   },
+   "v1.1": {
+    "L-R": {
+     "min_mm": 40.1,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.7,
+     "contact_frames": 0
+    },
+    "cam-L": {
+     "min_mm": 81.0,
+     "contact_frames": 0
+    },
+    "cam-R": {
+     "min_mm": 81.0,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 49.2,
+    "column_depth_L_mm": 100.2,
+    "column_depth_R_frame": 192,
+    "column_depth_L_frame": 148,
+    "frames": 250
+   }
+  },
+  "5": {
+   "v1.0": {
+    "L-R": {
+     "min_mm": 31.5,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 0.0,
+     "contact_frames": 3
+    },
+    "column_depth_R_mm": -4.4,
+    "column_depth_L_mm": 67.8,
+    "column_depth_R_frame": 196,
+    "column_depth_L_frame": 153,
+    "frames": 255
+   },
+   "railfix": {
+    "L-R": {
+     "min_mm": 31.5,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 2.0,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 2.0,
+    "column_depth_L_mm": 73.0,
+    "column_depth_R_frame": 196,
+    "column_depth_L_frame": 153,
+    "frames": 255
+   },
+   "v1.1": {
+    "L-R": {
+     "min_mm": 31.5,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 2.0,
+     "contact_frames": 0
+    },
+    "cam-L": {
+     "min_mm": 81.0,
+     "contact_frames": 0
+    },
+    "cam-R": {
+     "min_mm": 81.0,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 2.0,
+    "column_depth_L_mm": 73.0,
+    "column_depth_R_frame": 196,
+    "column_depth_L_frame": 153,
+    "frames": 255
+   }
+  },
+  "6": {
+   "v1.0": {
+    "L-R": {
+     "min_mm": 42.7,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.6,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 53.3,
+    "column_depth_L_mm": 80.9,
+    "column_depth_R_frame": 188,
+    "column_depth_L_frame": 144,
+    "frames": 241
+   },
+   "railfix": {
+    "L-R": {
+     "min_mm": 42.7,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.6,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 59.4,
+    "column_depth_L_mm": 86.7,
+    "column_depth_R_frame": 188,
+    "column_depth_L_frame": 144,
+    "frames": 241
+   },
+   "v1.1": {
+    "L-R": {
+     "min_mm": 42.7,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.6,
+     "contact_frames": 0
+    },
+    "cam-L": {
+     "min_mm": 81.0,
+     "contact_frames": 0
+    },
+    "cam-R": {
+     "min_mm": 81.0,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 59.4,
+    "column_depth_L_mm": 86.7,
+    "column_depth_R_frame": 188,
+    "column_depth_L_frame": 144,
+    "frames": 241
+   }
+  },
+  "7": {
+   "v1.0": {
+    "L-R": {
+     "min_mm": 49.2,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 10.4,
+    "column_depth_L_mm": 77.2,
+    "column_depth_R_frame": 202,
+    "column_depth_L_frame": 154,
+    "frames": 261
+   },
+   "railfix": {
+    "L-R": {
+     "min_mm": 49.2,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 13.5,
+    "column_depth_L_mm": 83.2,
+    "column_depth_R_frame": 203,
+    "column_depth_L_frame": 154,
+    "frames": 261
+   },
+   "v1.1": {
+    "L-R": {
+     "min_mm": 49.2,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "cam-L": {
+     "min_mm": 81.0,
+     "contact_frames": 0
+    },
+    "cam-R": {
+     "min_mm": 81.1,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 13.5,
+    "column_depth_L_mm": 83.2,
+    "column_depth_R_frame": 203,
+    "column_depth_L_frame": 154,
+    "frames": 261
+   }
+  },
+  "8": {
+   "v1.0": {
+    "L-R": {
+     "min_mm": 40.2,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 0.0,
+     "contact_frames": 11
+    },
+    "column_depth_R_mm": -6.6,
+    "column_depth_L_mm": 66.3,
+    "column_depth_R_frame": 72,
+    "column_depth_L_frame": 148,
+    "frames": 249
+   },
+   "railfix": {
+    "L-R": {
+     "min_mm": 40.2,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 0.0,
+     "contact_frames": 9
+    },
+    "column_depth_R_mm": -6.6,
+    "column_depth_L_mm": 70.4,
+    "column_depth_R_frame": 65,
+    "column_depth_L_frame": 148,
+    "frames": 249
+   },
+   "v1.1": {
+    "L-R": {
+     "min_mm": 40.2,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 0.0,
+     "contact_frames": 9
+    },
+    "cam-L": {
+     "min_mm": 81.0,
+     "contact_frames": 0
+    },
+    "cam-R": {
+     "min_mm": 81.1,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": -6.6,
+    "column_depth_L_mm": 70.4,
+    "column_depth_R_frame": 65,
+    "column_depth_L_frame": 148,
+    "frames": 249
+   }
+  },
+  "9": {
+   "v1.0": {
+    "L-R": {
+     "min_mm": 43.8,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 24.6,
+    "column_depth_L_mm": 81.6,
+    "column_depth_R_frame": 191,
+    "column_depth_L_frame": 147,
+    "frames": 253
+   },
+   "railfix": {
+    "L-R": {
+     "min_mm": 43.8,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 27.0,
+    "column_depth_L_mm": 86.4,
+    "column_depth_R_frame": 193,
+    "column_depth_L_frame": 147,
+    "frames": 253
+   },
+   "v1.1": {
+    "L-R": {
+     "min_mm": 43.8,
+     "contact_frames": 0
+    },
+    "body-L": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "body-R": {
+     "min_mm": 10.8,
+     "contact_frames": 0
+    },
+    "cam-L": {
+     "min_mm": 81.0,
+     "contact_frames": 0
+    },
+    "cam-R": {
+     "min_mm": 81.1,
+     "contact_frames": 0
+    },
+    "column_depth_R_mm": 27.0,
+    "column_depth_L_mm": 86.4,
+    "column_depth_R_frame": 193,
+    "column_depth_L_frame": 147,
+    "frames": 253
+   }
+  }
+ }
+}

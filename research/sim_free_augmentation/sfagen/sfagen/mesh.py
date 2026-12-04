@@ -16,7 +16,7 @@ def sample_mesh(V, spacing, rng):
 class Geometry:
     """robot visual geometries (one part per geometry) sampled every `spacing` metres."""
     def __init__(self, robot, device="cuda:0", spacing=0.0015):
-        rng = np.random.default_rng(0); self.robot, self.dev = robot, device
+        rng = np.random.default_rng(0); self.robot, self.dev, self.spacing = robot, device, spacing; self._tri = None
         pts, gid = [], []
         for i, g in enumerate(robot.vis.geometryObjects):
             P = sample_mesh(read_mesh(g.meshPath) * g.meshScale, spacing, rng); pts.append(P); gid.append(np.full(len(P), i))
@@ -29,14 +29,95 @@ class Geometry:
         return np.stack([M.homogeneous for M in self.robot.vd.oMg])
 
     def world(self, Ms):
-        M = torch.tensor(Ms, dtype=torch.float32, device=self.dev)[self.gid]
-        return torch.einsum("nij,nj->ni", M[:, :3, :3], self.local) + M[:, :3, 3]
+        return world_blocks(self, Ms)
+
+    def near_points(self, Ms, cam, px=1.0, max_points=4_000_000):
+        """R17 v3.3: extra surface points, about `px` pixels apart in `cam`, on the triangles so close to the camera that
+        the fixed sampling (`spacing`) lands more than 2 px apart there (a wrist camera's own finger at 8-10 cm: 3 mm ->
+        ~24 px, which a 3x3 splat renders as scattered dots). Returns (points (n, 3), geometry ids (n,)); empty when
+        nothing is that close, so far views are unchanged."""
+        if self._tri is None:                    # triangle soups, loaded on first use
+            tri, tg = [], []
+            for i, g in enumerate(self.robot.vis.geometryObjects):
+                V = (read_mesh(g.meshPath) * g.meshScale).reshape(-1, 3, 3); tri.append(V); tg.append(np.full(len(V), i))
+            self._tri = (torch.tensor(np.concatenate(tri), dtype=torch.float32, device=self.dev), torch.tensor(np.concatenate(tg), dtype=torch.long, device=self.dev))
+        V, tg = self._tri; M = torch.tensor(Ms, dtype=torch.float32, device=self.dev)[tg]
+        Vw = torch.einsum("nij,nkj->nki", M[:, :3, :3], V) + M[:, None, :3, 3]          # (n, 3 vertices, 3)
+        R = torch.tensor(cam.R, dtype=torch.float32, device=self.dev); t = torch.tensor(cam.t, dtype=torch.float32, device=self.dev)
+        c = (Vw - t) @ R; z = c[..., 2]; f = float(cam.K[0, 0])
+        u = f * c[..., 0] / z.clamp(min=1e-3) + float(cam.K[0, 2]); v = float(cam.K[1, 1]) * c[..., 1] / z.clamp(min=1e-3) + float(cam.K[1, 2])
+        zmin = z.min(1).values
+        near = (zmin > 0.05) & (f * self.spacing / zmin.clamp(min=1e-3) > 2.0) & (u.max(1).values >= 0) & (u.min(1).values < cam.W) & (v.max(1).values >= 0) & (v.min(1).values < cam.H)
+        if not near.any():
+            return torch.zeros((0, 3), device=self.dev), torch.zeros((0,), dtype=torch.long, device=self.dev)
+        Vn, gn, zn = Vw[near], tg[near], zmin[near]
+        area = 0.5 * torch.linalg.norm(torch.cross(Vn[:, 1] - Vn[:, 0], Vn[:, 2] - Vn[:, 0], dim=1), dim=1)
+        n = torch.ceil(area * (f / (zn * px)) ** 2).long().clamp(min=1)
+        if int(n.sum()) > max_points:            # shortcut: uniform thinning past the cap (never hit by a wrist finger, ~1e5)
+            n = torch.ceil(n.float() * max_points / float(n.sum())).long()
+        k = torch.repeat_interleave(torch.arange(len(n), device=self.dev), n)
+        g_ = torch.Generator(device=self.dev).manual_seed(0); r1 = torch.rand(len(k), device=self.dev, generator=g_); r2 = torch.rand(len(k), device=self.dev, generator=g_)
+        sq = torch.sqrt(r1); w = torch.stack([1 - sq, sq * (1 - r2), sq * r2], 1)
+        return torch.einsum("nk,nki->ni", w, Vn[k]), gn[k]
+
+
+def world_blocks(obj, Ms):
+    """obj.local placed by Ms[obj.gid]. Speed, bit-identical to gathering M[gid]: points are stored in one block per geometry,
+    so each block takes its placement as a broadcast instead of a 6 M x 4 x 4 gathered copy (Aloha 7.5 -> 3.7 ms per frame)."""
+    M = torch.tensor(Ms, dtype=torch.float32, device=obj.dev)
+    if getattr(obj, "_off", None) is None or obj._off[-1] != len(obj.gid):
+        assert bool((obj.gid[1:] >= obj.gid[:-1]).all()), "world needs one contiguous block per geometry"
+        obj._off = np.r_[0, np.cumsum(torch.bincount(obj.gid).tolist())]
+    out = torch.empty_like(obj.local)
+    for g in range(len(obj._off) - 1):
+        a, b = int(obj._off[g]), int(obj._off[g + 1])
+        if b > a:
+            out[a:b] = torch.einsum("nij,nj->ni", M[g, :3, :3].expand(b - a, 3, 3), obj.local[a:b]) + M[g, :3, 3]
+    return out
+
+
+def _min_depth(Pw, cam, foot, dev):
+    """speed: the depth plane of _splat(..., foot) without the per-offset scatter. Every point is written once at its centre
+    pixel of a canvas padded by `foot`, then a (2 foot + 1)^2 min-pool: pixel p gets the minimum depth over the points whose
+    centre lies within `foot` of p - the same set and the same minimum as scattering each point to all its offsets."""
+    H, W = cam.H, cam.W
+    R = torch.tensor(cam.R, dtype=torch.float32, device=dev); t = torch.tensor(cam.t, dtype=torch.float32, device=dev)
+    c = (Pw - t) @ R; z = c[:, 2]; K = cam.K
+    u = K[0, 0] * c[:, 0] / z + K[0, 2]; v = K[1, 1] * c[:, 1] / z + K[1, 2]
+    ui, vi = torch.round(u).long(), torch.round(v).long()
+    m = (z > 0.05) & (ui >= -foot) & (ui < W + foot) & (vi >= -foot) & (vi < H + foot)
+    Wp, Hp = W + 2 * foot, H + 2 * foot
+    canvas = torch.full((Hp * Wp,), float("inf"), device=dev)
+    canvas.scatter_reduce_(0, (vi[m] + foot) * Wp + (ui[m] + foot), z[m], reduce="amin")
+    pooled = -torch.nn.functional.max_pool2d(-canvas.view(1, 1, Hp, Wp), 2 * foot + 1, 1)
+    return pooled.view(H, W)
+
+
+def _splat_prior(Pw, ids, cam, foot, prior, dev):
+    """speed: _splat(..., foot, prior) as centre scatter + min-pool. Pixel p keeps the points within `foot` whose depth is
+    <= prior[p] + 0.01; they exist iff the footprint minimum m(p) passes that test (prior <= m always), and then the depth
+    is m(p). The point id is one point attaining m(p) (the original keeps any point within 1e-7 of it: a tie either way)."""
+    H, W = cam.H, cam.W
+    R = torch.tensor(cam.R, dtype=torch.float32, device=dev); t = torch.tensor(cam.t, dtype=torch.float32, device=dev)
+    c = (Pw - t) @ R; z = c[:, 2]; K = cam.K
+    u = K[0, 0] * c[:, 0] / z + K[0, 2]; v = K[1, 1] * c[:, 1] / z + K[1, 2]
+    ui, vi = torch.round(u).long(), torch.round(v).long()
+    m = (z > 0.05) & (ui >= -foot) & (ui < W + foot) & (vi >= -foot) & (vi < H + foot)
+    Wp, Hp = W + 2 * foot, H + 2 * foot; pix = (vi[m] + foot) * Wp + (ui[m] + foot); zz = z[m]; jj = torch.nonzero(m)[:, 0]
+    canvas = torch.full((Hp * Wp,), float("inf"), device=dev); canvas.scatter_reduce_(0, pix, zz, reduce="amin")
+    win = zz == canvas[pix]; pc = torch.full((Hp * Wp,), -1, dtype=torch.long, device=dev); pc[pix[win]] = jj[win]
+    neg, idx = torch.nn.functional.max_pool2d(-canvas.view(1, 1, Hp, Wp), 2 * foot + 1, 1, return_indices=True)
+    mn = (-neg).view(H, W); idx = idx.view(H, W)
+    ok = torch.isfinite(mn) & (mn <= prior + 0.01)
+    depth = torch.where(ok, mn, torch.full_like(mn, float("inf"))); point = torch.where(ok, pc[idx], torch.full_like(idx, -1))
+    lab = torch.full_like(point, -1); has = point >= 0; lab[has] = ids[point[has]]
+    return depth, lab, point
 
 
 def splat(Pw, ids, cam, foot=1, dev="cuda:0", hole_fill=True):
     if hole_fill:
-        dc, _, _ = _splat(Pw, ids, cam, 2, dev)
-        d, lab, pt = _splat(Pw, ids, cam, foot, dev, prior=dc)
+        dc = _min_depth(Pw, cam, 2, dev)
+        d, lab, pt = _splat_prior(Pw, ids, cam, foot, dc, dev)
         return fill_holes(d, lab, pt, ids)
     return _splat(Pw, ids, cam, foot, dev)
 

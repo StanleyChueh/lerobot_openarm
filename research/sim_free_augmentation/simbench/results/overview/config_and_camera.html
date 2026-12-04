@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Config and Camera</title>
+<style>
+:root{--bg:#f7f6f2;--fg:#1c1e21;--mute:#626872;--line:#dad6cc;--card:#fff;--ok:#2e8b6e;--weak:#d39a2c;--bad:#c4473a;--none:#b9bcc2;--acc:#3b5fa8}
+@media (prefers-color-scheme:dark){:root{--bg:#141619;--fg:#e7e5e0;--mute:#9ba1a9;--line:#30343a;--card:#1c1f23;--ok:#4fb895;--weak:#e4b04e;--bad:#e2685a;--none:#575c64;--acc:#7f9de0;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:28px max(16px,env(safe-area-inset-left)) 70px max(16px,env(safe-area-inset-right))}
+main{max-width:1040px;margin:auto}
+h1{font-size:1.6rem;margin:0 0 4px}h2{font-size:1.2rem;margin:40px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}h3{font-size:1rem;margin:0 0 8px}
+.mute{color:var(--mute)}.sm{font-size:.84rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin:14px 0}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;font-size:.86rem;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:.76rem;text-transform:uppercase;letter-spacing:.04em}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;color:#fff;font-size:.76rem;font-weight:600;background:var(--c);white-space:nowrap}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--fg);font-size:11px}
+.ans{border-left:5px solid var(--acc)}
+code{font-size:.85em}
+</style></head><body><main>
+<h1>Q1 task config · Q2 camera calibration</h1>
+<p class="mute">2026-11-28. Example used: <code>simbench/configs/robotwin/handover_block_{base,L}.yaml</code> and <code>sfagen/sfagen/calibrate.py</code>.</p>
+
+<h2>Q1. What is the task config?</h2>
+<div class="card ans"><b>Short answer.</b> It is one YAML file with 6 blocks. Most of it is either shared by every task or can be read from the data. Only about 6 lines are truly per task: what the object is and which arm grasps it. About 55 lines are per robot: which URDF joints match which dataset columns. Nothing auto-generates the whole file yet; RoboTwin configs come from a ~3-line entry per task in <code>make_configs.py</code>.</div>
+
+<div class="tw" style="margin-top:14px"><table>
+<tr><th>block</th><th>what it says</th><th>lines</th><th>written by</th><th>could be automatic?</th></tr>
+<tr><td><b>source</b></td><td>dataset path, which camera is the body camera, wrist cameras → arm, episodes</td><td>~20</td><td>per dataset</td><td><span class="tag" style="--c:var(--ok)">yes</span> from LeRobot <code>info.json</code>: the static camera has a still background; wrist cameras move with an arm</td></tr>
+<tr><td><b>robot</b></td><td>URDF, which joints are each arm, state-column index of each joint, TCP frame, gripper open/close values</td><td>~55</td><td>per robot (by hand)</td><td><span class="tag" style="--c:var(--weak)">mostly</span> joint order from the URDF chain; gripper column = the two-valued column; open/close = its min/max. Names don't match (RoboTwin <code>left_waist</code> vs URDF <code>fl_joint1</code>), so the mapping must be checked with FK, e.g. against the recorded end pose (Franka: 0.5–1.5 mm)</td></tr>
+<tr><td><b>camera</b></td><td>intrinsics + initial pose guess</td><td>~18</td><td>per rig</td><td><span class="tag" style="--c:var(--weak)">partly</span> use the dataset's own camera if it records one (RoboTwin, LIBERO, DROID); otherwise calibrate (Q2)</td></tr>
+<tr><td><b>recipe</b> (reconstruction, render, checks, plan, video)</td><td>thresholds and method flags</td><td>~60</td><td>once, shared</td><td><span class="tag" style="--c:var(--ok)">already shared</span> identical across tasks and robots, except 2–3 link-name lists ("links that touch the base")</td></tr>
+<tr><td><b>objects</b></td><td>object name, which arm grasps it (and which grasp), shape (box/cylinder, height)</td><td>~6</td><td>per task</td><td><span class="tag" style="--c:var(--weak)">mostly</span> arm and grasp order from gripper close events (already used to split episode groups); shape from the SAM2 footprint (R07). Hard part: which object when there are several (needs the task text)</td></tr>
+<tr><td><b>variations</b></td><td>target cells, source object positions, shift limits</td><td>~65</td><td>generated</td><td><span class="tag" style="--c:var(--ok)">yes, already</span> <code>positions_xy_m: auto</code>; source positions are filled by reconstruction</td></tr>
+</table></div>
+
+<div class="grid2">
+<div class="card"><h3>Who writes the lines today (handover config, ~225 lines)</h3>
+<svg viewBox="0 0 420 92" role="img" aria-label="config lines by origin">
+<rect x="0" y="10" width="110" height="28" fill="var(--ok)"/><rect x="110" y="10" width="101" height="28" fill="var(--acc)"/><rect x="211" y="10" width="93" height="28" fill="var(--weak)"/><rect x="304" y="10" width="64" height="28" fill="var(--none)"/><rect x="368" y="10" width="10" height="28" fill="var(--bad)"/>
+<text x="4" y="29" fill="#fff">auto ~65</text><text x="114" y="29" fill="#fff">shared ~60</text><text x="215" y="29" fill="#fff">robot ~55</text><text x="308" y="29" fill="#fff">rig ~38</text>
+<text x="0" y="58">■ generated ■ shared recipe ■ per robot ■ per dataset/rig ~38 ■ per task ~6</text>
+<text x="0" y="78" class="mute">(lines are approximate; positions list counted as generated)</text>
+</svg></div>
+<div class="card"><h3>Time</h3>
+<table>
+<tr><td>writing the YAML (auto)</td><td>seconds</td></tr>
+<tr><td>writing it by hand, new task, known robot</td><td>~10 min (R07 wipe: 5 lines)</td></tr>
+<tr><td>new robot block by hand</td><td>one-off per robot (Franka: merged dual URDF, joint mapping, FK check)</td></tr>
+<tr><td>values that need the images (camera, table, object positions)</td><td>~10 min per episode on the GPU (the reconstruction step)</td></tr>
+</table></div>
+</div>
+
+<div class="card"><h3>Across tasks, robots, sim and real?</h3>
+<p style="margin:0">Yes for the structure. The same 6 blocks already run on RoboTwin Aloha (7 tasks), RoboTwin Franka (5 tasks, robot only) and OpenArm real (Pringles, wipe-board). What changes per setting: the robot block (per robot), the camera block (sim records the camera, real usually doesn't), and the arena. On RoboTwin the arena is the simulator's spawn area; on real data it is the 12 cm area around the demos.</p>
+<p class="sm mute" style="margin:8px 0 0">Proposal, not built: <code>sfagen init DATASET URDF ["task text"]</code>. It would write the whole config, print the few guesses it made (joint mapping, object, grasping arm) with an FK and overlay check, and ask only when a check fails. This supports the "demos + URDF" claim directly.</p></div>
+
+<h2>Q2. Why is camera calibration red?</h2>
+<div class="card ans"><b>Short answer.</b> The method fits the camera so the URDF silhouette overlaps the moving pixels. On RoboTwin it lands 4–12 cm and 4–9° from the true camera (Franka: 16 cm, 18°). Everything later uses this camera: arm masks, the object's 3D box, rendering. So the error shows up as oversized object boxes and gripper pieces at frame 0 (R14 pilot).
+<br>R06 already built a better method (<code>--refine</code>, 3–4 px from truth), but R11/R12 never switched to it.</div>
+
+<div class="grid2">
+<div class="card"><h3>Camera error vs RoboTwin's true camera (median px)</h3>
+<svg viewBox="0 0 420 150" role="img" aria-label="camera error search vs refine">
+<g font-size="11">
+<!-- 40 px = 260 -->
+<text x="0" y="24">empty cup</text><rect x="100" y="14" width="168" height="10" fill="var(--bad)"/><text x="272" y="23">25.8</text><rect x="100" y="26" width="24" height="10" fill="var(--ok)"/><text x="128" y="35">3.7</text>
+<text x="0" y="64">stack blocks</text><rect x="100" y="54" width="103" height="10" fill="var(--bad)"/><text x="207" y="63">15.8</text><rect x="100" y="66" width="20" height="10" fill="var(--ok)"/><text x="124" y="75">3.0</text>
+<text x="0" y="104">handover</text><rect x="100" y="94" width="229" height="10" fill="var(--bad)"/><text x="333" y="103">35.3</text><rect x="100" y="106" width="23" height="10" fill="var(--ok)"/><text x="127" y="115">3.6</text>
+<rect x="0" y="132" width="10" height="9" fill="var(--bad)"/><text x="14" y="140">search-fit (used in R11/R12)</text><rect x="200" y="132" width="10" height="9" fill="var(--ok)"/><text x="214" y="140">R06 refine</text>
+</g></svg>
+<p class="sm mute">3.6 px ≈ 4–5 mm at the table (fx 717, ~0.8 m away).</p></div>
+
+<div class="card"><h3>Why the current fit (<code>calibrate --search</code>) fails</h3>
+<table>
+<tr><td>1</td><td><b>Wrong target.</b> "Arm" = pixels that differ from the episode's median frame. Robot parts that stay in place for most of the episode (base, shoulders, the rest pose) are <i>in</i> the median, so they vanish from the target. Objects and shadows that move get added.</td></tr>
+<tr><td>2</td><td><b>Uninformative frames.</b> "Still" frames are mostly the folded start pose, nearly the same in every episode, so many camera poses fit equally well.</td></tr>
+<tr><td>3</td><td><b>Flat score.</b> Silhouette overlap barely changes when the camera moves along its viewing axis while the focal length changes to match. That is why the focal came out −10%.</td></tr>
+<tr><td>4</td><td><b>Optimizer stops early.</b> R05 found the true camera scores <i>higher</i> on our own objective. Powell + random search gets stuck in a local optimum.</td></tr>
+<tr><td>5</td><td><b>Weak accept rule.</b> It is adopted if held-out overlap improves by more than 0.005. That's how Franka adopted a 16 cm-wrong camera.</td></tr>
+</table></div>
+</div>
+
+<h3 style="margin-top:22px">What the papers do, and what we can take</h3>
+<div class="tw"><table>
+<tr><th>work</th><th>idea</th><th>fits "demos + URDF only"?</th><th>take-away for us</th></tr>
+<tr><td><a href="https://arxiv.org/abs/2305.01191">EasyHeC</a> (RA-L 2023)</td><td>render the URDF arm, match it to a segmentation mask by differentiable rendering; <b>pick informative joint poses</b></td><td><span class="tag" style="--c:var(--ok)">yes</span></td><td>we can't move the robot, but we can <b>choose the most diverse arm poses</b> from the demos instead of "still" frames</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2410.09293">EasyHeC++</a> (2024)</td><td>same, with masks from a pretrained segmentation model; no per-robot training; ~3 mm</td><td><span class="tag" style="--c:var(--ok)">yes</span></td><td>this is what our R06 <code>--refine</code> already does: SAM2 arm masks, URDF contour, PnP. It is the method to adopt</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2104.09359">RoboPose</a> (CVPR 2021), DREAM, <a href="https://arxiv.org/abs/2411.17662">RoboPEPP</a> (2024)</td><td>network predicts robot keypoints / pose from one image, then PnP</td><td><span class="tag" style="--c:var(--weak)">no</span> needs per-robot training</td><td>good initial guess only; doesn't fit our "any URDF" claim</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2504.13175">RoboSplat</a> (2025), <a href="https://arxiv.org/abs/2510.08547">R2RGen</a> (2025), <a href="https://arxiv.org/abs/2606.17040">R2RDreamer</a> (2026)</td><td>real-to-real data generation in 3D (Gaussian splats / point clouds); camera assumed known or from depth</td><td><span class="tag" style="--c:var(--weak)">partly</span> need depth or a scan</td><td>they <b>take the camera as given</b>. Using a recorded camera when the dataset has one is standard practice, not cheating</td></tr>
+</table></div>
+
+<div class="card" style="margin-top:16px"><h3>Proposed camera rule (general, pre-registered before running)</h3>
+<ol style="margin:0;padding-left:20px">
+<li>If the dataset records the camera (RoboTwin, LIBERO, DROID…), use it, and report this.</li>
+<li>Otherwise run <code>--refine</code> (SAM2 arm masks + URDF contour + PnP), starting from frames with the most diverse arm poses.</li>
+<li>Accept only if the held-out contour error is ≤ 5 px. Otherwise stop and report; never silently adopt.</li>
+<li>Ablation: run (2) on RoboTwin, where the true camera lets us measure the error. This is the evidence that the "no camera given" path works.</li>
+</ol>
+<p class="sm mute" style="margin:8px 0 0">OpenArm caveat: <code>--refine</code> did not help there (−0.11 dB), because the right-arm robot model is about 2 cm off. Fixing the camera needs the robot model fixed first.</p></div>
+
+<h2>Q2b. Is this stage about camera angles that differ between datasets?</h2>
+<div class="grid2">
+<div class="card"><h3>What calibration does</h3>
+<p style="margin:0">It finds <b>where the one fixed body camera is</b> in each dataset, so we can project the robot and object into its image. A dataset with a different camera angle simply gets its own calibration. The generated episodes keep <b>the same camera view</b> as the source.</p></div>
+<div class="card"><h3>What it does not do</h3>
+<p style="margin:0">It does <b>not</b> create new camera angles (viewpoint augmentation). Our renderer moves 2D pixels, so it cannot show the scene from a new viewpoint. That needs a 3D scene, as in VISTA, MANGO or RoboSplat. It also assumes the camera does not move during a dataset. If it does move (seen once in DR_v00), it would need per-episode calibration.</p></div>
+</div>
+
+<p class="sm mute" style="margin-top:24px">Sources: <a href="https://arxiv.org/abs/2305.01191">EasyHeC</a> · <a href="https://arxiv.org/abs/2410.09293">EasyHeC++</a> · <a href="https://arxiv.org/abs/2104.09359">RoboPose</a> · <a href="https://arxiv.org/abs/2411.17662">RoboPEPP</a> · <a href="https://arxiv.org/abs/2504.13175">RoboSplat</a> · <a href="https://arxiv.org/abs/2510.08547">R2RGen</a> · <a href="https://arxiv.org/abs/2606.17040">R2RDreamer</a> · <a href="https://arxiv.org/abs/2601.09605">MANGO</a> · <a href="https://arxiv.org/abs/2409.03685">VISTA</a>. Paper summaries come from search abstracts only, not full reads.</p>
+</main></body></html>

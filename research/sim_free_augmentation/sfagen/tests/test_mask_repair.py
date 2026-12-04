@@ -136,6 +136,28 @@ class MaskRepair(unittest.TestCase):
             start = true.perturbed([0.03, -0.02, 0.02, 0.02, -0.015, 0.01, 0]); got = calibrate.contour_icp(G, start, frames, "cpu")
             self.assertLess(px(got), 0.25 * px(start), kind); self.assertLess(px(got), 2.5, kind)   # measured 1.8 px (320 px wide) from 12 px; threshold set after the first run
 
+    def test_sdf_refine_recovers_the_camera_and_a_shrunk_mask(self):
+        """masks 1 px inside the true silhouette (what SAM2 gives, 2026-12-03) and one link missing from the mask: the
+        agreed-contour SDF fit recovers the camera and the edge offset (thresholds fixed before the first run)."""
+        import torch
+        from scipy.ndimage import distance_transform_edt
+        rob = Robot(make("jaw")); true = cam(320); G = mesh.Geometry(rob, device="cpu", spacing=0.0015); frames = []
+        for q in ([.2, -.3, .25], [-.4, .5, .1], [.6, .2, -.3], [-.1, -.6, .5]):
+            qs = {s: np.array(q) for s in rob.arms}; gs = {s: 1.0 for s in rob.arms if rob.grip[s]}
+            Ms = G.placements(qs, gs); lab = mesh.splat(G.world(Ms), G.gid, true, foot=0, dev="cpu")[1].numpy()
+            m = cv2.morphologyEx((lab >= 0).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+            m = cv2.erode(m, np.ones((3, 3), np.uint8)) > 0                    # mask 1 px inside the silhouette
+            m &= lab != lab[lab >= 0].min()                                     # one link missed by the mask
+            edge = m & ~(cv2.erode(m.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0); iy, ix = distance_transform_edt(~edge, return_distances=False, return_indices=True)
+            frames.append((Ms, iy.astype(np.uint16), ix.astype(np.uint16), None, np.zeros_like(m), m))
+        P = torch.cat([G.world(f[0]) for f in frames]).numpy()[::50]
+        px = lambda c: float(np.median(np.linalg.norm(c.project(P)[0] - true.project(P)[0], axis=1)))  # noqa: E731
+        start = true.perturbed([0.004, -0.003, 0.003, 0.003, -0.002, 0.002, 0])
+        got, delta = calibrate.sdf_refine(G, start, frames, "cpu", agree=0.3)
+        # delta: a render edge pixel 1 px outside the mask edge pixel reads SDF 1 - 0.5 = +0.5 (edge pixels sit at -0.5);
+        # first written as -1 (sign slip), corrected by this derivation, tolerance unchanged
+        self.assertLess(px(got), 0.5, px(start)); self.assertLess(abs(delta - 0.5), 0.4, delta)
+
     def test_match_exposure_removes_a_global_gain_but_keeps_the_object(self):
         from sfagen.recon import match_exposure
         rng = np.random.default_rng(0); ref = rng.integers(20, 180, (120, 160, 3)).astype(np.uint8)   # no saturation after the gain

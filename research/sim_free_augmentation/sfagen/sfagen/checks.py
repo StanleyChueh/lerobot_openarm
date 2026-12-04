@@ -21,6 +21,20 @@ DEFAULTS = {"speed_ratio": 1.25, "accel_ratio": 1.5, "clearance_floor_m": 0.02, 
             "ik_pos_mm": 1.0, "ik_rot_deg": 0.5, "ik_blend_pos_mm": 5.0, "ik_blend_rot_deg": 2.0, "start_tol_rad": 0.01, "plate_appearance_tol": 30, "object_gap_m": 0.01}
 
 
+def speed_ratios(robot, fps, S, S_src, edited, arms, tau=None):
+    """Moved-arm TCP speed vs the source demo: peak ratio, and mean ratio over the edited frames. With a time map `tau`
+    (longer episode), each synthetic interval is compared with the source speed at the same source moment, so covering a
+    longer path in more frames at the source's speed gives ~1, slow motion < 1 and speed-up > 1."""
+    sp = lambda X, arm: np.linalg.norm(np.diff(robot.tcp_from_state(X, arm)[:, :3, 3], axis=0), axis=1) * fps  # noqa: E731
+    e = np.asarray(edited, bool)[1:]; pk, mn = [], []
+    for arm in arms:
+        v, v0 = sp(S, arm), sp(S_src, arm); pk.append(v.max() / max(v0.max(), 1e-9))
+        ref = v0 if tau is None else v0[np.clip(np.floor(np.asarray(tau, float)[:-1]).astype(int), 0, len(v0) - 1)]
+        if e.any():
+            mn.append(v[e].mean() / max(ref[e].mean(), 1e-9))
+    return pk, mn
+
+
 def nominal_action_error(rec,c):
     if 'tau' in c:
         from .timing import action_reference_error
@@ -57,6 +71,11 @@ class Checker:
         if self.swept_settings is not None and (mode != "urdf_adjacent" or margin is not None):
             raise ValueError("swept_clearance requires urdf_adjacent and replaces body_clearance_m")
         self.swept_rec = None
+        if self.swept_settings is not None and self.swept_settings.get("source_margins"):
+            # R12: every robot pair's margin = min(policy margin, closest that pair comes in the source demos - 1 mm)
+            from .preflight import pairs_below_margin
+            near = pairs_below_margin(r, [(e, ctx.src.arrays(e)) for e in ctx.episodes()], self.swept_settings)
+            self.swept_settings = {**self.swept_settings, "_source_min_m": {k: v["min_m"] for k, v in near.items()}}
         if self.swept_settings is not None:
             from .swept import SweptClearance
             self.swept_robot = SweptClearance(r, self.swept_settings)
@@ -162,10 +181,12 @@ class Checker:
             failure=self.quick_failure(rec,c)
             if failure:return failure
         if self.swept_settings is not None:
-            if self.swept_rec is not rec:
+            if self.swept_rec is not rec:   # speed S3: one certificate geometry per source episode, kept (lazy checks alternate episodes)
                 from .swept import SweptClearance
-                self.swept = SweptClearance(self.robot, self.swept_settings, rec.objects)
-                self.swept_rec = rec
+                cache = self.__dict__.setdefault("_swept_by_episode", {})
+                if rec.e not in cache:
+                    cache[rec.e] = SweptClearance(self.robot, self.swept_settings, rec.objects)
+                self.swept = cache[rec.e]; self.swept_rec = rec
             result = self.swept.check(rec, c)
             if not result["pass_"]:
                 return {"pass": False, "swept_clearance": result}
@@ -239,13 +260,11 @@ class Checker:
         cfg, S = self.cfg, c["state"]; out = {"frames_out": int(len(S)), "source_frames": int(rec.T)}; ok = True
         if cfg.get("fixed_duration"):
             ok &= len(S) == rec.T
-        if cfg.get("speed_similarity") and len(S) == rec.T:
-            lo, hi = cfg["speed_similarity"]; fps = self.ctx.src.fps; e = np.asarray(c["edited"], bool)[1:]
-            sp = lambda X, arm: np.linalg.norm(np.diff(self.robot.tcp_from_state(X, arm)[:, :3, 3], axis=0), axis=1) * fps  # noqa: E731
-            pk, mn = [], []
-            for arm in c["moved_arms"]:
-                v, v0 = sp(S, arm), sp(rec.state, arm); pk.append(v.max() / max(v0.max(), 1e-9))
-                if e.any(): mn.append(v[e].mean() / max(v0[e].mean(), 1e-9))
+        tau = c.get("tau")
+        if cfg.get("speed_similarity") and (len(S) == rec.T or (tau is not None and not cfg.get("fixed_duration"))):
+            lo, hi = cfg["speed_similarity"]
+            pk, mn = speed_ratios(self.robot, self.ctx.src.fps, S, rec.state, np.asarray(c["edited"], bool), c["moved_arms"],
+                                  None if len(S) == rec.T else tau)
             out["tcp_peak_speed_ratio"] = [float(min(pk)), float(max(pk))] if pk else [1.0, 1.0]
             out["tcp_mean_speed_ratio_edited"] = [float(min(mn)), float(max(mn))] if mn else [1.0, 1.0]
             ok &= all(lo <= x <= hi for x in out["tcp_peak_speed_ratio"] + out["tcp_mean_speed_ratio_edited"])

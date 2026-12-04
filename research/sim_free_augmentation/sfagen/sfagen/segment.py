@@ -61,8 +61,10 @@ def arm_prompt_select(rec, j, side, exclude_links, model, proc, dev):
 def cache_name(rc, e, has_objects):
     """SAM2 mask cache of one episode; every setting that changes the masks is in the name (old caches are never reused)."""
     cut = rc.get("prompt_object_cut", "neighbourhood"); so = rc.get("object_masks", "plate") == "sam2" and has_objects; op = rc.get("object_prompt", "mask")
-    ap = rc.get("arm_prompt", "hull")
-    return f"sam2_ep{e}.npz" if cut == "neighbourhood" and not so and ap == "hull" else f"sam2_{cut}{'_obj' if so else ''}{'_' + op if so and op != 'mask' else ''}{'_arm' + ap if ap != 'hull' else ''}_ep{e}.npz"
+    ap = rc.get("arm_prompt", "hull"); vm = rc.get("sam2_model") or MODEL; vm = "" if vm == MODEL else "_" + vm.split("/")[-1]
+    if rc.get("frame_window"):
+        vm += "_w{}-{}".format(*rc["frame_window"])
+    return f"sam2{vm}_ep{e}.npz" if cut == "neighbourhood" and not so and ap == "hull" else f"sam2{vm}_{cut}{'_obj' if so else ''}{'_' + op if so and op != 'mask' else ''}{'_arm' + ap if ap != 'hull' else ''}_ep{e}.npz"
 
 
 def object_prompt(rec, j, k):
@@ -104,20 +106,45 @@ def owners(logits):
     return (logits > 0) & (logits.argmax(0)[None] == torch.arange(len(logits), device=logits.device)[:, None, None])
 
 
-def segment_arms(rec, device="cuda:0", every=15, exclude_links=(), model_name=MODEL, chunk=150, cut="neighbourhood", objects=False, object_prompt_kind="mask", arm_prompt_kind="hull"):
-    """chunks of `chunk` frames, each its own SAM2 session (prompts are re-issued from the URDF every `every` frames, so
+def _edgetam_mask_score_fix():
+    """transformers 5.5 EdgeTAM: a mask-prompted object's score is [B, 1] while the decoder's is [B, 1, 1]; one frame with
+    both crashes the per-frame concat. Give the mask path the decoder's shape (the memory encoder already takes it)."""
+    from transformers.models.edgetam_video import modeling_edgetam_video as m
+    f = m.EdgeTamVideoModel._use_mask_as_output
+    if getattr(f, "sfagen_fix", False):
+        return
+    def g(self, *a, **k):
+        o = f(self, *a, **k)
+        if o.object_score_logits.dim() == 2:
+            o.object_score_logits = o.object_score_logits[..., None]
+        return o
+    g.sfagen_fix = True; m.EdgeTamVideoModel._use_mask_as_output = g
+
+
+_VIDEO_MODELS = {}
+
+
+def segment_arms(rec, device="cuda:0", every=15, exclude_links=(), model_name=MODEL, chunk=150, cut="neighbourhood", objects=False, object_prompt_kind="mask", arm_prompt_kind="hull", frames=None):
+    """frames = [a, b): segment only those frames (rig_calib window; masks stay 0 elsewhere). chunks of `chunk` frames, each its own SAM2 session (prompts are re-issued from the URDF every `every` frames, so
     chunks need no continuity): GPU memory is independent of the episode length."""
-    from transformers import Sam2VideoModel, Sam2VideoProcessor
-    model = Sam2VideoModel.from_pretrained(model_name).to(device, dtype=torch.bfloat16)
-    proc = Sam2VideoProcessor.from_pretrained(model_name)
+    from transformers import AutoConfig, EdgeTamVideoModel, Sam2VideoModel, Sam2VideoProcessor
+    edge = AutoConfig.from_pretrained(model_name).model_type == "edgetam_video"   # EdgeTAM (2501.07256): same video API, lighter
+    if edge:
+        _edgetam_mask_score_fix()
+    key = (model_name, str(device))   # speed: a pooled worker keeps its video model (stateless; sessions hold the state)
+    if key not in _VIDEO_MODELS:
+        _VIDEO_MODELS[key] = ((EdgeTamVideoModel if edge else Sam2VideoModel).from_pretrained(model_name).to(device, dtype=torch.bfloat16), Sam2VideoProcessor.from_pretrained(model_name))
+    model, proc = _VIDEO_MODELS[key]
+    image_name = MODEL if edge else model_name             # key-frame prompt selection needs an image model: EdgeTAM ships video only
     ids = {s: i + 1 for i, s in enumerate(rec.arms)}; n_prompts = 0; img = None
     out = {s: np.zeros((rec.T, rec.H, rec.W), np.uint8) for s in rec.arms}
     if objects:                                          # R06: every object is its own track in the same session; tracks compete per pixel
         ids.update({f"obj{k}": len(rec.arms) + 1 + k for k in range(len(rec.objects))})
         out.update({f"obj{k}": np.zeros((rec.T, rec.H, rec.W), np.uint8) for k in range(len(rec.objects))})
         out.update({f"objok{k}": np.zeros(rec.T, bool) for k in range(len(rec.objects))})
-    for c0 in range(0, rec.T, chunk):
-        c1 = min(rec.T, c0 + chunk)
+    fa, fb = frames if frames else (0, rec.T)
+    for c0 in range(fa, fb, chunk):
+        c1 = min(fb, c0 + chunk)
         sess = proc.init_video_session(video=list(rec.F[c0:c1]), inference_device=device, dtype=torch.bfloat16)
         keys = list(range(0, c1 - c0, every)); used = []
         for k in keys:
@@ -125,7 +152,7 @@ def segment_arms(rec, device="cuda:0", every=15, exclude_links=(), model_name=MO
                 if arm_prompt_kind == "select":
                     if img is None:
                         from transformers import Sam2Model, Sam2Processor
-                        img = (Sam2Model.from_pretrained(model_name).to(device).eval(), Sam2Processor.from_pretrained(model_name))
+                        img = (Sam2Model.from_pretrained(image_name).to(device).eval(), Sam2Processor.from_pretrained(image_name))
                     pm = arm_prompt_select(rec, c0 + k, s, exclude_links, *img, device)
                 else:
                     pm = arm_prompt(rec, c0 + k, s, exclude_links, cut)
@@ -142,7 +169,7 @@ def segment_arms(rec, device="cuda:0", every=15, exclude_links=(), model_name=MO
                 if object_prompt_kind == "select":
                     if img is None:
                         from transformers import Sam2Model, Sam2Processor
-                        img = (Sam2Model.from_pretrained(model_name).to(device).eval(), Sam2Processor.from_pretrained(model_name))
+                        img = (Sam2Model.from_pretrained(image_name).to(device).eval(), Sam2Processor.from_pretrained(image_name))
                     pm = pick_object_mask(*img, rec.F[c0 + kf], pm, device)
                 if object_prompt_kind in ("mask", "select"):
                     proc.add_inputs_to_inference_session(sess, frame_idx=int(kf), obj_ids=ids[f"obj{k}"], input_masks=[pm])
@@ -175,5 +202,5 @@ def segment_arms(rec, device="cuda:0", every=15, exclude_links=(), model_name=MO
     for i, a in enumerate(() if objects else rec.arms):  # one owner per pixel
         for b in rec.arms[i + 1:]:
             out[b][(out[a] > 0) & (out[b] > 0)] = 0
-    del model; torch.cuda.empty_cache()
+    torch.cuda.empty_cache()
     return out, {"model": model_name, "keyframe_every": every, "chunk": chunk, "prompts": n_prompts}

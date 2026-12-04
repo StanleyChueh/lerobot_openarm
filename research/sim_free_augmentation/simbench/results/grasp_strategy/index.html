@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Near-Body Grasp Strategy</title>
+<style>
+:root{--ink:#1d2433;--muted:#5b6475;--line:#e2e5ea;--bg:#fff;--card:#f7f8fa;--red:#d33333;--green:#2f9e44}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e7e9ee;--muted:#a3abba;--line:#2e3440;--bg:#14171c;--card:#1b1f26}}
+:root[data-theme="dark"]{--ink:#e7e9ee;--muted:#a3abba;--line:#2e3440;--bg:#14171c;--card:#1b1f26}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:24px 16px 60px}
+main{max-width:1060px;margin:0 auto}h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:30px 0 8px}
+p.lede{color:var(--muted);margin:0 0 16px;max-width:820px}.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}td.num{font-variant-numeric:tabular-nums;white-space:nowrap}.wrap{overflow-x:auto}
+img,video{width:100%;border:1px solid var(--line);border-radius:8px;display:block}.cap{color:var(--muted);font-size:13px;margin:6px 0 12px}code{font-size:13px}
+.k{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:760px){.k{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>Near the body, humans turn the gripper. Our generator does not.</h1>
+<p class="lede">OpenArm Pringles. In the 50 real demos, the human operator rotates the right gripper sideways (parallel to the body) when the can is close to the robot. Our generator, like MimicGen, keeps the source demo's grasp orientation when it moves the can. Near the body that pushes the forearm into the column, and the collision rule then discards the episode. Because the can is round, the grasp yaw is a free choice. Rotating it like the humans do roughly doubles the near-body positions where the grasp pose clears the body.</p>
+
+<div class="box"><b>Findings</b>
+<ul style="margin:6px 0 0 18px;padding:0">
+<li><b>Humans:</b> the approach direction at the grasp turns with the can's distance from the body: correlation −0.85 over 50 demos. A plane fit, approach yaw ≈ 85° − 1.7°·x + 2.2°·y (cm), explains 92 % of the variance. Median 41° when x ≥ 21 cm (32 demos), 68° and up to 97° when x &lt; 21 cm (18 demos). Source demo 8 grasps at 87°.</li>
+<li><b>Real robot model, grasp pose only.</b> For the 36 proposed can positions within 21 cm of the body, the same IK was solved twice: keeping the source yaw, or rotating to the human yaw. Clearing the body by ≥ 20 mm: <b>14 → 24</b> (source demo 3) and <b>9 → 25</b> (source demo 0). Inside the body: 15 → 6 and 21 → 6. The IK error stays at most 0.1 mm either way.</li>
+<li><b>Not yet tested:</b> this checks only the grasp pose, not the approach and lift, and not rendering. Rotating the wrist away from the source also changes how the arm looks in the frames, and R1 showed render quality drops as joints move away from the source.</li>
+</ul></div>
+
+<h2>What the 50 human demos do</h2>
+<img src="grasp_orientation.png" alt="Grasp position with finger axis, and grasp yaw vs distance from the body, for 50 real demos">
+<p class="cap">Left: grasp position (FK of the measured joints at the first close of the right gripper) with the finger closing axis, red when x &lt; 21 cm; black dots are the 10 sources. Middle and right: finger-axis yaw and approach yaw vs distance forward from the body. Data: <code>ethanCSL/openarm_pringles_lerobot_real_v00@2c1bc860</code>. Note: episodes 10-49 are also our evaluation pool, so a pipeline must not fit on them. Use the 10 sources, or let a collision-aware IK pick the yaw.</p>
+
+<h2>Animation: keep the source yaw vs rotate it (real model)</h2>
+<div class="k">
+<div><video src="grasp_yaw_src3.mp4" controls muted playsinline preload="metadata"></video><p class="cap">Source demo 3 (grasp yaw 60°). Top view of the real right-arm link outlines at the grasp; the body is drawn at arm height. Red = inside the body, orange = &lt; 20 mm, blue = passes.</p></div>
+<div><video src="grasp_yaw_src0.mp4" controls muted playsinline preload="metadata"></video><p class="cap">Source demo 0 (grasp yaw 41°). Keeping its diagonal grasp puts the forearm in the body. The human-style yaw keeps the forearm beside it.</p></div>
+</div>
+<p class="cap">At the very closest positions (x ≈ 12 cm) even the rotated grasp is only 5-6 mm from the body. Those need the rotated grasp <i>and</i> the probe's answer on the model error.</p>
+
+<h2>MimicGen vs ours vs SkillGen vs proposed</h2>
+<div class="wrap"><table><thead><tr><th></th><th>MimicGen</th><th>SkillGen (SkillMimicGen)</th><th>Ours (now)</th><th>Proposed</th></tr></thead><tbody>
+<tr><td>grasp relative to the object</td><td>copied from the source segment (object pose transform, incl. rotation)</td><td>copied</td><td>copied; object translation only</td><td>copied, then <b>rotated about the object's symmetry axis</b> when the object allows it (can)</td></tr>
+<tr><td>moving between contacts</td><td>straight-line interpolation</td><td><b>collision-aware motion planning (cuRobo)</b></td><td>shifted source motion, joint-space blend, small clearance repair</td><td>collision-aware IK/planning (cuRobo or PyRoki), seeded by the source motion</td></tr>
+<tr><td>joint solution</td><td>controller in the simulator</td><td>cuRobo</td><td>damped least-squares IK, one seed, no collision term</td><td>batched IK with a collision cost and free yaw</td></tr>
+<tr><td>keeps an episode if…</td><td>simulator rollout succeeds</td><td>plan found + rollout succeeds</td><td>swept mesh certificate (20 mm), kinematic checks</td><td>same certificate (unchanged, final judge)</td></tr>
+<tr><td>images</td><td>rendered by the simulator</td><td>simulator</td><td>re-rendered from the real video (no simulator)</td><td>same; larger wrist changes need a render check</td></tr>
+</tbody></table></div>
+
+<h2>IK: why not cuRobo?</h2>
+<div class="box"><ul style="margin:0 0 0 18px;padding:0">
+<li><b>Current IK</b> (<code>sfagen/plan.py: ik</code>) is damped least-squares on the CPU. It solves one frame at a time from the source joints and has no collision term. Collisions are handled afterwards by a repair step and the swept certificate. It is exact (≤ 1 mm), but it can only find the solution near the source pose, and it cannot trade grasp yaw against clearance. That is why near-body candidates get discarded instead of re-posed.</li>
+<li><b>cuRobo</b> (NVIDIA, arXiv 2310.17274): GPU, batched collision-free IK (reported &gt; 7,000 queries/s) and minimum-jerk motion generation (~50 ms per hard problem). It is the backend Isaac Lab's SkillGen uses; your IsaacLab fork has the Mimic/SkillGen code, but cuRobo is not installed. It needs a sphere model of OpenArm. Under NVIDIA's license it is free for research.</li>
+<li><b>PyRoki</b> (Berkeley, arXiv 2505.03728): JAX, one framework for IK, trajectory optimisation and retargeting, with reusable collision costs (capsules). It runs on CPU or GPU, reports batched IK 1.4-1.7× faster than earlier GPU tools, but is slower than cuRobo in collision-heavy scenes. It needs Python ≥ 3.12, which matches our venv.</li>
+<li><b>Will it be faster?</b> Probably, but not measured: OpenArm generation takes about 1 h of CPU for 516 candidates, and we have not profiled how much of that is IK vs the swept certificate. Profile first.</li>
+<li><b>Keep the certificate as the judge.</b> cuRobo and PyRoki use spheres or capsules, which only approximate the meshes. Use them to <i>propose</i> joint paths (free yaw, collision cost, transit planning), and keep the exact swept mesh certificate as the final accept/reject. Then the safety claim does not change.</li>
+</ul></div>
+
+<h2>Suggested next steps (nothing implemented yet)</h2>
+<ol style="margin:0 0 0 18px;padding:0">
+<li><b>Cheap, current IK:</b> add a yaw search for symmetric objects. Try grasp yaws in a range around the source and keep the one with the best clearance, then run the full trajectory through the existing generation and certificate. This measures the real gain on whole episodes, including the approach, lift and hand-over, with no new library.</li>
+<li><b>Profile generation</b> (IK vs certificate vs repair) to see where an accelerated IK would actually save time.</li>
+<li><b>Prototype collision-aware IK/transit</b> with PyRoki (pip, same Python) or cuRobo (GPU, sphere model). Compare yield, coverage and time against step 1, with the same certificate.</li>
+<li><b>Check rendering</b> of rotated-wrist episodes (body camera; wrist cameras rotate too) before training on them.</li>
+</ol>
+
+<h2>Reproduce</h2>
+<p class="cap"><code>tools/grasp_orientation.py results/grasp_strategy</code> (50 demos, FK at the first right-gripper close), <code>tools/grasp_strategy_anim.py</code> (yaw fit → <code>grasp_strategy.json</code>), <code>tools/grasp_yaw_test.py results/grasp_strategy {3,0}</code> (IK at the grasp pose, both strategies, 36 near-body positions → <code>grasp_yaw_src*.json</code>, mp4). Rail-fixed model; clearance = min mesh distance right arm (links 3-7, hand, fingers) ↔ body.</p>
+<p class="cap">Sources: cuRobo <a href="https://arxiv.org/abs/2310.17274v2">arXiv 2310.17274</a>, <a href="https://research.nvidia.com/publication/2023-05_curobo-parallelized-collision-free-robot-motion-generation">NVIDIA page</a>; PyRoki <a href="https://arxiv.org/abs/2505.03728">arXiv 2505.03728</a>, <a href="https://chungmin99.github.io/pyroki">docs</a>; SkillMimicGen <a href="https://arxiv.org/abs/2410.18907v1">arXiv 2410.18907</a>, <a href="https://isaac-sim.github.io/IsaacLab/main/source/features/imitation-learning/skillgen.html">Isaac Lab SkillGen</a>.</p>
+</main></body></html>
