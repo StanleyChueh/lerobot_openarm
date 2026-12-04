@@ -9,7 +9,34 @@ demo videos, moves the object (or the hand-over), re-plans the arm with IK from 
 and keeps only candidates that pass kinematic/visual gates. Every synthetic episode keeps its source demo's length and
 speed. Adapting to a new robot/task needs the URDF + the source demos (plus the task's object list).
 
-## Current version: pipeline v1 + v04 even spread (2026-11-16)
+## Update 2026-12-05: camera calibration from the demos (R13-R17)
+The body camera is calibrated **once per rig** from the demo videos of all tasks recorded on it (`sfagen.rig_calib`):
+robot point tracks + silhouettes give coarse candidates, SAM2 masks screen them, and the rendered URDF outline is fitted
+to the masks. Task configs come from the dataset + URDF (`sfagen.autoconfig`, no per-task settings).
+
+**All 50 RoboTwin 2.0 tasks (Aloha) pass**, from a starting camera 8 deg / 8 cm off, on 2x RTX 4090. Rules fixed before
+running: table-plane error <= 3 mm against the true camera, not flagged, <= 600 s per task.
+| 5 pools x 10 tasks | episodes 0-9 (used in development) | unseen episodes 10-19 |
+|---|---|---|
+| error | 0.38-1.75 mm | 0.69-2.08 mm |
+| time per task (calibration) | 54-68 s | 59-70 s |
+| task config (autoconfig) | 11-14 s | 11-14 s |
+Ablation, one camera per task from its own demos: 48/50 pass; open_microwave (5.23 mm) and put_object_cabinet
+(5.62 mm) fail without being flagged: the arm is mostly outside the image, and RoboTwin records target, not measured,
+joints. Limits: simulation truth only; a real rig needs >= 2 tasks per camera placement; reconstruction and generation
+times are not included. Evidence, protocol and drivers:
+[`simbench/results/calib_rig/`](research/sim_free_augmentation/simbench/results/calib_rig/README.md).
+```bash
+PY="env -u PYTHONPATH -u LD_LIBRARY_PATH HF_HUB_OFFLINE=1 .venv/bin/python -B"; S=research/sim_free_augmentation/simbench
+$PY $S/tools/robotwin_subset.py DATA_DIR <task>            # SUBSET_START=10 for the unseen episodes 10-19
+(cd research/sim_free_augmentation/sfagen && \
+ $PY -m sfagen.autoconfig DATA_DIR/<task> URDF SETUP_DIR/<task> --package-dir URDF_DIR --camera GUESS.yaml --task-name aloha_<task> && \
+ $PY -m sfagen.rig_calib OUT SETUP_DIR/<task1>/cfg_*.yaml SETUP_DIR/<task2>/cfg_*.yaml ... --workers 4 --gpus 0,1 [--truth TRUTH.json])
+(cd research/sim_free_augmentation/sfagen && $PY -m unittest discover -s tests)   # 128 tests
+```
+
+---
+## Pipeline v1 + v04 even spread (2026-11-16)
 | change | what | report |
 |---|---|---|
 | joint-space fallback | v0 Cartesian blend first; if that candidate fails a gate, a joint-space transit blend with exact IK only near the grasp (fixes near-singular start poses, e.g. RoboTwin's folded arms) | [R02](research/sim_free_augmentation/simbench/results/reports/R02_blend_space_pipeline_v1.md) |
