@@ -1024,3 +1024,15 @@ python -m lerobot_robot_openarm_umeow.robot_client \
   --num_episodes=10 --episode_time_s=60 --reset_time_s=1 \
   --record_repo_id=ethanCSL/eval_openarm_pringles_sim_async_rtc_pi05_v00
 ```
+
+# Tools
+## Live URDF and real robot monitor
+
+A tool to check whether urdf match actual robot or not
+
+<img width="1824" height="824" alt="image" src="https://github.com/user-attachments/assets/af0dec35-c635-45ee-8872-3158da4f4dfb" />
+
+```
+cd ~/Stanley_ws/lerobot_openarm && env -u PYTHONPATH -u LD_LIBRARY_PATH .venv/bin/python probes/model_gap_v1/live_urdf_sync.py --urdf /home/csl/teleop2synthetic/openarm_csl_description/openarm_bimanual_calibrated.urdf  --package-dir /home/csl/Stanley_ws --web 8765 --side both
+```
+
