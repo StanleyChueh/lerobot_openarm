@@ -1,0 +1,10 @@
+{
+ "units": "offsets in deg (urdf_angle = reading + offset); limits in rad, reading space [lower, upper]",
+ "source": "right arm moved by hand to both physical stops, torque-free live read 2026-12-04 11:47; offset = mean of (URDF limit - reading) at both ends",
+ "excluded": "joint1 (range 16.2 deg short of URDF, upper stop likely blocked) and joint2 (ends disagree by 2.9 deg): offset 0 until a level check",
+ "offsets": {"openarm_right_joint3": 5.57, "openarm_right_joint4": 1.26, "openarm_right_joint5": -4.38, "openarm_right_joint6": 0.33, "openarm_right_joint7": 5.33},
+ "limits": {
+  "openarm_right_joint1": [-1.412, 3.1928], "openarm_right_joint2": [-0.2413, 3.1992], "openarm_right_joint3": [-1.6794, 1.4849],
+  "openarm_right_joint4": [-0.0364, 2.4359], "openarm_right_joint5": [-1.4895, 1.6424], "openarm_right_joint6": [-0.7918, 0.7803],
+  "openarm_right_joint7": [-1.6711, 1.4849]}
+}

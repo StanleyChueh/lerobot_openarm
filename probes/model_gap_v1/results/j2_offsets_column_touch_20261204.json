@@ -1,0 +1,4 @@
+{"units": "deg", "meaning": "urdf_angle = reading + offset; solved so the hand just touches the body column (model gap 0) at the 14:44 pose where both real grippers touch it",
+ "pose_rad": {"R": [-0.0364, -0.1059, -0.2813, -0.0280, 0.2916, -0.0467, -0.0608, -0.0082], "L": [-0.0002, 0.0910, -0.0032, -0.0124, -0.0448, 0.1040, -0.0593, 1.1919]},
+ "offsets": {"openarm_right_joint2": -0.559, "openarm_left_joint2": 0.140},
+ "limits": {"openarm_right_joint2": [-0.208865044921, 3.1992]}}

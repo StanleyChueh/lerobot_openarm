@@ -37,6 +37,10 @@ class OpenArmQuestConfig(TeleoperatorConfig):
     smoothing_min_cutoff: float = 2.0
     smoothing_beta: float = 5.0
     smoothing_d_cutoff: float = 1.5
+    # Play the controller poses back this late (s), interpolated by the headset clock, so the Quest's frame
+    # holes (110-250 ms, a few per second) become straight lines instead of a stop-and-rush jerk. Adds this
+    # much lag; 0 = follow the newest packet (the old behaviour).
+    smoothing_delay_s: float = 0.15
 
     # Safety (see ik_driver.py's module docstring for why each exists).
     # The shipped joint command moves at most this fast (rad/s); keep it below the robot's max_joint_speed.

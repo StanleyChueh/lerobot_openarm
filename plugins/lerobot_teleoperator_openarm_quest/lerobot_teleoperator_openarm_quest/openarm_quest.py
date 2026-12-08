@@ -72,6 +72,7 @@ class OpenArmQuest(Teleoperator):
             ik_args=cfg.ik_args,
             ik_hz=cfg.ik_hz,
             smoothing=(cfg.smoothing_min_cutoff, cfg.smoothing_beta, cfg.smoothing_d_cutoff),
+            smoothing_delay_s=cfg.smoothing_delay_s,
             max_joint_speed=cfg.max_joint_speed,
             return_speed=cfg.return_speed,
             glitch_speed_mps=cfg.glitch_speed_mps,

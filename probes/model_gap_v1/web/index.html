@@ -12,7 +12,12 @@
   #panel { position: absolute; left: 12px; top: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 220px; }
   #panel h1 { font-size: 15px; margin: 0 0 4px; }
   #status { color: var(--mut); margin-bottom: 6px; } #status.ok { color: var(--ok); } #status.bad { color: var(--acc); }
-  table { border-collapse: collapse; font-variant-numeric: tabular-nums; } td { padding: 1px 6px 1px 0; } td.v { text-align: right; }
+  table { border-collapse: collapse; font-variant-numeric: tabular-nums; } td { padding: 1px 8px 1px 0; } td.v { text-align: right; }
+  tr.h td { color: var(--mut); font-size: 12px; border-bottom: 1px solid var(--line); }
+  #offsets { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 6px; } #offsets .h { color: var(--mut); font-size: 12px; margin-bottom: 4px; }
+  #offsets label { display: flex; align-items: center; gap: 6px; margin: 2px 0; } #offsets input[type=range] { flex: 1; }
+  #offsets input[type=number] { width: 64px; } #offsets button { margin-top: 6px; }
+  tr.near td { color: #b7791f; } tr.out td { color: var(--acc); font-weight: 600; }
   #hint { color: var(--mut); font-size: 12px; margin-top: 6px; max-width: 240px; }
 </style>
 <script type="importmap">
@@ -27,13 +32,20 @@
 <div id="panel">
   <h1>OpenArm 即時同步 · 官方 v1.0 URDF</h1>
   <div id="status">連線中…</div>
+  <div id="cmpbox" hidden>
+    <label><input type="checkbox" id="showMain" checked> 校正後 URDF（實體）</label><br>
+    <label><input type="checkbox" id="showGhost" checked> <span style="color:#3b82f6">■</span> 比較用 URDF（半透明藍）</label>
+    <div id="handgap"></div>
+  </div>
   <table id="joints"></table>
+  <div id="offsets"></div>
   <div id="hint">右上方塊：點一面＝正視該面（正交投影）。拖曳旋轉、滾輪縮放、右鍵平移。</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import URDFLoader from 'urdf-loader';
+import { ColladaLoader } from 'three/examples/jsm/loaders/ColladaLoader.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight); renderer.autoClear = false;
@@ -55,12 +67,37 @@ cam.position.set(3, 1.5, 2); controls.update();
 controls.addEventListener('start', () => cam.up.set(0, 1, 0));  // top/bottom views tilt `up`; orbiting expects y-up
 
 // URDF is z-up; turn it into three.js y-up.
-const loader = new URDFLoader(); loader.packages = { openarm_description: '/pkg' };
-let robot = null;
-loader.load('/robot.urdf', r => {
-  robot = r; r.rotation.x = -Math.PI / 2; scene.add(r);
-  r.traverse(o => { if (o.isMesh && /openarm_right_(hand|left_finger|right_finger|link7)/.test(nameOfLink(o))) { o.material = o.material.clone(); o.material.color?.set(0xd94a4a); } });
-});
+// Load a URDF; `style(robot)` runs once ALL its meshes are in (urdf-loader returns the robot before they arrive).
+function loadRobot(url, style, onFail) {
+  const manager = new THREE.LoadingManager(), loader = new URDFLoader(manager); let r = null;
+  loader.packages = { openarm_description: '/pkg' };
+  // three's ColladaLoader rotates Z_UP files by -90° about X; URDF mesh origins assume the file's raw coordinates
+  // (as rviz and pinocchio use them), so undo it or every DAE link is drawn rotated and displaced.
+  loader.loadMeshCb = (path, m, done) => /\.dae$/i.test(path)
+    ? new ColladaLoader(m).load(path, dae => { dae.scene.rotation.set(0, 0, 0); done(dae.scene); })
+    : loader.defaultMeshLoader(path, m, done);
+  manager.onLoad = () => r && style(r);
+  return new Promise(res => loader.load(url, robot => {
+    r = robot; robot.rotation.x = -Math.PI / 2; scene.add(robot);
+    Object.values(robot.joints).forEach(j => { j.ignoreLimits = true; });  // draw the true reading, never clamp it to the URDF limits
+    res(robot);
+  }, undefined, () => { onFail?.(); res(null); }));
+}
+let robot = null, ghost = null;
+loadRobot('/robot.urdf', r => r.traverse(o => {
+  if (o.isMesh && /openarm_right_(hand|left_finger|right_finger|link7)/.test(nameOfLink(o))) { o.material = o.material.clone(); o.material.color?.set(0xd94a4a); }
+})).then(r => { robot = r; });
+// optional comparison URDF (--compare-urdf): same joints, drawn as a translucent blue ghost
+loadRobot('/cmp/robot.urdf', r => r.traverse(o => {
+  if (o.isMesh) o.material = new THREE.MeshStandardMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.35, depthWrite: false });
+})).then(r => { ghost = r; document.getElementById('cmpbox').hidden = !r; });
+document.getElementById('showMain').onchange = e => robot && (robot.visible = e.target.checked);
+document.getElementById('showGhost').onchange = e => ghost && (ghost.visible = e.target.checked);
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+function handGapMM() {  // right-hand position, calibrated vs comparison model, same readings
+  const la = robot?.links['openarm_right_hand'], lb = ghost?.links['openarm_right_hand'];
+  return la && lb ? la.getWorldPosition(_a).distanceTo(lb.getWorldPosition(_b)) * 1000 : null;
+}
 function nameOfLink(o) { while (o && !o.isURDFLink) o = o.parent; return o ? o.name : ''; }
 
 // ---- view cube (top-right), labelled in robot frame: 前 = robot +x, 左 = robot +y, 上 = robot +z ----
@@ -109,11 +146,55 @@ es.onopen = () => { status.textContent = '已連線，等待資料…'; status.c
 es.onerror = () => { status.textContent = '連線中斷（程式停了嗎？）'; status.className = 'bad'; };
 es.onmessage = ev => {
   const m = JSON.parse(ev.data);
-  if (robot) for (const [k, v] of Object.entries(m.joints)) if (robot.joints[k]) robot.setJointValue(k, v);
+  if (!offsetsBuilt) buildOffsets(Object.keys(m.raw)[0][0] === 'R' ? 'right' : 'left');
+  for (const k in OFF) if (k in m.joints) m.joints[k] += OFF[k] / DEG;  // trial zero offset, same as rotating the joint origin
+  for (const [k, v] of Object.entries(m.joints)) {
+    if (robot?.joints[k]) robot.setJointValue(k, v);
+    if (ghost?.joints[k]) ghost.setJointValue(k, v - (OFF[k] || 0) / DEG);  // ghost gets the raw reading, no trial offset
+  }
+  const g = handGapMM(); if (g !== null) document.getElementById('handgap').textContent = `右手位置差（校正後 vs 原始）：${g.toFixed(1)} mm`;
   frames++; const now = performance.now(); if (now - tLast > 1000) { rate = frames * 1000 / (now - tLast); frames = 0; tLast = now; }
   status.textContent = `即時 ${rate.toFixed(0)} Hz${m.fake ? '（模擬資料，未接機器人）' : ''}`; status.className = 'ok';
-  table.innerHTML = Object.entries(m.raw).map(([k, v]) => `<tr><td>${k}</td><td class="v">${(v * 180 / Math.PI).toFixed(2)}°</td><td class="v">${v.toFixed(4)}</td></tr>`).join('');
+  table.innerHTML = '<tr class="h"><td>關節</td><td class="v">讀值</td><td class="v">rad</td><td class="v">URDF 下限</td><td class="v">上限</td><td class="v">距限位</td></tr>' +
+    Object.entries(m.raw).map(([k, v]) => limitRow(k, v, m.joints)).join('');
 };
+
+// ---- trial zero offsets: slide until the model matches the real arm, then export for bake_urdf_offsets.py ----
+const OFF = {}; let offsetsBuilt = false;
+function buildOffsets(side) {
+  offsetsBuilt = true; const box = document.getElementById('offsets');
+  box.innerHTML = '<div class="h">零點偏移試調（度）：模型角 = 讀值 + 偏移</div>' + [1, 2, 3, 4, 5, 6, 7].map(i => {
+    const k = `openarm_${side}_joint${i}`; OFF[k] = 0;
+    return `<label>J${i}<input type="range" min="-20" max="20" step="0.1" value="0" data-k="${k}"><input type="number" step="0.1" value="0" data-k="${k}"></label>`;
+  }).join('') + '<button id="exp">匯出偏移 JSON</button> <button id="zero">全部歸零</button>';
+  box.querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => {
+    const k = inp.dataset.k, v = parseFloat(inp.value) || 0; OFF[k] = v;
+    box.querySelectorAll(`input[data-k="${k}"]`).forEach(o => { if (o !== inp) o.value = v; });
+  }));
+  box.querySelector('#zero').onclick = () => { for (const k in OFF) OFF[k] = 0; box.querySelectorAll('input').forEach(o => o.value = 0); };
+  box.querySelector('#exp').onclick = () => {
+    const blob = new Blob([JSON.stringify({ units: 'deg', meaning: 'urdf_angle = reading + offset', offsets: OFF }, null, 1)], { type: 'application/json' });
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `urdf_offsets_${side}.json` }); a.click();
+  };
+}
+
+// One panel row: the reading, the URDF limits of the joint it drives, and the distance to the nearer limit
+// (negative = past it). Limits are compared in URDF units: arm joints in deg, the gripper as finger travel in mm.
+const DEG = 180 / Math.PI;
+function limitRow(key, raw, urdfJoints) {
+  const side = key[0] === 'R' ? 'right' : 'left', n = key[2];
+  const name = n === '8' ? `openarm_${side}_finger_joint1` : `openarm_${side}_joint${n}`;
+  const lim = robot?.joints[name]?.limit, val = urdfJoints[name];
+  const [unit, s] = n === '8' ? ['mm', 1000] : ['°', DEG];
+  let lo = '—', hi = '—', gap = '—', cls = '';
+  if (lim && val !== undefined) {
+    const d = Math.min(val - lim.lower, lim.upper - val) * s;
+    lo = (lim.lower * s).toFixed(2) + unit; hi = (lim.upper * s).toFixed(2) + unit; gap = d.toFixed(2) + unit;
+    cls = d < 0 ? 'out' : n !== '8' && d < 3 ? 'near' : '';  // past the limit / arm joint within 3° (gripper rests at full open)
+  }
+  return `<tr class="${cls}"><td>${key}</td><td class="v">${(raw * DEG).toFixed(4)}°</td><td class="v">${raw.toFixed(4)}</td>` +
+         `<td class="v">${lo}</td><td class="v">${hi}</td><td class="v">${gap}</td></tr>`;
+}
 
 function render() {
   requestAnimationFrame(render); step(); if (!anim) controls.update();

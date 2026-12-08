@@ -81,6 +81,7 @@ from .quest_input import (
     VALID_OK,
     JsonUdpReceiver,
     OneEuroPoseSmoother,
+    PoseDelayBuffer,
     mapped_controller_poses,
     reference_pose,
 )
@@ -158,6 +159,7 @@ class QuestIKDriver:
         ik_args: str,
         ik_hz: float,
         smoothing: tuple[float, float, float],
+        smoothing_delay_s: float = 0.0,
         max_joint_speed: float,
         return_speed: float,
         glitch_speed_mps: float,
@@ -207,6 +209,7 @@ class QuestIKDriver:
             self.home_driver[GRIP[s]] = self.grip[s][0]
 
         self._smoothers = {s: OneEuroPoseSmoother(*smoothing) for s in SIDES}
+        self._delays = {s: PoseDelayBuffer(smoothing_delay_s) for s in SIDES}
         self._state = HELD
         self._reason = ""
         TELEOP_STATE.publish(HELD, "")
@@ -409,7 +412,8 @@ class QuestIKDriver:
             if new_packet:
                 self._last_raw[side] = pose
                 self._last_raw_t[side] = packet_t
-            smoothed = self._smoothers[side].smooth(now, pose)
+                self._delays[side].push(packet_t, msg_t, pose)
+            smoothed = self._smoothers[side].smooth(now, self._delays[side].sample(now, pose))
             if DIAG.enabled:
                 self._diag_raw[side] = _anchored_pose(self._base[side], self._anchor[side], pose)
             self._last_target[side] = _anchored_pose(self._base[side], self._anchor[side], smoothed)
@@ -581,6 +585,7 @@ class QuestIKDriver:
         self._anchor[side] = np.asarray(pose, dtype=np.float64)
         self._smoothers[side].reset()
         self._smoothers[side].smooth(now, pose)
+        self._delays[side].reset()  # playback restarts at this pose, so the anchor sees no step
         self._last_raw[side] = pose
         self._last_raw_t[side] = None  # no speed check against the packet before the anchor
         self._last_target[side] = self._base[side].astype(np.float32)
