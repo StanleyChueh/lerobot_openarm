@@ -293,6 +293,8 @@ def _attach(o, rec, h, t):
             if a <= t < b:
                 return rec.tool_local(hh, t) @ o["X"][xi]  # X is relative to the corrected tool; callers compose with FK
             xi += 1
+        elif hh == "placed":
+            xi += 1                                        # X holds one pose per placed segment too (R47 push, R24 regrasp), as in Recon.obj_pose
     raise ValueError("no holder")
 
 

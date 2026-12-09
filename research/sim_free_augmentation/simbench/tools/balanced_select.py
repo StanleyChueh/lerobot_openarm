@@ -88,8 +88,9 @@ stats = {"rule": (f"even quota Q={Q} per {step * 100:.0f} cm cell" if mode == "Q
 (run / "selection.json").write_text(json.dumps({**stats, "selection": [{k: v for k, v in r.items() if k != "cell"} for r in keep]}, indent=1))
 for g in groups:
     d = run / f"{g.name}_export"; d.mkdir(); (d / "body").mkdir()
-    for f in ("calibration.json", "table_height.json", "lowest_arm.json"):
-        shutil.copy2(g / f, d / f)
+    for f in ("calibration.json", "table_height.json", "lowest_arm.json", "rig_plane.json"):   # strict-input setups have rig_plane.json, no table_height.json
+        if (g / f).exists():
+            shutil.copy2(g / f, d / f)
     for s in ("cache", "candidates"):
         os.symlink(g.resolve() / s, d / s)
     for r in (r for r in keep if r["group"] == g.name):
