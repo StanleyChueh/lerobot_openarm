@@ -4,6 +4,7 @@ camera model only needs to be roughly right; SAM2 snaps to the real silhouette),
 removed from the prompt. Masks are propagated through the whole video. No manual prompt, no label. Robot-agnostic: the
 arm geometries come from the URDF ownership in Robot.geom_arm. Cached per episode."""
 from __future__ import annotations
+import os
 import cv2, numpy as np, torch
 
 MODEL = "facebook/sam2.1-hiera-small"
@@ -64,6 +65,10 @@ def cache_name(rc, e, has_objects):
     ap = rc.get("arm_prompt", "hull"); vm = rc.get("sam2_model") or MODEL; vm = "" if vm == MODEL else "_" + vm.split("/")[-1]
     if rc.get("frame_window"):
         vm += "_w{}-{}".format(*rc["frame_window"])
+    if so and rc.get("object_track_seed") == "mask0":   # R20
+        op += "_seed0"
+    elif so and rc.get("object_track_seed") == "mask0_if_missed":   # R21
+        op += "_seed0c%g" % rc.get("object_track_seed_cover", 0.4)
     return f"sam2{vm}_ep{e}.npz" if cut == "neighbourhood" and not so and ap == "hull" else f"sam2{vm}_{cut}{'_obj' if so else ''}{'_' + op if so and op != 'mask' else ''}{'_arm' + ap if ap != 'hull' else ''}_ep{e}.npz"
 
 
@@ -85,6 +90,46 @@ def pick_object_mask(model, proc, frame, pm, dev):
     c = proc.post_process_masks(o.pred_masks.cpu(), inp["original_sizes"])[0][0].numpy() > 0
     iou = [float((m & pm).sum() / max(1, (m | pm).sum())) for m in c]
     return c[int(np.argmax(iou))] if max(iou) >= 0.3 else pm
+
+
+_POINT_MODEL = {}
+
+
+def point_candidates(frame, pts, device="cuda:0", model_name=MODEL):
+    """R18: SAM2 multimask candidates for positive point prompts pts [(u, v)] in one image -> (bool [3, H, W], scores [3])."""
+    from transformers import Sam2Model, Sam2Processor
+    key = (model_name, device)
+    if key not in _POINT_MODEL:
+        _POINT_MODEL[key] = (Sam2Model.from_pretrained(model_name).to(device).eval(), Sam2Processor.from_pretrained(model_name))
+    model, proc = _POINT_MODEL[key]
+    inp = proc(images=frame, input_points=[[[[float(u), float(v)] for u, v in pts]]], input_labels=[[[1] * len(pts)]], return_tensors="pt").to(device)
+    with torch.inference_mode():
+        o = model(**inp, multimask_output=True)
+    return proc.post_process_masks(o.pred_masks.cpu(), inp["original_sizes"])[0][0].numpy() > 0, o.iou_scores.cpu().numpy().ravel()
+
+
+def transfer_masks(fa, masks, fb, device="cuda:0", model_name=MODEL):
+    """R37: carry frame-a masks into frame b through SAM2 video memory: a 2-frame pseudo-video [fa, fb], one track per mask,
+    all prompted at frame 0 in one call -> list of bool masks at fb (same order)."""
+    if not len(masks):
+        return []
+    from transformers import Sam2VideoModel, Sam2VideoProcessor
+    key = (model_name, str(device))
+    if key not in _VIDEO_MODELS:
+        _compile_rope()
+        _VIDEO_MODELS[key] = (Sam2VideoModel.from_pretrained(model_name).to(device, dtype=torch.bfloat16), Sam2VideoProcessor.from_pretrained(model_name))
+    model, proc = _VIDEO_MODELS[key]; H, W = masks[0].shape; ids = list(range(1, len(masks) + 1))
+    sess = proc.init_video_session(video=[fa, fb], inference_device=device, dtype=torch.bfloat16)
+    proc.add_inputs_to_inference_session(sess, frame_idx=0, obj_ids=list(ids), input_masks=[np.asarray(m, bool) for m in masks])   # HF empties the list it is given
+    out = None
+    with torch.inference_mode():
+        model(inference_session=sess, frame_idx=0)
+        for o in model.propagate_in_video_iterator(sess, start_frame_idx=0):
+            if o.frame_idx == 1:
+                out = proc.post_process_masks([o.pred_masks], original_sizes=[[H, W]], binarize=True)[0]
+    sid = list(sess.obj_ids); res = [out[sid.index(i)].squeeze().cpu().numpy() > 0 for i in ids]
+    del sess
+    return res
 
 
 def footprint_mask(frame, uv, changed, device="cuda:0", model_name=MODEL, min_px=150):
@@ -124,15 +169,31 @@ def _edgetam_mask_score_fix():
 _VIDEO_MODELS = {}
 
 
-def segment_arms(rec, device="cuda:0", every=15, exclude_links=(), model_name=MODEL, chunk=150, cut="neighbourhood", objects=False, object_prompt_kind="mask", arm_prompt_kind="hull", frames=None):
+def _compile_rope():
+    """speed S2r (exact): torch.compile of the SAM2 video RoPE helper only (fp32 elementwise work ~39 % of memory attention).
+    Masks bitwise identical to eager on dustbin LRR ep0 / LLR ep7 (all tracks, all frames), 1.3-1.4x per demo.
+    SFAGEN_SAM2_COMPILE_ROPE=0 turns it off."""
+    import transformers.models.sam2_video.modeling_sam2_video as m
+    if os.environ.get("SFAGEN_SAM2_COMPILE_ROPE", "1") != "1" or getattr(m.apply_rotary_pos_emb_2d, "_sfagen_compiled", False):
+        return
+    import torch._dynamo, torch._inductor.config
+    torch._inductor.config.compile_threads = 1   # no compile-worker subprocess pool (~0.6 GB RAM per worker; OOM risk at W=10)
+    torch._dynamo.config.cache_size_limit = max(64, torch._dynamo.config.cache_size_limit)
+    f = torch.compile(m.apply_rotary_pos_emb_2d, dynamic=True); f._sfagen_compiled = True; m.apply_rotary_pos_emb_2d = f
+
+
+def segment_arms(rec, device="cuda:0", every=15, exclude_links=(), model_name=MODEL, chunk=150, cut="neighbourhood", objects=False, object_prompt_kind="mask", arm_prompt_kind="hull", frames=None, seed0=None, seed0_cover=None):
     """frames = [a, b): segment only those frames (rig_calib window; masks stay 0 elsewhere). chunks of `chunk` frames, each its own SAM2 session (prompts are re-issued from the URDF every `every` frames, so
     chunks need no continuity): GPU memory is independent of the episode length."""
+    seeded = []   # R21 decisions
     from transformers import AutoConfig, EdgeTamVideoModel, Sam2VideoModel, Sam2VideoProcessor
     edge = AutoConfig.from_pretrained(model_name).model_type == "edgetam_video"   # EdgeTAM (2501.07256): same video API, lighter
     if edge:
         _edgetam_mask_score_fix()
     key = (model_name, str(device))   # speed: a pooled worker keeps its video model (stateless; sessions hold the state)
     if key not in _VIDEO_MODELS:
+        if not edge:
+            _compile_rope()
         _VIDEO_MODELS[key] = ((EdgeTamVideoModel if edge else Sam2VideoModel).from_pretrained(model_name).to(device, dtype=torch.bfloat16), Sam2VideoProcessor.from_pretrained(model_name))
     model, proc = _VIDEO_MODELS[key]
     image_name = MODEL if edge else model_name             # key-frame prompt selection needs an image model: EdgeTAM ships video only
@@ -165,12 +226,20 @@ def segment_arms(rec, device="cuda:0", every=15, exclude_links=(), model_name=MO
         for k in range(len(rec.objects)) if objects else ():
             pr = [(kf, *object_prompt(rec, c0 + kf, k)) for kf in keys]; mn = 150 * (rec.W / 640) ** 2
             pr = [x for x in pr if x[1].sum() >= mn]; pr = [x for x in pr if x[2]] or pr[:1]     # clean views; if none, the first usable one
-            for kf, pm, _ in pr:
-                if object_prompt_kind == "select":
+            s0 = (seed0 or {}).get(k)
+            if c0 == 0 and s0 is not None and s0.sum() >= mn and seed0_cover is None:   # R20: frame 0 = the selected frame-0 object mask, not a proxy prompt
+                pr = [(0, np.asarray(s0, bool), "seed0")] + [x for x in pr if x[0] != 0]
+            for kf, pm, cl in pr:
+                if object_prompt_kind == "select" and cl != "seed0":
                     if img is None:
                         from transformers import Sam2Model, Sam2Processor
                         img = (Sam2Model.from_pretrained(image_name).to(device).eval(), Sam2Processor.from_pretrained(image_name))
                     pm = pick_object_mask(*img, rec.F[c0 + kf], pm, device)
+                    if seed0_cover is not None and c0 + kf == 0 and s0 is not None and s0.sum() >= mn:   # R21: the prompt misses the frame-0 mask
+                        cov = float((pm & np.asarray(s0, bool)).sum() / s0.sum())
+                        seeded.append({"obj": k, "cover": round(cov, 3), "seeded": cov < seed0_cover})
+                        if cov < seed0_cover:
+                            pm = np.asarray(s0, bool)
                 if object_prompt_kind in ("mask", "select"):
                     proc.add_inputs_to_inference_session(sess, frame_idx=int(kf), obj_ids=ids[f"obj{k}"], input_masks=[pm])
                 else:                                    # one point deep inside the prompt (and its box): SAM2 finds the object's own edge
@@ -203,4 +272,4 @@ def segment_arms(rec, device="cuda:0", every=15, exclude_links=(), model_name=MO
         for b in rec.arms[i + 1:]:
             out[b][(out[a] > 0) & (out[b] > 0)] = 0
     torch.cuda.empty_cache()
-    return out, {"model": model_name, "keyframe_every": every, "chunk": chunk, "prompts": n_prompts}
+    return out, {"model": model_name, "keyframe_every": every, "chunk": chunk, "prompts": n_prompts, **({"seed0": seeded} if seed0_cover is not None else {})}

@@ -109,6 +109,17 @@ def support_targets(rec,k,checks_cfg,n_targets=48,step=.01,min_shift=.02,log=pri
     return R[sel],info,R
 
 
+def co_grasp_arms(rec, k, near=15, r=0.10):
+    """R52: other arms that close within `near` frames of the object's grasp with the TCP within r of its bounds
+    (they hold the same object, so they must take the same shift). Returns [(arm, close_frame)]."""
+    o = rec.objects[k]; tg = o["grasp_frame"]; out = []
+    for s in rec.arms:
+        cl = [x for x in rec.ev[s]["closes"] if abs(x - tg) <= near] if s != o["arm"] else []
+        if cl and approach_distances(o, rec.robot.tcp_from_state(rec.state, s)[cl[0]:cl[0] + 1, :3, 3])[0] <= r:
+            out.append((s, int(cl[0])))
+    return out
+
+
 def approach_distances(o,P):
     """Distance to the object's local 3D bounds, including height (an overhead hand is not at the object)."""
     local=(P-o['table'][:3,3])@o['table'][:3,:3]
@@ -133,18 +144,25 @@ def f1w_schedule(rec, k, approach_margin=0.10, wide=False):
     # Do not clamp the rigid approach to an earlier frame where the hand is still far from the object.
     # If no sufficiently long transit exists, retain the failure instead of disguising a swept approach.
     ta = max(ta,t0+10)
+    co = co_grasp_arms(rec, k) if getattr(rec.ctx, "cfg", {}).get("plan", {}).get("co_grasp", False) else []   # R52
+    for s_, c_ in co:
+        Ps = rec.robot.tcp_from_state(rec.state, s_)[:, :3, 3]; f_ = np.flatnonzero(approach_distances(o, Ps[:c_]) > r_app)
+        ta = max(ta, int(f_[-1] + 1) if len(f_) else ta)
+        if c_ > tg + 10 or ta > c_ - 3:
+            return None
     if wide:
         # v03 amendment 4 (fixed duration): absorb the shift over the longest event-free span instead of slowing the clock.
         prev=[e for s in rec.ev for kind in ("closes","opens") for e in rec.ev[s][kind] if e<ta]
         t0=min(t0,max(prev)+12 if prev else 0)
     nxt = min([e for s in rec.ev for kind in ("closes", "opens") for e in rec.ev[s][kind] if e > tg] + [rec.T])
     win = np.arange(tg + 30, min(tg + 4 * int(rec.ctx.src.fps), nxt - 10))
-    if len(win) == 0 or not (t0 + 10 <= ta <= tg - 3):
+    persist = len(win) == 0 and nxt >= rec.T and bool(getattr(rec.ctx, "cfg", {}).get("plan", {}).get("persist_to_end", False))  # R51
+    if (len(win) == 0 and not persist) or not (t0 + 10 <= ta <= tg - 3):
         return None
-    tr = int(nxt - 10) if wide else int(win[np.argmax(P[win, 2])])
+    tr = rec.T - 1 if persist else int(nxt - 10) if wide else int(win[np.argmax(P[win, 2])])
     events=sorted({e for s in rec.ev.values() for key in ('closes','opens') for e in s[key]})
     return {"t_motion": t0, "t_approach": ta, "t_grasp": tg, "t_rejoin": tr,
-            "next_event": int(nxt), "r_app_m": r_app,"approach_metric":"3D distance to object bounds; final travel bout",
+            "next_event": int(nxt), "r_app_m": r_app, **({"persist": True} if persist else {}), **({"arms": [arm] + [s_ for s_, _ in co]} if co else {}),"approach_metric":"3D distance to object bounds; final travel bout",
             "protected_windows":[[max(0,e-8),min(rec.T-1,e+12)] for e in events]}
 
 
@@ -152,6 +170,8 @@ def _w_src(m, t):
     t = np.asarray(t, float); w = np.zeros_like(t)
     a = (t >= m["t_motion"]) & (t < m["t_approach"]); w[a] = smoothstep((t[a] - m["t_motion"]) / (m["t_approach"] - m["t_motion"]))
     w[(t >= m["t_approach"]) & (t <= m["t_grasp"] + 10)] = 1.0
+    if m.get("persist"):   # R51: interaction ends the episode, the shift is kept to the last frame
+        w[t > m["t_grasp"] + 10] = 1.0; return w
     b = (t > m["t_grasp"] + 10) & (t < m["t_rejoin"]); w[b] = 1 - smoothstep((t[b] - m["t_grasp"] - 10) / (m["t_rejoin"] - m["t_grasp"] - 10))
     return w
 
@@ -159,7 +179,7 @@ def _w_src(m, t):
 def time_map(m, T, s):
     """C2 monotone time stretch outside every gripper-event window; integer offsets elsewhere."""
     if not np.isfinite(s) or s<1:raise ValueError('time scale must be finite and >=1')
-    spans=[(m['t_motion'],m['t_approach']),(m['t_grasp']+10,m['t_rejoin'])]
+    spans=[(m['t_motion'],m['t_approach'])]+([] if m.get('persist') else [(m['t_grasp']+10,m['t_rejoin'])])
     protected=m.get('protected_windows',[])
     knots=sorted({0,T-1,*[x for ab in spans for x in ab],*[x for ab in protected for x in ab]})
     knots=[int(x) for x in knots if 0<=x<T]
@@ -208,31 +228,34 @@ def _native_spatial(rec,k,d,m,action_bounds=False,margin=0.0,blend_space='cartes
     """Retarget a Cartesian path; route transit above a relocated object if a straight blend crosses it.
     blend_space 'joint' (pipeline v1, plan.py docstring): exact IK only where the full offset applies; the transit is a
     joint-space blend (the computed lift is kept in the marks for reporting but does not route the joint blend)."""
-    r=rec.robot;arm=rec.objects[k]['arm'];sp=r.split(rec.state);q={a:sp[a].copy() for a in rec.arms}
-    lo,hi=state_bounds(rec,arm,sp[arm],action_bounds,margin)
-    P=r.tcp_traj(q,arm);t=np.arange(rec.T);W=_w_src(m,t);field=W[:,None]*d
-    obj=rec.objects[k];centre=_centre(obj,obj['table'])+d
+    r=rec.robot;sp=r.split(rec.state);q={a:sp[a].copy() for a in rec.arms};arms=m.get('arms',[rec.objects[k]['arm']])
+    t=np.arange(rec.T);W=_w_src(m,t);obj=rec.objects[k];centre=_centre(obj,obj['table'])+d
     world=obj['points']@obj['table'][:3,:3].T+obj['table'][:3,3]+d
     u=np.clip((t-m['t_motion'])/(m['t_approach']-m['t_motion']),0,1);bump=np.sin(np.pi*u)**2
-    xy=P[:,:2,3]+field[:,:2]
-    risk=(np.linalg.norm(xy-centre[:2],axis=1)<_halfwidth(obj)+.065)&(bump>.05)&(W<.999)
-    need=np.maximum(world[:,2].max()+.04-P[:,2,3],0)
-    lift=float(np.max(need[risk]/bump[risk],initial=0))
-    field[:,2]+=lift*bump
-    act=np.linalg.norm(field,axis=1)>1e-9
-    if blend_space=='joint' and (W>=.999).any():
-        res=joint_blend_ik(r,arm,P,W,field,sp[arm],sp,lo,hi,exact_from=m['t_grasp']-15)  # F1 convention: exact from grasp-15
-        if res is not None:
-            q[arm]=res[0]
-            clearance_repair(rec, q, [arm], act, W >= .999)
-            return {**m,'transit_lift_m':lift,'blend_space':'joint','exact_from':int(np.flatnonzero(res[1])[0])},q,field
-    for i in np.flatnonzero(act):
-        target=P[i].copy();target[:3,3]+=field[i]
-        q0=q[arm][i-1]+sp[arm][i]-sp[arm][i-1] if i>0 and act[i-1] else sp[arm][i]
-        q[arm][i]=ik(r,arm,target,q0,{a:sp[a][i] for a in rec.arms},lo[i],hi[i])
-    clearance_repair(rec, q, [arm], act, W >= .999)
-    m={**m,'transit_lift_m':lift}
-    return m,q,field
+    fields={};lifts={};joint={}
+    for arm in arms:
+        lo,hi=state_bounds(rec,arm,sp[arm],action_bounds,margin)
+        P=r.tcp_traj(q,arm);field=W[:,None]*d
+        xy=P[:,:2,3]+field[:,:2]
+        risk=(np.linalg.norm(xy-centre[:2],axis=1)<_halfwidth(obj)+.065)&(bump>.05)&(W<.999)
+        need=np.maximum(world[:,2].max()+.04-P[:,2,3],0)
+        lift=float(np.max(need[risk]/bump[risk],initial=0))
+        field[:,2]+=lift*bump;fields[arm]=field;lifts[arm]=lift
+        act=np.linalg.norm(field,axis=1)>1e-9
+        if blend_space=='joint' and (W>=.999).any():
+            res=joint_blend_ik(r,arm,P,W,field,sp[arm],sp,lo,hi,exact_from=m['t_grasp']-15)  # F1 convention: exact from grasp-15
+            if res is not None:
+                q[arm]=res[0];joint[arm]=int(np.flatnonzero(res[1])[0]);continue
+        for i in np.flatnonzero(act):
+            target=P[i].copy();target[:3,3]+=field[i]
+            q0=q[arm][i-1]+sp[arm][i]-sp[arm][i-1] if i>0 and act[i-1] else sp[arm][i]
+            q[arm][i]=ik(r,arm,target,q0,{a:sp[a][i] for a in rec.arms},lo[i],hi[i])
+    act=np.any([np.linalg.norm(f,axis=1)>1e-9 for f in fields.values()],0)
+    clearance_repair(rec, q, arms, act, W >= .999)
+    lift=lifts[arms[0]] if len(arms)==1 else lifts
+    if len(joint)==len(arms):
+        return {**m,'transit_lift_m':lift,'blend_space':'joint','exact_from':min(joint.values())},q,fields
+    return {**m,'transit_lift_m':lift},q,fields
 
 
 def f1w_plan(rec, k, d, s=1.0, approach_margin=0.10, spatial=None, clock='local'):
@@ -247,21 +270,22 @@ def f1w_plan(rec, k, d, s=1.0, approach_margin=0.10, spatial=None, clock='local'
     q = {a: sp[a].copy() for a in robot.arms}; qn = {a: sp[a].copy() for a in robot.arms}
     if spatial is None:m,base_q,field=_native_spatial(rec,k,d,m)
     else:_,base_q,field=spatial
-    offsets=interp_rows(field,tau)
-    qn[arm]=interp_rows(base_q[arm],tau)
-    TT = robot.tcp_traj(q,arm);act=w>1e-9;err=np.zeros((Tn,2))
-    for t in np.flatnonzero(act):
-        robot.fk({a: qn[a][t] for a in robot.arms}); cur = robot.frame(robot.tcp[arm]); Tt = TT[t].copy(); Tt[:3, 3] += offsets[t]
-        err[t] = [np.linalg.norm(cur[:3, 3] - Tt[:3, 3]), np.degrees(np.arccos(np.clip((np.trace(cur[:3, :3].T @ Tt[:3, :3]) - 1) / 2, -1, 1)))]
+    arms = m.get("arms", [arm]); act = w > 1e-9; err = np.zeros((Tn, 2))
+    for a_ in arms:
+        offsets = interp_rows(field[a_], tau); qn[a_] = interp_rows(base_q[a_], tau); TT = robot.tcp_traj(q, a_)
+        for t in np.flatnonzero(act):
+            robot.fk({a: qn[a][t] for a in robot.arms}); cur = robot.frame(robot.tcp[a_]); Tt = TT[t].copy(); Tt[:3, 3] += offsets[t]
+            e_ = [np.linalg.norm(cur[:3, 3] - Tt[:3, 3]), np.degrees(np.arccos(np.clip((np.trace(cur[:3, :3].T @ Tt[:3, :3]) - 1) / 2, -1, 1)))]
+            err[t] = np.maximum(err[t], e_)
     if m.get('blend_space')=='joint':err[(w<.999)|(tau<m['exact_from']-1e-9)]=0.0  # joint blend: target only on the exact segment
     # actions with the recorded command lead k: a'(n) = A(tau_n) + [q'(n+k) - S(tau_n + k)]
     idx = np.minimum(np.arange(Tn) + kl, Tn - 1)
     Sn = Sw.copy(); An = Aref.copy()
     for a in robot.arms:
-        cols = robot.sidx[a]; qa = qn[a] if a == arm else q[a]
+        cols = robot.sidx[a]; qa = qn[a] if a in arms else q[a]
         corr = qa[idx] - q[a][idx]; corr[np.abs(corr) < 1e-12] = 0.0
         An[:, cols] += corr
-        if a == arm:
+        if a in arms:
             if a in getattr(robot, "joint_offsets", {}):
                 Sn[:, cols] += qn[a] - q[a]
             else:
@@ -286,8 +310,8 @@ def f1w_plan(rec, k, d, s=1.0, approach_margin=0.10, spatial=None, clock='local'
              "source_t_grasp":m["t_grasp"],"frames_out": Tn, "frames_added": Tn - rec.T, **kn}
     marks_check = {**marks, "t_grasp": marks["t_grasp_out"]}              # placement check works in output frames
     return {"family": "object_workspace", "object": o["name"], "shift_m": d.tolist(), "marks": marks_check, "w": w, "state": Sn, "action": An,
-            "q": qn, "ik_err": err, "lead": kl, "moved_arms": [arm], "objects": objs, "edited": act, "t_rejoin": marks["t_rejoin_out"],
-            "tau": tau, "ref_state": Sw, "ref_action": Aref,"native_q":base_q,"native_offset":field}
+            "q": qn, "ik_err": err, "lead": kl, "moved_arms": list(arms), "objects": objs, "edited": act, "t_rejoin": marks["t_rejoin_out"],
+            "tau": tau, "ref_state": Sw, "ref_action": Aref,"native_q":base_q,"native_offset":field[arm]}
 
 
 def plan_with_time_scale(rec, k, d, checker, scales=(1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 6.0), approach_margin=0.10,spatial=None,action_bounds=False,margin=0.0,wide=False,blend_space='cartesian',clocks=('local','window','uniform'),speed_band=None):
@@ -308,13 +332,15 @@ def plan_with_time_scale(rec, k, d, checker, scales=(1.0, 1.25, 1.5, 1.75, 2.0, 
     for scale,clock in trials:
         tau,_=_clock(m,rec.T,scale,clock,rec.ctx.src.fps)
         Sw,Aref=replay_reference(rec,tau,lead);future=np.minimum(np.arange(len(tau))+lead,len(tau)-1)
-        dq=interp_rows(spatial[1][arm],tau)-rec.robot.split(Sw)[arm]
-        A=Aref.copy();A[:,rec.robot.sidx[arm]]+=dq[future]
+        arms=m.get('arms',[arm]);dqs={a_:interp_rows(spatial[1][a_],tau)-rec.robot.split(Sw)[a_] for a_ in arms}
+        A=Aref.copy()
+        for a_ in arms:A[:,rec.robot.sidx[a_]]+=dqs[a_][future]
         v,a=checker.kin(A);chosen=(scale,clock)
         ok=(v/np.maximum(env['speed'],1e-9)).max()<=cfg['speed_ratio'] and (a/np.maximum(env['accel'],1e-9)).max()<=cfg['accel_ratio']
         if ok and speed_band is not None:
-            S=Sw.copy();S[:,rec.robot.sidx[arm]]+=dq
-            pk,mn=speed_ratios(rec.robot,rec.ctx.src.fps,S,rec.state,np.linalg.norm(dq,axis=1)>1e-9,[arm],tau)
+            S=Sw.copy()
+            for a_ in arms:S[:,rec.robot.sidx[a_]]+=dqs[a_]
+            pk,mn=speed_ratios(rec.robot,rec.ctx.src.fps,S,rec.state,np.any([np.linalg.norm(x,axis=1)>1e-9 for x in dqs.values()],0),arms,tau)
             ok=all(speed_band[0]<=x<=speed_band[1] for x in pk+mn)
         if ok:break
     return f1w_plan(rec,k,d,chosen[0],approach_margin,spatial=spatial,clock=chosen[1])

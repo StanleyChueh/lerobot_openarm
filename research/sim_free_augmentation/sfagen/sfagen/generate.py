@@ -162,6 +162,6 @@ def load_candidate(ctx, rec, key):
         if hashlib.sha256((root/f'{key}.npz').read_bytes()).hexdigest()!=m['candidate_sha256'][key]:raise ValueError(f'Candidate hash mismatch: {key}')
     z = np.load(root/f'{key}.npz')
     meta=json.loads((ctx.work/f"candidates/ep{rec.e}/checks.json").read_text())[key]
-    return {**{k:meta[k] for k in ("family","object","shift_m","marks","lead","t_rejoin")},"moved_arms":([rec.objects[[o["name"] for o in rec.objects].index(meta["object"])]["arm"]] if meta["object"] else list(rec.arms)),"state": z["state"].astype(np.float64), "action": z["action"].astype(np.float64), "q": {s: z[f"q_{s}"] for s in rec.arms},
+    return {**{k:meta[k] for k in ("family","object","shift_m","marks","lead","t_rejoin")},"moved_arms":(meta["marks"].get("arms") or [rec.objects[[o["name"] for o in rec.objects].index(meta["object"])]["arm"]] if meta["object"] else list(rec.arms)),"state": z["state"].astype(np.float64), "action": z["action"].astype(np.float64), "q": {s: z[f"q_{s}"] for s in rec.arms},
             "objects": list(z["objects"]) if z["objects"].size else [], "edited": z["edited"], "w": z["w"],"ik_err":z["ik_err"],
             **({"tau": z["tau"], "ref_state": z["ref_state"].astype(np.float64), "ref_action": z["ref_action"].astype(np.float64)} if "tau" in z.files else {})}

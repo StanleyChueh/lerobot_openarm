@@ -38,10 +38,11 @@ def fit_starts(GG, cam, fit, icp_too):
     from . import calibrate
     def one(k):
         G_, Gc_, dev = GG[k % len(GG)]
-        c = cam if k == 0 else calibrate.contour_icp(Gc_, cam, fit[::max(1, len(fit) // FAST["icp_frames"])], dev, lambda *a: None, foot=1)
+        ff = FAST["intrinsics"] == "fit"                                       # R53a: pooled focal
+        c = cam if k == 0 else calibrate.contour_icp(Gc_, cam, fit[::max(1, len(fit) // FAST["icp_frames"])], dev, lambda *a: None, fit_focal=ff, foot=1)
         if not FAST["agree"]:
             return c, None, 0.0
-        sol, d = calibrate.sdf_refine(G_, c, fit, dev, agree=FAST["agree"], half=FAST["agree_half"])
+        sol, d = calibrate.sdf_refine(G_, c, fit, dev, agree=FAST["agree"], half=FAST["agree_half"], fit_focal=ff)
         return sol, d, calibrate.contour_pairs(G_, sol, fit, 0, dev, agree=FAST["agree"])[2]
     ks = [0, 1] if icp_too else [0]
     with ThreadPoolExecutor(len(ks)) as ex:
@@ -100,7 +101,11 @@ def main():
             if c.get("work_dir") and (Path(c["work_dir"]) / f).exists():
                 shutil.copy2(Path(c["work_dir"]) / f, w / f)
         (w / "calibration.json").unlink(missing_ok=True)
-        c["calibration"] = {**c.get("calibration", {}), **FAST}; c["work_dir"] = str(w); (w / "cfg.yaml").write_text(yaml.safe_dump(c, sort_keys=False))
+        c["calibration"] = {**c.get("calibration", {}), **FAST}; c["work_dir"] = str(w)
+        if "--focal-scale" in a:                                             # experiments (R53a): start from a wrong focal
+            for k_ in ("fx", "fy"):
+                c["camera"]["intrinsics"][k_] = float(c["camera"]["intrinsics"][k_]) * float(opt("--focal-scale", 1))
+        (w / "cfg.yaml").write_text(yaml.safe_dump(c, sort_keys=False))
         cfgs[t] = (str(w / "cfg.yaml"), str(w))
     from .context import Context
     from .recon import Recon
@@ -133,9 +138,27 @@ def main():
         if tp:
             tp.shutdown()
         rep["seconds"]["tracks_and_silhouette_data"] = time.time() - T0
-        p6, iou = sil_calib.search(lambda p: S(cam0.perturbed(np.r_[p, 0.0])), FAST, track_p, print)
-        p = np.r_[p6, 0.0]; rep["seconds"]["coarse"] = time.time() - T0
-        cands = [p] + [np.r_[q[:6], 0.0] for q in track_p] + [np.r_[q[:6], 0.0] for q in sil_calib.search.optima]   # all coarse optima: the
+        nf_ = int(FAST.get("focal_grid") or 0)                            # R53b: no trusted focal -> search a log-focal grid
+        lfs = [float(np.log(f / cam0.K[0, 0])) for f in np.geomspace(0.5 * cam0.W, 2 * cam0.W, nf_)] if nf_ else [0.0]
+        nw = max(1, int(FAST.get("grid_workers", 1)))                     # S5b: grid searches side by side (identical results)
+        SS = [S] + ([S.to(f"cuda:{g}") for g in gpus[1:]] if nw > 1 and len(lfs) > 1 else [])
+
+        def one_lf(k):
+            lf = lfs[k]; Sk = SS[k % len(SS)]
+            p6, iou = sil_calib.search(lambda p, lf=lf: Sk(cam0.perturbed(np.r_[p, lf])), FAST, track_p, print)
+            opt = iou.pop("optima"); print(json.dumps({"focal_grid_fx": float(cam0.K[0, 0] * np.exp(lf)), "iou": iou["fitted"]}), flush=True)
+            return (iou, np.r_[p6, lf], [np.r_[q[:6], lf] for q in opt])
+        if nw > 1 and len(lfs) > 1:
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(nw) as ex:
+                runs = list(ex.map(one_lf, range(len(lfs))))
+        else:
+            runs = [one_lf(k) for k in range(len(lfs))]
+        del SS
+        kb = int(np.argmax([r_[0]["fitted"] for r_ in runs])); iou, p = runs[kb][0], runs[kb][1]; rep["seconds"]["coarse"] = time.time() - T0
+        if nf_:
+            rep["focal_grid"] = [{"fx": float(cam0.K[0, 0] * np.exp(lf)), "iou": r_[0]["fitted"]} for lf, r_ in zip(lfs, runs)]
+        cands = [p] + [np.r_[q[:6], p[6]] for q in track_p] + ([np.asarray(q[:7], float) for q in track_p] if FAST["intrinsics"] == "fit" else []) + [q for r_ in runs for q in r_[2]]   # all coarse optima: the
         # silhouette score can prefer a wrong camera whose arm covers a carried object or shadow (move_can_pot); own SAM2 masks decide
         cands = [q for i, q in enumerate(cands) if all(np.linalg.norm(q[:3] - r[:3]) > np.radians(0.5) or np.linalg.norm(q[3:6] - r[3:6]) > 0.01 for r in cands[:i])]
         cands = [cands[0]] + sorted(cands[1:], key=lambda q: -S(cam0.perturbed(q)))
@@ -146,7 +169,7 @@ def main():
         cands = keep[:FAST["screen_max"]]
         del S; torch.cuda.empty_cache()                                          # GPU room for the refine workers
         rep["coarse"] = {"silhouette_iou": iou, "px": err(p), "params7": p.tolist(), "tracks_px": [err(np.r_[q[:6], 0.0]) for q in track_p],
-                         "screened": len(cands), "optima_px": [err(np.r_[q[:6], 0.0]) for q in sil_calib.search.optima]}
+                         "screened": len(cands), "optima_px": [err(q) for r_ in runs for q in r_[2]]}
         print(json.dumps({"coarse": rep["coarse"], "seconds": rep["seconds"]}), flush=True)
     # 2. refine: demos round-robin over the configs, even = fit, odd = held out. Every camera is judged on masks built WITH it
     # (judging a new camera on the old camera's masks favours the old one: it rejected 24.6 -> 1.27 px on place_empty_cup).
@@ -258,7 +281,7 @@ def main():
                 print(json.dumps(hist[-1]), flush=True); p = prev[0]; break
             icp_too = rnd == 0 or not FAST["agree"] or hist[-1]["update_px"] > FAST["icp_skip_px"]   # wide capture (coarse geometry)
             tf = time.time(); new, delta = fit_starts(GG, cam, fit, icp_too); tf = time.time() - tf
-            q = p.copy(); q[:3] = pin.log3(cam0.R.T @ new.R); q[3:6] = new.t - cam0.t; mv = moved(p, q, fit)
+            q = p.copy(); q[:3] = pin.log3(cam0.R.T @ new.R); q[3:6] = new.t - cam0.t; q[6] = float(np.log(new.K[0, 0] / cam0.K[0, 0])); mv = moved(p, q, fit)
             hist.append({"round": rnd, "heldout_own_px": own, "agreement": agr, "update_px": mv, "new_lag": new_lag, "lags": [lag[d] for d in demos], "t_recon": tr, "job_s": list(job_s), "t_fit": tf, "frames_fit": len(fit), "edge_offset_px": delta,
                          "seconds": time.time() - t2, "px_before": err(p), "px": err(q)})
             print(json.dumps(hist[-1]), flush=True); del res, fit, new; torch.cuda.empty_cache()
@@ -285,7 +308,7 @@ def main():
     import hashlib
     rep["code"] = {m: hashlib.sha256((Path(__file__).parent / f"{m}.py").read_bytes()).hexdigest()[:12] for m in ("rig_calib", "recon", "calibrate", "segment", "sil_calib", "robot", "mesh")}
     rep["fast"] = {k: v for k, v in FAST.items() if isinstance(v, (int, float, str, bool, type(None)))}
-    rep.update(rounds=hist, demos=[list(d) for d in demos], windows=[win(tuple(d)) for d in demos], params7=p.tolist(), final_px=err(p), final_mm=err_mm(p), converged=converged, held_out_contour_px=min(h["heldout_own_px"] for h in hist))
+    rep.update(rounds=hist, demos=[list(d) for d in demos], windows=[win(tuple(d)) for d in demos], params7=p.tolist(), final_px=err(p), final_mm=err_mm(p), focal_ratio_truth=(float(np.exp(p[6]) * cam0.K[0, 0] / truth["intrinsics"]["fx"]) if truth else None), converged=converged, held_out_contour_px=min(h["heldout_own_px"] for h in hist))
     (out / "rig_calib.json").write_text(json.dumps(rep, indent=1, default=float))
     (out / "calibration.json").write_text(json.dumps({"params7": p.tolist(), "adopted": True, "method": "rig_calib (silhouette + tracks -> contour ICP -> agreed-contour SDF fit)",
                                                        "held_out_contour_px": rep["held_out_contour_px"], "converged": converged}, indent=1))

@@ -145,20 +145,24 @@ def _pnp_focal(X, U, cam, tau):
     Rc, _ = cv2.Rodrigues(x[:3]); cam.R = Rc.T; cam.t = -Rc.T @ x[3:6]; s = np.exp(x[6]); cam.K = K.copy(); cam.K[0, 0] *= s; cam.K[1, 1] *= s
 
 
-def sdf_refine(G, cam, frames, device, agree=0.3, tau=4.0, iters=4, half=4):
+def sdf_refine(G, cam, frames, device, agree=0.3, tau=4.0, iters=4, half=4, fit_focal=False):
     """fine stage after contour_icp: the rendered robot's contour points (agreement-filtered, see CONTOUR_AGREE) should lie on
     the mask boundary up to one global edge offset delta (masks run ~0.7-1 px inside the true silhouette: 2026-12-03, both
     robots); minimise the sub-pixel signed distance (bilinear in the mask's signed distance field) over pose + delta.
-    Frames need the arm mask (6th item, contour_frames). Returns (camera, delta px)."""
+    Frames need the arm mask (6th item, contour_frames). Returns (camera, delta px).
+    fit_focal (R53a): one more unknown, the log focal scale (fx = fy, principal point fixed)."""
     from scipy.ndimage import map_coordinates
     from scipy.optimize import least_squares
     cam = cam.copy(); sc = cam.W / 640; yy, xx = np.indices((cam.H, cam.W))
     SD = np.stack([np.where(f[5], -edge_distance(f[1], f[2], yy, xx) - 0.5, edge_distance(f[1], f[2], yy, xx) - 0.5) for f in frames]).astype(np.float32)
-    x = np.zeros(7)                                         # rotation vector (camera frame), translation (world), delta
-    R0, t0 = cam.R.copy(), cam.t.copy()
+    x = np.zeros(8 if fit_focal else 7)                     # rotation vector (camera frame), translation (world), delta[, log focal]
+    R0, t0, K0 = cam.R.copy(), cam.t.copy(), cam.K.copy()
 
     def at(z):
-        c = cam.copy(); c.R = R0 @ pin.exp3(z[:3]); c.t = t0 + z[3:6]; return c
+        c = cam.copy(); c.R = R0 @ pin.exp3(z[:3]); c.t = t0 + z[3:6]
+        if len(z) > 7:
+            c.K = K0.copy(); c.K[0, 0] *= np.exp(z[7]); c.K[1, 1] *= np.exp(z[7])
+        return c
     for it in range(iters):
         X, F = [], []
         for k, f in enumerate(frames):
@@ -171,7 +175,7 @@ def sdf_refine(G, cam, frames, device, agree=0.3, tau=4.0, iters=4, half=4):
             u, _ = at(z).project(X); return map_coordinates(SD, [F, u[:, 1], u[:, 0]], order=1, mode="nearest") - z[6]
         ok = np.abs(res(x)) < tau
         X, F = X[ok], F[ok]
-        x = least_squares(res, x, loss="huber", f_scale=1.0, x_scale=np.r_[[1e-3] * 6, [0.1]]).x
+        x = least_squares(res, x, loss="huber", f_scale=1.0, x_scale=np.r_[[1e-3] * 6, [0.1], [1e-3] * (len(x) - 7)]).x
     return at(x), float(x[6])
 
 

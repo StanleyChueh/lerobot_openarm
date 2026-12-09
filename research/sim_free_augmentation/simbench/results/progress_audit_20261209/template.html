@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sfagen progress audit, 2026-12-09: is the pipeline going backward?</title>
+<style>
+.viz-root{color-scheme:light;--surface-1:#fff;--surface-2:#f6f6f4;--text-primary:#191919;--text-secondary:#666;--grid:#e4e4e4;
+ --series-1:#257de0;--series-2:#f47230;--good:#0aac23;--warning:#fbb315;--critical:#dc3c3d;--good-bg:#e3f5e6;--bad-bg:#fbe4e4}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--surface-1:#191919;--surface-2:#222;
+ --text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#333;--series-1:#338ced;--series-2:#e76624;--good-bg:#183a1e;--bad-bg:#4a1d1d}}
+body{margin:0}.viz-root{background:var(--surface-1);color:var(--text-primary);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px}
+main{max-width:980px;margin:auto}h1{font-size:26px;margin:.2em 0}h2{font-size:20px;margin-top:2.2em;border-bottom:1px solid var(--grid);padding-bottom:4px}
+h3{font-size:16px;margin-top:1.6em}.sub{color:var(--text-secondary)}code{font-size:13px;background:var(--surface-2);padding:1px 4px;border-radius:3px}
+.verdict{background:var(--surface-2);border-left:5px solid var(--warning);padding:14px 18px;border-radius:6px}
+.verdict p{margin:.4em 0}table{border-collapse:collapse;width:100%;font-size:14px;margin:.6em 0}
+th,td{border-bottom:1px solid var(--grid);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--text-secondary);font-weight:600}
+.st{white-space:nowrap;font-weight:600}.g{color:var(--good)}.w{color:#b07a00}.c{color:var(--critical)}
+@media (prefers-color-scheme:dark){.w{color:var(--warning)}}
+.chart{width:100%;height:auto;display:block;margin:.4em 0}.chart text{fill:var(--text-primary)}.ax{font-size:12px;fill:var(--text-secondary)!important}
+.ax2{font-size:11px;fill:var(--text-secondary)!important;color:var(--text-secondary)}.lbl{font-size:12px}
+.grid{stroke:var(--grid);stroke-width:1}.limit{stroke:var(--critical);stroke-width:2;stroke-dasharray:6 4}
+.s1{fill:var(--series-1);stroke:var(--surface-1);stroke-width:2}.s1h{fill:var(--surface-1);stroke:var(--series-1);stroke-width:2.5}
+.s2{fill:var(--series-2);stroke:var(--surface-1);stroke-width:2}.s2h{fill:var(--surface-1);stroke:var(--series-2);stroke-width:2.5}
+.bad{fill:var(--critical)}.legend{font-size:13px;color:var(--text-secondary);display:flex;gap:18px;flex-wrap:wrap}
+.sw{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.heat{font-size:12px}.heat td,.heat th{padding:2px 6px;text-align:center}.heat td.tn{text-align:left;font-family:ui-monospace,monospace}
+.heat td.ok{background:var(--good-bg)}.heat td.no{background:var(--bad-bg);font-weight:700}.heat td.na{color:var(--text-secondary)}
+details{margin:.6em 0}summary{cursor:pointer;color:var(--series-1)}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.card{background:var(--surface-2);border-radius:8px;padding:12px}.card .n{font-size:26px;font-weight:700}.card .l{font-size:13px;color:var(--text-secondary)}
+ol li,ul li{margin:.3em 0}
+</style></head>
+<body class="viz-root"><main>
+<p class="sub">sfagen · RoboTwin 50 · read-only audit · 2026-12-09 · written by Claude (Opus 5.5) · no new runs were started for this page</p>
+<h1>Is the dataset pipeline going backward?</h1>
+
+<div class="verdict">
+<p><b>Short answer: no, it is not going backward. But it is stuck, and the claim you need has never been measured.</b></p>
+<p>On every quantity we measured more than once (camera accuracy, block-size truth, setup gates), the current code is as good as
+or better than every earlier version, and it now runs from stricter inputs (only the URDF and the dataset). There is one real regression:
+<b>setup time</b>. The two slowest tasks had a 9–54 s margin on 12-08 (r37dev5, r41dev). After that, rules were added and the
+margin disappeared: put_bottles_dustbin takes 635 s run alone (budget 600 s), and it was OOM-killed in the final run.</p>
+<p>Your goal is: <i>all 50 RoboTwin tasks produce a dataset that meets the quality bar, within the time budget</i>. That has
+<b>never been tested with the current code</b>:</p>
+<ul>
+<li>No dataset has been generated end to end since 12-02. That run covered 1 Aloha task and 1 Franka task, with older code.</li>
+<li>The "generation-ready" check (G8) has only been run on development tasks, with draft thresholds.</li>
+<li>The by-eye check (G7) has not been done on all 50 tasks since 12-07.</li>
+<li>Generation speed was last measured at 19.6 s per episode on one task, against a 10 s goal.</li>
+</ul>
+<p>Since 12-07 noon, most of the work went into the <i>setup</i> stage (object boxes and masks). The gate that work was scored on
+was already at 48/50 then, and it is still 48/50. That is why the progress is hard to see.</p>
+</div>
+
+<div class="cards" style="margin-top:16px">
+<div class="card"><div class="n">48 / 50</div><div class="l">tasks pass setup gates G1–G6 in the final strict run (12-09). It was also 48/50 on 12-07. Recomputed with the corrected rig time: 49/50.</div></div>
+<div class="card"><div class="n">~39–42 / 50</div><div class="l">Derived, not a recorded count: r33 (12-07) G1–G6 passes minus the tasks its G7 review listed as failing by eye. The current code has no G7 count.</div></div>
+<div class="card"><div class="n">0 / 50</div><div class="l">tasks with a dataset generated by the current code. Valid G8 (shift-strata) dev data: 5 tasks. c50 has no G8 or auto-G7 output.</div></div>
+<div class="card"><div class="n">19.6 s/ep</div><div class="l">generation speed (goal ≤ 10 s/ep). One task, measured 12-02; not re-measured since.</div></div>
+</div>
+
+<h2>1 · What "done" requires, and where each part stands</h2>
+<table>
+<tr><th>Requirement (your rule, 12-08)</th><th>Status</th><th>Evidence (denominator, date)</th></tr>
+<tr><td>Camera from URDF + dataset only</td><td class="st g">✓ pass</td><td>R53b: 5/5 calibration pools pass. Focal length is within 1.8 % of the true value; error ≤ 1.95 mm. <code>calibgen_focal/PROTOCOL.md</code>, 12-09</td></tr>
+<tr><td>Wrist camera intrinsics</td><td class="st w">⚠ estimate</td><td>R54 focal length 715/719 px against a true 717 px. The reprojection gate fails (2.0 and 3.6 px against a 1.5 px limit), so the value is used as a labelled estimate. 12-09</td></tr>
+<tr><td>G1–G4 and G6: setup completes, objects are found, and boxes are consistent with the grasp</td><td class="st g">✓ 49/50</td><td>Final strict run. The only G1 failure is dustbin (out-of-memory kill). Block truth for G6: worst error 0.46 cm across 60 blocks. <code>final_strict/score.log</code></td></tr>
+<tr><td>G5: setup ≤ 600 s per task</td><td class="st c">✗ 48/50 scored, 49/50 recomputed</td><td>stack_bowls_three 603.6 s, or 581 s with the corrected rig share. put_bottles_dustbin 635 s alone, then out-of-memory. open_microwave has a 24 s margin.</td></tr>
+<tr><td>G7: correct by eye</td><td class="st c">✗ not measured</td><td>Last full-50 G7 review was r33 (12-07): about 39–42/50 (derived from its fail list). Failing then: switch, roller, shake_bottle, skillet, fan, qrcode. There is no all-50 G7 for the current code, and auto-G7 has not been frozen yet.</td></tr>
+<tr><td>G8: generation-ready</td><td class="st c">✗ not measured</td><td>Draft only. Development results:
+<ul>
+<li>click_bell: 0/10 → 9/10 demos after R51.</li>
+<li>lift_pot: 2/10 with R52, which failed its registered criterion.</li>
+<li>grab_roller: 9/10.</li>
+<li>place_can_basket and beat_block_hammer: 10/10.</li>
+</ul>
+The 50-task census never ran: c50/ holds only setups, scores and sheets. The 17-task g8dev run used the old far-target sampling, which was later shown to be invalid.</td></tr>
+<tr><td>Renders look right</td><td class="st w">⚠ partial</td><td>Two render fixes passed their by-eye tests on 10–12 dev sheets: R50 (fill the place an object leaves) and R55e (arm speckles). Four other render fixes failed. Laptop (articulated) renders are still broken.</td></tr>
+<tr><td>Generation speed ≤ 10 s/ep wall and ≤ 10 GPU-s/ep</td><td class="st c">✗ 19.6 s/ep</td><td>Aloha handover, cold, 12-02 (107 → 19.6 s/ep, 5.4× faster). Not re-measured since setup changed.</td></tr>
+<tr><td>Policy benefit (the reason for the data)</td><td class="st w">⚠ one pilot</td><td>RoboTwin handover: source only 0/20 vs source + synthetic 6/20. This used the R04 data from 11-17. It is exploratory, with a batch size confound. No result has been recorded for the 12-02 _r17 datasets.</td></tr>
+</table>
+
+<h2>2 · Setup gate results for every full 50-task run</h2>
+<p>The dots are deliberately <b>not joined</b>. Each run counted a different set of gates (see the notes), so a line between them would
+suggest a trend that isn't there. Hover over a dot for its note.</p>
+<div class="legend"><span><span class="sw" style="background:var(--series-1)"></span>G1–G6 pass (hollow = timing contended)</span>
+<span><span class="sw" style="background:var(--series-2);border-radius:2px"></span>also passes G7 by eye (approximate count; † derived from the fail list)</span></div>
+{{CHART_COUNTS}}
+<table>
+<tr><th>Run</th><th>What it counted</th><th>Why it differs from the next run</th></tr>
+<tr><td>v9 (v9v + v9v41)</td><td>G1–G5 on 41 tasks; G1–G6 on the 9 pilot tasks; G7 by eye 29/50</td><td>Failures grouped into classes: press/click, articulated, one object held by two arms, bad single fits, time</td></tr>
+<tr><td>full50 (R30)</td><td>G1–G6, 40/50</td><td>About 30/50 with G7 (PROTOCOL lists ~10 by-eye failures). R30 added moving shadows to the masks, which caused 4 new G6/G7 failures. R30b fixed them: full50 + r30b combined 42/50 G1–G6, about 35/50 with G7.</td></tr>
+<tr><td>r33</td><td>G1–G6, 48/50, hand-made camera inputs</td><td>G7 by eye: PROTOCOL line ~881 lists 6 more failing tasks; the 12-07 14:54 full sheet review adds pick_dual_bottles LR3 and bowls R33d → ~39–42 (derived).</td></tr>
+<tr><td>c50 census</td><td>G1–G6, 43/50</td><td>Five G5 failures came from other heavy jobs running at the same time. Two G3 failures were border-cut objects, fixed by R56/R57.</td></tr>
+<tr><td>R58 final strict</td><td>G1–G6, 48/50, URDF + dataset only</td><td>Not rescored after the rig-time correction. G7 and G8 not run.</td></tr>
+</table>
+<p class="sub">Note on G3: the gate was redefined twice (v1 → G3b → G3c, on 12-05) before any verdicts. Since R41 (12-08), the box fitter is also
+<i>penalised</i> when it misses the finger contacts, so G3 is partly circular. Only G6 (block truth) and G7 (eye) check the boxes independently.</p>
+
+<h3>Per task: pass or fail and setup seconds in each full run</h3>
+<details><summary>Show the 50 × 5 table (hover a cell for the failure reason)</summary>{{HEATMAP}}</details>
+
+<h2>3 · The one real regression: setup time of the slowest tasks</h2>
+<p>For the two tasks with the most objects, the margin under the 600 s budget appeared on 12-08 (r37dev5, r41dev) and then disappeared.
+The table below the chart shows reconstruction seconds only. It excludes the rig share, which changed between runs, so it isolates the code.
+put_bottles_dustbin reconstruction went from 515–518 s to 561 s (+43 to 46 s, +9 %). stack_bowls_three went from 469–483 s to 508–518 s.
+Hollow dots are runs with other heavy jobs running at the same time, so those times are not verdicts.</p>
+<p><b>Process finding.</b> R41, R47 and R47b did include G5 ≤ 600 s in their registered pass criteria. Three rules are on in c50 and in the final R58 run without having passed that way:</p>
+<ul>
+<li><b>R47</b> (pre-grasp push) <b>failed as registered</b>. The r47dev run gave dustbin 609 s and false firings on a block, two bowls and the microwave.</li>
+<li><b>R47b</b>, its replacement test (<code>push_ecc</code>, default on), was never validated in a run: r47bdev was stopped at task 2.</li>
+<li><b>R46</b>'s own timing run was contaminated by other jobs.</li>
+</ul>
+<p>Each of these adds reconstruction time. R43 was rejected and is not in the current code.</p>
+<div class="legend"><span><span class="sw" style="background:var(--series-1)"></span>put_bottles_dustbin</span><span><span class="sw" style="background:var(--series-2)"></span>stack_bowls_three</span></div>
+{{CHART_TIME}}
+<table><tr><th>Reconstruction seconds (<code>setup_&lt;task&gt;/times.json</code> recon_s)</th><th>r37dev5</th><th>r41dev</th><th>r43dev (rejected)</th><th>r47dev (+R46, R47)</th><th>v14dev (+R56, R57)</th><th>R58</th></tr>
+<tr><td>put_bottles_dustbin</td><td>515.3</td><td>517.6</td><td>529.3</td><td>535.1</td><td>561.0</td><td>OOM (no value)</td></tr>
+<tr><td>stack_bowls_three</td><td>483.0</td><td>469.2</td><td>492.5</td><td>518.0</td><td>-</td><td>507.7</td></tr></table>
+<p class="sub">Sources: <code>setup_all50/&lt;run&gt;/score.log</code> and <code>times.json</code>; R58 = <code>final_strict/score.log</code>. put_bottles_dustbin was killed for using too much memory: 10 workers × ~5.6 GB each against a 50 GB cap. That cap is lower than the 54 GB used in other runs.
+The G5 rig share was 79.2 s in R58 before correction and 56.9 s after.</p>
+
+<h2>4 · The one comparable accuracy measure: block-size truth (G6)</h2>
+<p>60 blocks with known size and position. Bars show the worst error (centre, footprint or height) in each run; the dashed line is the 1.5 cm gate.
+The current code is the most accurate. The R30 regression was caught by the gate and reverted.</p>
+{{CHART_G6}}
+
+<h2>5 · How we got here: versions and their key results</h2>
+<table>
+<tr><th>Date</th><th>Version</th><th>Key result</th><th>Direction</th></tr>
+<tr><td>11-12</td><td>OpenArm v00 / v01 (published)</td><td>SmolVLA on real Pringles: 10/20 with real data only vs 15/20 with real + v00 (p = 0.19). v01 was judged worse: 44 % of its episodes were slowed 1.25–6×.</td><td class="c">↓ v01 &lt; v00</td></tr>
+<tr><td>11-13/14</td><td>v02, v02b, v03 rev 2 (published)</td><td>Coverage: worst gap 6.63 → 3.49 → 2.70 cm, 35/40 eval starts within 2 cm. Episode duration now matches the real demos exactly (1.000×).</td><td class="g">↑</td></tr>
+<tr><td>11-16</td><td>R02–R04 (RoboTwin, published)</td><td>Joint blend: place_empty_cup 0 → 71 → 128 episodes. Handover policy pilot: 0/20 → 6/20 (exploratory).</td><td class="g">↑</td></tr>
+<tr><td>11-17/19</td><td>R05–R09, v04/v05 OpenArm</td><td>Segmentation gold set 0/30 → 17/18 frames with the fitted camera. Body-safe certificate: v05 100/100 episodes (v04: 28/100). Rear-left region lost to the safety rule.</td><td class="g">↑ (coverage ↓ by design)</td></tr>
+<tr><td>11-26/28</td><td>R11–R14</td><td>7 RoboTwin tasks generated. Found that the image camera was 4–12 cm off and that object boxes were 2–3× too large.</td><td class="w">→ found problems</td></tr>
+<tr><td>11-30</td><td>R15/R16 rig camera</td><td>Camera error 35 → 1.0 px. Render quality +5.4 dB on 134 pairs.</td><td class="g">↑↑</td></tr>
+<tr><td>12-01/02</td><td>R17 box fit (published)</td><td>Blocks: Aloha 30/30; Franka held-out 97/100. Handover and Franka stack datasets published. Speed 107 → 19.6 s/ep.</td><td class="g">↑ (last end-to-end run)</td></tr>
+<tr><td>12-03/05</td><td>Rig calibration (v7 → v9 → per-rig)</td><td>Per task 37/50 → 48/50. Per rig 50/50, on seen and unseen episodes. Tagged sfagen-v1.1 (94de485): <b>the last commit</b>.</td><td class="g">↑</td></tr>
+<tr><td>12-05/06</td><td>Setup v1 → v9v</td><td>Pilot 9/9. All 50: 34/50 G1–G5, 29/50 with G7.</td><td class="g">↑</td></tr>
+<tr><td>12-06/07</td><td>R24–R33</td><td>Press, two-arm and contact rules. 48/50 G1–G6, about 42/50 with G7.</td><td class="g">↑</td></tr>
+<tr><td>12-07/08</td><td>R33c–R47b (~20 rules)</td><td>G1–G6 unchanged. By eye: handles, caps and pots better. Time margin for the two slowest tasks lost; R47 failed as registered but stays on.</td><td class="w">→ flat on gates, ↓ on time</td></tr>
+<tr><td>12-08/09</td><td>R48–R58 (render, planner, strict inputs)</td><td>Render R50 and R55e pass on dev; R48, R48b, R49 and R50b fail. Planner R51 passes, R52 fails. Inputs: hand-made files removed (strict). R58 48/50.</td><td class="g">↑ inputs, → gates</td></tr>
+</table>
+
+<h2>6 · Is the current pipeline the best version?</h2>
+<table>
+<tr><th>Stage</th><th>Best version</th><th>Current = best?</th></tr>
+<tr><td>Camera (body)</td><td>R53b strict (12-09)</td><td class="st g">yes</td></tr>
+<tr><td>Object boxes</td><td>current (G6 0.46 cm on the 60 blocks of 3 tasks; by eye better on dev sheets)</td><td class="st g">yes for blocks; by eye on dev sheets only</td></tr>
+<tr><td>Setup time</td><td>r41dev code (12-08 00:30), dustbin reconstruction 518 s</td><td class="st c">no: about 43 s more reconstruction now (+9 %), plus memory risk</td></tr>
+<tr><td>Render</td><td>current with R50 + R55e (dev sheets only)</td><td class="st w">probably, but never used in a dataset</td></tr>
+<tr><td>Planner</td><td>current + R51 (persist_to_end)</td><td class="st w">yes on 3 dev tasks</td></tr>
+<tr><td>Generation speed / policy result</td><td>R17 (12-02)</td><td class="st c">unknown: not re-measured</td></tr>
+</table>
+<p><b>Risk:</b> everything since 12-05 is <b>uncommitted</b>: 2,376 changed lines across 17 files, plus 5 new modules and 14 new test files, on top of
+<code>94de485</code> in the worktree <code>~/Stanley_ws/lerobot_openarm_simbench</code>. A wrong checkout would lose the best version.</p>
+
+<h2>7 · Why it feels like no progress</h2>
+<ol>
+<li><b>We kept improving a gate that was already at its ceiling.</b> G1–G6 reached 48/50 on 12-07. Later fixes improved boxes that G1–G6 cannot see, so the score didn't move.</li>
+<li><b>The checks that matter are manual or missing.</b> G7 is by eye, and G8 has no frozen thresholds. So "pass" never meant "usable for generation" (STATUS_20261208 §2).</li>
+<li><b>We worked one stage at a time, never end to end.</b> The product is a dataset. The last dataset was made on 12-02. Problems in generation (planner gaps, render tears) were only found on 12-08 by the G8 dry run.</li>
+<li><b>Rules stayed on after failing their own test.</b> R46, R47 and R47b are on in the final run although R47 failed as registered (G5 609 s) and R47b was never validated. Their time cost removed the margin.</li>
+</ol>
+
+<h2>8 · Suggested next step (needs your go)</h2>
+<p><b>Stop adding setup rules. Measure the whole pipeline once, on all 50 tasks, with the current code.</b></p>
+<ol>
+<li><b>Freeze:</b> make a local commit of the current worktree (tag it, e.g. <code>sfagen-v1.2-rc</code>; no push) and record the code hashes. <i>Needs your OK to commit.</i></li>
+<li><b>Register before running:</b>
+<ul>
+<li>G8 thresholds (the draft: ≥ 8/10 demos per task have a passing candidate at 3–20 cm shift, and the sheets pass by eye).</li>
+<li>Auto-G7 thresholds.</li>
+<li>A time budget per generated episode.</li>
+</ul></li>
+<li><b>One end-to-end run, "E2E-50":</b>
+<ul>
+<li>Reuse the R58 setups (49 tasks) and rerun dustbin alone.</li>
+<li>Generate a small fixed set per task (e.g. 10 episodes) through plan, check, render, build and verify, with per-episode timing.</li>
+<li>Write contact sheets for you to look at.</li>
+<li>Rough cost: 3–5 GPU-hours. This is an estimate from 19.6 s/ep, not a measurement.</li>
+</ul></li>
+<li><b>Then fix by the largest failure class only.</b> Every fix must be registered with G5 and per-episode time as acceptance criteria, so time can't drift again. The likely first classes are articulated objects (laptop, microwave, cabinet), two-arm grasps (lift_pot) and dustbin memory/time.</li>
+<li><b>After E2E-50 passes:</b> a small policy check (for example 3 tasks × source vs source + synthetic in RoboTwin <code>lerobot-eval</code>). Only this shows whether the newer versions help learning at all.</li>
+</ol>
+<p class="sub">I have not started anything. The final strict run stays paused, and the dustbin rerun is not resumed.</p>
+
+<h2>Sources</h2>
+<ul class="sub">
+<li><code>artifacts/simbench_runs/setup_all50/PROTOCOL.md</code> (1,532 lines; registrations and results R18–R57), <code>STATUS_20261208.md</code></li>
+<li><code>artifacts/simbench_runs/final_strict/{PROTOCOL.md,score.log,rig_results.json}</code></li>
+<li><code>artifacts/simbench_runs/setup_all50/{v9v,v9v41,full50,r30b,r33,c50,r36dev2,r37dev5,r41dev,r43dev,r46dev,r47dev,v14dev}/score*.log</code>, <code>results.json</code> (G6)</li>
+<li><code>setup_all50/{g8dev,g8_r51on,g8_r52on}/*.json</code> (G8 dev); <code>~/agent-shared/projects/StanleyChueh__lerobot_openarm/log.md</code> (11-11 → 12-09)</li>
+<li>Rebuild this page: <code>python3 make_page.py</code> in this folder. The data parsed from the score logs is in <code>setup_runs.json</code>.</li>
+<li>Not included on purpose: the 10-27 matched evaluation (53 vs 34). It used the Isaac/Mimic pipeline, not sfagen.</li>
+</ul>
+</main></body></html>

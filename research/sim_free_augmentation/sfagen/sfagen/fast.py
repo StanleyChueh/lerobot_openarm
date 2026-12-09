@@ -16,6 +16,11 @@ from pathlib import Path
 
 def _worker(wid, gpu, inbox, outbox):
     os.environ["CUDA_VISIBLE_DEVICES"] = str(gpu)
+    if os.environ.get("SFAGEN_CUDA_BLOCKING_SYNC") == "1":   # S2d: a worker waiting on its GPU sleeps instead of spinning a CPU core
+        import ctypes                                          # (scheduling only; set before torch creates the primary context)
+        cu = ctypes.CDLL("libcuda.so.1"); d = ctypes.c_int()
+        if cu.cuInit(0) == 0 and cu.cuDeviceGet(ctypes.byref(d), 0) == 0:
+            cu.cuDevicePrimaryCtxSetFlags_v2(d, 4)             # CU_CTX_SCHED_BLOCKING_SYNC
     import numpy as np
     from .context import Context
     ctxs, gens, checkers = {}, {}, {}
@@ -32,7 +37,18 @@ def _worker(wid, gpu, inbox, outbox):
         try:
             if kind == "recon":
                 from .recon import Recon
-                cf, e = payload; t0 = time.time(); Recon(ctx_of(cf), e, "cuda:0"); outbox.put(("recon", wid, (cf, e, time.time() - t0)))
+                import gc, torch
+                cf, e = payload; t0 = time.time()
+                for k in range(4):   # a CUDA OOM (peaks of other workers on the same GPU) reruns the demo: same inputs -> same cache
+                    try:
+                        Recon(ctx_of(cf), e, "cuda:0", keep_masks=False); break   # S4r: cache only
+                    except (torch.OutOfMemoryError, RuntimeError) as err:   # S2c: cuBLAS / CUDA allocation failures are memory peaks too
+                        if k == 3 or not (isinstance(err, torch.OutOfMemoryError) or any(x in str(err) for x in ("CUBLAS_STATUS", "out of memory", "CUDA error: out of memory"))):
+                            raise
+                        where = [f"{fr.filename.rsplit('/', 1)[-1]}:{fr.lineno} {fr.name}" for fr in traceback.extract_tb(err.__traceback__) if "/sfagen/" in fr.filename][-4:]
+                        print(f"worker {wid}: CUDA OOM on {cf} ep{e}, retry {k + 1}; at {' < '.join(reversed(where))}; {str(err).splitlines()[0][:200]}", file=sys.stderr, flush=True)
+                    gc.collect(); torch.cuda.empty_cache(); time.sleep(20 * (k + 1))
+                outbox.put(("recon", wid, (cf, e, time.time() - t0)))
             elif kind == "own":            # load the generators of the source episodes this worker owns
                 ctxs.clear(); checkers.clear()   # configs were rewritten after reconstruction (frozen source positions)
                 from .checks import Checker
@@ -70,10 +86,25 @@ class Pool:
             q = cx.Queue(); p = cx.Process(target=_worker, args=(i, gpus[i % len(gpus)], q, self.out), daemon=True); p.start()
             self.ins.append(q); self.procs.append(p)
 
-    def get(self):
-        kind, wid, payload = self.out.get()
+    def _abort(self, msg):                 # fail fast: busy workers + queue feeder threads otherwise block interpreter exit for hours
+        for p in self.procs:
+            p.terminate()
+        for q in (*self.ins, self.out):
+            q.cancel_join_thread()
+        raise RuntimeError(msg)
+
+    def get(self, poll=30):
+        import queue
+        while True:
+            try:
+                kind, wid, payload = self.out.get(timeout=poll)
+                break
+            except queue.Empty:            # a worker killed from outside (e.g. OOM, 12-09 dustbin) never reports: do not wait forever
+                dead = [(i, p.exitcode) for i, p in enumerate(self.procs) if p.exitcode is not None]
+                if dead:
+                    self._abort(f"worker(s) died without reporting (index, exit code): {dead}")
         if kind == "error":
-            raise RuntimeError(f"worker {payload[0]} failed in {payload[1]}:\n{payload[2]}")
+            self._abort(f"worker {payload[0]} failed in {payload[1]}:\n{payload[2]}")
         return kind, wid, payload
 
     def map(self, jobs):                   # jobs: list of (worker index or None, kind, payload); returns results in finish order

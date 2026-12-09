@@ -8,11 +8,12 @@ _lib = {}
 
 
 def _build(name):
-    src = Path(__file__).with_name(f"_{name}.c"); h = hashlib.sha256(src.read_bytes()).hexdigest()[:12]
+    flags = ["-O3", "-march=native", "-ffp-contract=off", "-fno-fast-math", "-fno-trapping-math"]   # S4n: vectorised, still no fused multiply-add / reassociation
+    src = Path(__file__).with_name(f"_{name}.c"); h = hashlib.sha256(src.read_bytes() + " ".join(flags).encode()).hexdigest()[:12]
     out = Path(os.environ.get("SFAGEN_NATIVE_DIR", Path.home() / ".cache/sfagen")) / f"_{name}_{h}.so"
     if not out.exists():
         out.parent.mkdir(parents=True, exist_ok=True); tmp = out.with_suffix(f".{os.getpid()}.tmp")
-        subprocess.run(["cc", "-O2", "-ffp-contract=off", "-fno-fast-math", "-shared", "-fPIC", str(src), "-o", str(tmp), "-lm"], check=True, capture_output=True)
+        subprocess.run(["cc", *flags, "-shared", "-fPIC", str(src), "-o", str(tmp), "-lm"], check=True, capture_output=True)
         tmp.replace(out)
     return ctypes.CDLL(str(out))
 
@@ -29,3 +30,18 @@ def fitcore():
         except Exception:
             _lib["fit"] = None
     return _lib["fit"]
+
+
+def fitloss():
+    """(loss_views, world_rays, project_views) of _fitcore.c (speed S4n: object_fit.loss's per-view loop incl. hull + fill, exact), or None."""
+    if "loss" not in _lib:
+        try:
+            L = _build("fitcore"); f = L.loss_views; P = ctypes.c_void_p; I = ctypes.c_int; D = ctypes.c_double
+            f.argtypes = [I, P, P, P, P, P, P, P, P, P, P, P, P, P, I, P, D, D, D, P, P, P, ctypes.c_long, P]
+            f.restype = None
+            g = L.world_rays; g.argtypes = [P, P, ctypes.c_long, P]; g.restype = None
+            h = L.project_views; h.argtypes = [I] + [P] * 11 + [D, I, P, P, P]; h.restype = I
+            _lib["loss"] = (f, g, h)
+        except Exception:
+            _lib["loss"] = None
+    return _lib["loss"]

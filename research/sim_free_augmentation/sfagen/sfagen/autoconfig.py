@@ -34,7 +34,7 @@ def _model(urdf):
     return pin, pin.buildModelFromUrdf(str(urdf))
 
 
-def robot_section(urdf, package_dirs, info, first_states, all_states):
+def robot_section(urdf, package_dirs, info, first_states, all_states, strict=False):
     """arms from the URDF + the dataset's state names; returns (robot cfg, notes)."""
     pin, m = _model(urdf); notes = []
     kind = lambda j: m.joints[j].shortname()  # noqa: E731
@@ -61,7 +61,7 @@ def robot_section(urdf, package_dirs, info, first_states, all_states):
     dim = info["features"]["observation.state"]["shape"][0]
     sides = sorted(arms, key=lambda a: -a["y"])                    # +y = robot's left (REP 103)
     scale = None                                                    # simulator embodiment metadata (RoboTwin config.yml gripper_scale)
-    for d in list(Path(urdf).resolve().parents)[:3]:
+    for d in ([] if strict else list(Path(urdf).resolve().parents)[:3]):   # R53b strict inputs: URDF + dataset only
         if (d / "config.yml").exists():
             sc = (yaml.safe_load((d / "config.yml").read_text()) or {}).get("gripper_scale")
             if sc:
@@ -73,7 +73,11 @@ def robot_section(urdf, package_dirs, info, first_states, all_states):
         if names:
             pref = "left" if lab == "L" else "right" if lab == "R" else None
             own = [i for i, s in enumerate(names) if pref and s.lower().startswith(pref)] if pref else []
+            if pref and not own:   # short side prefix: RJ1.pos / L_joint1 (LeRobot OpenArm)
+                own = [i for i, s in enumerate(names) if re.match(rf"{lab}(J|_)", s)]
             grip = [i for i in own if "grip" in names[i].lower()]
+            if not grip and len(own) == n + 1:
+                grip = own[-1:]    # one channel more than the URDF chain = the gripper, listed last
             jnt = [i for i in own if i not in grip]
             if len(jnt) != n or len(grip) != 1:
                 raise ValueError(f"arm {lab}: {n} URDF joints but state names give {len(jnt)} joints / {len(grip)} gripper")
@@ -117,17 +121,22 @@ def camera_frames(m, arms_cfg, keys):
     return out
 
 
-def task_structure(robot, episodes, handover_frames=60):
+def task_structure(robot, episodes, handover_frames=60, tcps=None, cand=None):
     """per demo: ordered objects [(arm, grasp_index)] from the gripper events (time order). A close by arm s while arm o holds
-    an object that o releases within `handover_frames` is a hand-over: s carries the same object (not a new one)."""
+    an object that o releases within `handover_frames` is a hand-over: s carries the same object (not a new one).
+    With tcps ({demo: {arm: (T, 4, 4)}}) and a dict `cand`, cand[demo][k] = (j, kind) marks new object k as possibly object j
+    of the other arm (R24, sfagen/same_object.py; recon confirms it per demo from the frame-0 image)."""
+    from .same_object import candidate
     pat = {}
     for e, A in episodes.items():
         ev = robot.gripper_events(A)
         seq = sorted([(t, 1, s) for s, d in ev.items() for t in d["closes"]] + [(t, 0, s) for s, d in ev.items() for t in d["opens"]])
-        holding, objs, count = {}, [], collections.Counter()
+        holding, released, objs, count = {}, {}, [], collections.Counter()
         for t, is_close, s in seq:
             if not is_close:
-                holding.pop(s, None); continue
+                if s in holding:
+                    released[s] = holding.pop(s)
+                continue
             gi = count[s]; count[s] += 1; got = None
             for o, k in list(holding.items()):
                 nxt = [x for x in ev[o]["opens"] if x > t]
@@ -135,6 +144,11 @@ def task_structure(robot, episodes, handover_frames=60):
                     got = k; break
             if got is None:
                 objs.append((s, gi)); got = len(objs) - 1
+                if tcps is not None and cand is not None:
+                    kind, o = candidate(ev, tcps[e], s, t, len(A))
+                    j = holding.get(o) if kind == "coupled" else released.get(o) if kind == "regrasp" else None
+                    if j is not None:
+                        cand.setdefault(e, {})[got] = (j, kind)
             holding[s] = got
         pat[e] = tuple(objs)
     return pat
@@ -152,11 +166,18 @@ def main(argv=None):
     eps = sorted(df.episode_index.unique().tolist())
     first = np.stack([np.stack(df[df.episode_index == e].sort_values("frame_index")["observation.state"].to_numpy())[0] for e in eps])
     allst = np.stack(df["observation.state"].to_numpy())
-    rob, notes, m = robot_section(urdf, opts("--package-dir"), info, first, allst)
+    strict = "--strict-inputs" in a                                       # R53b: only URDF + RGB + joint states are read
+    if strict and opt("--camera"):
+        raise ValueError("--strict-inputs: no --camera (the prior comes from the URDF and the joint states)")
+    if strict and "--camera-prior" not in a:
+        a.append("--camera-prior")
+    rob, notes, m = robot_section(urdf, opts("--package-dir"), info, first, allst, strict=strict)
     from .robot import Robot
     robot = Robot(rob)
     acts = {e: np.stack(df[df.episode_index == e].sort_values("frame_index")["action"].to_numpy()).astype(float) for e in eps}
-    pat = task_structure(robot, acts)
+    sts = {e: np.stack(df[df.episode_index == e].sort_values("frame_index")["observation.state"].to_numpy()).astype(float) for e in eps}
+    cand = {}
+    pat = task_structure(robot, acts, tcps={e: {s: robot.tcp_from_state(sts[e], s) for s in robot.gripper_events(acts[e])} for e in eps}, cand=cand)
     prompt = str(pd.read_parquet(root / "meta/tasks.parquet").index[0])
     shape = "box"
     imgs = [k for k, v in info["features"].items() if v["dtype"] in ("video", "image")]
@@ -171,9 +192,14 @@ def main(argv=None):
     cam = yaml.safe_load(Path(opt("--camera")).read_text()) if opt("--camera") else None
     if cam and "camera" in cam:
         cam = cam["camera"]
+    if cam is None and "--camera-prior" in a:                            # R53b: no camera input, prior from URDF + joint states
+        from .camera_prior import prior
+        H_, W_ = info["features"][body]["shape"][:2] if info["features"][body]["shape"][-1] == 3 else info["features"][body]["shape"][1:]
+        P_ = np.concatenate([robot.tcp_from_state(sts[e][::5], s)[:, :3, 3] for e in eps for s in rob["arms"]])
+        cam = prior(m, P_, int(W_), int(H_))
     task = opt("--task-name") or root.name
     arenas = yaml.safe_load((HERE.parent.parent / "simbench/configs/robotwin/arenas.yaml").read_text())["tasks"] if (HERE.parent.parent / "simbench/configs/robotwin/arenas.yaml").exists() else {}
-    if task in arenas:
+    if task in arenas and not strict:
         sys.path.insert(0, str(HERE.parent.parent / "simbench/tools")); import r12_configs as R12
         positions = R12.targets(task); arena_src = "configs/robotwin/arenas.yaml (task spawn area)"
     else:
@@ -195,6 +221,10 @@ def main(argv=None):
     for g, es in sorted(groups.items(), key=lambda kv: -len(kv[1])):
         p = pat[es[0]]
         objs = {f"obj{i}": {"grasped_by": s, "grasp_index": int(gi), "proxy": {"type": shape}} for i, (s, gi) in enumerate(p)}
+        for i in range(len(p)):    # R24: a candidate in any demo of the group; recon decides per demo
+            votes = collections.Counter(cand[e][i] for e in es if i in cand.get(e, {}))
+            if votes:
+                (j, kind), _ = votes.most_common(1)[0]; objs[f"obj{i}"]["same_object"] = {"of": f"obj{j}", "kind": kind}
         c = {"source": {**src, "episodes": [int(e) for e in es]}, "robot": rob}
         if cam:
             c["camera"] = cam

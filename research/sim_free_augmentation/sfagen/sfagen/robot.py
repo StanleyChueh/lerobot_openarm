@@ -42,6 +42,23 @@ def read_mesh(path: str) -> np.ndarray:
     return np.asarray(m.vertices)[np.asarray(m.faces)].reshape(-1, 3).astype(float)
 
 
+def _vis_cache(urdf, pdirs, vis=None):
+    """S2f: the stripped visual GeometryModel (names, parents, placements, mesh paths / scales; 1 mm boxes as geometry) is a
+    function of the URDF text and the package dirs only: load it from ~/.cache/sfagen/visgeom instead of building the visual
+    collision trees (~8 s for Aloha) in every process. With vis given: store it. Returns the model or None."""
+    import hashlib, os, pickle
+    key = hashlib.sha256(Path(urdf).read_bytes() + repr((str(urdf), list(pdirs), pin.__version__)).encode()).hexdigest()[:24]
+    f = Path(os.environ.get("SFAGEN_CACHE", Path.home() / ".cache" / "sfagen")) / "visgeom" / f"{key}.pkl"
+    if vis is None:
+        try:
+            return pickle.loads(f.read_bytes())
+        except (OSError, pickle.UnpicklingError, EOFError):
+            return None
+    f.parent.mkdir(parents=True, exist_ok=True); tmp = f.with_suffix(f".{os.getpid()}.tmp")
+    tmp.write_bytes(pickle.dumps(vis)); os.replace(tmp, f)   # atomic: parallel workers may write at once
+    return vis
+
+
 class Robot:
     def __init__(self, cfg: dict, base_dir: Path | None = None):
         base = Path(base_dir or ".")
@@ -49,12 +66,16 @@ class Robot:
         self.cfg = cfg
         urdf = rp(cfg["urdf"]); pdirs = [rp(p) for p in cfg.get("package_dirs", [])]
         self.m = pin.buildModelFromUrdf(urdf); self.d = self.m.createData()
-        self.vis = pin.buildGeomFromUrdf(self.m, urdf, pin.GeometryType.VISUAL, package_dirs=pdirs)
+        light = cfg.get("light_visual", True)
+        self.vis = _vis_cache(urdf, pdirs) if light else None   # S2f: stripped visual model from disk (see S2e below)
+        cached = self.vis is not None
+        if not cached:
+            self.vis = pin.buildGeomFromUrdf(self.m, urdf, pin.GeometryType.VISUAL, package_dirs=pdirs)
         self.vd = pin.GeometryData(self.vis)
         try:
             self.col = pin.buildGeomFromUrdf(self.m, urdf, pin.GeometryType.COLLISION, package_dirs=pdirs)
         except Exception:
-            self.col = self.vis
+            self.col = pin.buildGeomFromUrdf(self.m, urdf, pin.GeometryType.VISUAL, package_dirs=pdirs) if cached else self.vis
         # Attachments marked `gate: false` stay loaded for diagnostics but are excluded from clearance gates.
         self.attachments = [item["name"] for item in cfg.get("collision_attachments", [])]
         self.ungated = {item["name"] for item in cfg.get("collision_attachments", []) if item.get("gate", True) is False}
@@ -113,6 +134,17 @@ class Robot:
             V = read_mesh(g.meshPath) * g.meshScale
             H = V[ConvexHull(V).vertices] if len(V) >= 4 else V
             self.links.append((g.name, s, H))
+        if self.col is not self.vis and light and not cached:
+            # S2e (memory only): sfagen reads visual meshes from meshPath and uses only the visual placements; the collision
+            # trees pinocchio builds for the high-resolution visual meshes (~2 GB for Aloha, per process) are never queried
+            import ctypes, coal
+            for g in self.vis.geometryObjects:
+                g.geometry = coal.Box(1e-3, 1e-3, 1e-3)
+            try:
+                ctypes.CDLL("libc.so.6").malloc_trim(0)
+            except OSError:
+                pass
+            _vis_cache(urdf, pdirs, self.vis)
 
     # ------------------------------------------------------------------ dataset vector <-> configuration
     def split(self, x):

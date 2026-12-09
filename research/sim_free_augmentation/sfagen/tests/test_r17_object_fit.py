@@ -2,6 +2,7 @@
 by a 'gripper' that also hides part of it; the fit must recover footprint, height and centre. A flat 'shadow' attached to the
 frame-0 mask must not inflate the box when moving frames are used."""
 import unittest
+from pathlib import Path
 import cv2, numpy as np
 from scipy.spatial.transform import Rotation as Rot
 from sfagen.camera import Camera
@@ -21,13 +22,16 @@ def box_px(cam, dims, W, M=np.eye(4)):
 
 
 class FakeRec:
-    def __init__(self, dims, T0, motion, cam, occlude=False, shadow=False, settle=None, leak=False):
+    def __init__(self, dims, T0, motion, cam, occlude=False, shadow=False, settle=None, leak=False, handle=None):
         self.cam, self.W, self.H, self.lag, self.z_table, self.arms = cam, 640, 480, 0.0, T0[2, 3], ["L"]
         self.T = len(motion); self.objects = [{"table": T0, "arm": "L", "grasp_frame": 10}]; self.M = motion
         self.masks = {"obj0": np.zeros((self.T, 480, 640), np.uint8), "L": np.zeros((self.T, 480, 640), np.uint8)}
         for j, M in enumerate(motion):
             W0 = T0 @ settle if (settle is not None and j >= 10) else T0      # the grasp moves the object in the gripper
             uv = box_px(cam, dims, W0, M); cv2.fillConvexPoly(self.masks["obj0"][j], cv2.convexHull(uv.astype(np.float32)).astype(np.int32), 1)
+            if handle is not None:                                  # R43: thin bar (length along +x) off the +x face, near the top
+                Hb = W0.copy(); Hb[:3, 3] += W0[:3, :3] @ [dims[0] / 2 + handle / 2, 0, dims[2] - 0.012]
+                uvh = box_px(cam, (handle, 0.008, 0.008), Hb, M); cv2.fillConvexPoly(self.masks["obj0"][j], cv2.convexHull(uvh.astype(np.float32)).astype(np.int32), 1)
             if shadow and j < 10:                                   # flat shadow on the table, next to the box, before the grasp
                 S = T0.copy(); S[:3, 3] += T0[:3, :3] @ [dims[0], 0, 0]
                 uv = box_px(cam, (dims[0] * 1.5, dims[1], 0.0), S); cv2.fillConvexPoly(self.masks["obj0"][j], cv2.convexHull(uv.astype(np.float32)).astype(np.int32), 1)
@@ -103,6 +107,33 @@ class Fit(unittest.TestCase):
         self.assertAlmostEqual(d[2], dims[2], delta=0.006, msg=str(info))
         np.testing.assert_allclose(sorted(d[:2]), sorted(dims[:2]), atol=0.006, err_msg=str(info))
 
+    def test_native_loss_is_exact(self):
+        """S4n: the C loss path (projection, hull, fill, occluder depth, robust sum) gives the same fit as the Python path"""
+        D = np.eye(4); D[:3, :3] = Rot.from_euler("z", 6, degrees=True).as_matrix(); D[:3, 3] = [0.01, -0.006, 0.0]
+        for dims, kw, wr in (((0.12, 0.08, 0.04), {"occlude": True}, False), ((0.06, 0.06, 0.20), {"settle": D}, False),
+                             ((0.05, 0.05, 0.05), {}, True)):
+            rec = FakeRec(dims, self.T0, motion(), self.cam, **kw); w = self.wrist(dims) if wr else None
+            a = object_fit.fit(rec, 0, np.ones(rec.T, bool), {"native_loss": False, "procs": 1}, wrist=w)
+            b = object_fit.fit(rec, 0, np.ones(rec.T, bool), {"native_loss": True, "procs": 1}, wrist=w)
+            np.testing.assert_array_equal(a[0], b[0]); self.assertEqual(a[1], b[1]); self.assertEqual(repr(a[2]), repr(b[2]))
+
+    def test_r40_enclosure_native_is_exact(self):
+        """R40: with enclose_beta0 = 2 the C and Python loss paths still give the same fit"""
+        rec = FakeRec((0.12, 0.08, 0.04), self.T0, motion(), self.cam, occlude=True)
+        a = object_fit.fit(rec, 0, np.ones(rec.T, bool), {"native_loss": False, "procs": 1, "enclose_beta0": 2.0})
+        b = object_fit.fit(rec, 0, np.ones(rec.T, bool), {"native_loss": True, "procs": 1, "enclose_beta0": 2.0})
+        np.testing.assert_array_equal(a[0], b[0]); self.assertEqual(a[1], b[1]); self.assertEqual(repr(a[2]), repr(b[2]))
+
+    def test_r41_contact_point_pulls_the_box(self):
+        """R41: a contact centroid 4 cm beyond the true footprint ends inside the fitted footprint (and C == Python)"""
+        dims = (0.08, 0.08, 0.04); rec = FakeRec(dims, self.T0, motion(), self.cam)
+        p = (self.T0 @ np.array([0.08, 0.0, 0.02, 1.0]))[:3]
+        a = object_fit.fit(rec, 0, np.ones(rec.T, bool), {"native_loss": False, "procs": 1, "contact_pts": [p.tolist()]})
+        b = object_fit.fit(rec, 0, np.ones(rec.T, bool), {"native_loss": True, "procs": 1, "contact_pts": [p.tolist()]})
+        np.testing.assert_array_equal(a[0], b[0]); self.assertEqual(a[1], b[1])
+        q = (p - a[0][:3, 3]) @ a[0][:3, :3]
+        self.assertLessEqual(abs(q[0]), a[1][0] / 2 + 0.005, (q, a[1])); self.assertLessEqual(abs(q[1]), a[1][1] / 2 + 0.005, (q, a[1]))
+
     def test_wrist_views_correct_a_wrong_table_plane(self):
         dims = (0.05, 0.05, 0.05); rec = FakeRec(dims, self.T0, motion(), self.cam); rec.z_table = self.T0[2, 3] - 0.015
         T, d, info = object_fit.fit(rec, 0, np.ones(rec.T, bool), wrist=self.wrist(dims))
@@ -152,7 +183,7 @@ class SupportPlanes(unittest.TestCase):
         true_z = {"a": 0.741, "b": 0.741, "c": 0.80}          # c rests on something else (e.g. a plate)
         free_z = {"a": 0.726, "b": 0.741, "c": 0.80}          # a: free fit sank 1.5 cm
         objs = [{"name": n, "proxy": "box", "table": np.eye(4), "dims": [0.05] * 3} for n in "abc"]
-        rec = SimpleNamespace(objects=objs, z_table=0.724, ctx=SimpleNamespace(cfg={"objects": {n: {"proxy": {}} for n in "abc"}}),
+        rec = SimpleNamespace(objects=objs, z_table=0.724, ctx=SimpleNamespace(cfg={"objects": {n: {"proxy": {}} for n in "abc"}}, work=Path("/nonexistent")),
                               info={"object_fit": {n: {"x_full": [0, 0, 0, .05, .05, .05, free_z[n]], "bottom_z": free_z[n], "bottom_free": True} for n in "abc"}, "objects": {}},
                               _mask0=lambda k: None)
         def fit_box(r, k, ok, cfg, mask0=None, wrist=None, x_init=None):
@@ -177,12 +208,68 @@ class SupportPlanes(unittest.TestCase):
         from types import SimpleNamespace
         from sfagen.recon import Recon
         objs = [{"name": "a", "proxy": "box", "table": np.eye(4), "dims": [0.05] * 3}]
-        rec = SimpleNamespace(objects=objs, z_table=0.724, ctx=SimpleNamespace(cfg={"objects": {"a": {"proxy": {}}}}),
+        rec = SimpleNamespace(objects=objs, z_table=0.724, ctx=SimpleNamespace(cfg={"objects": {"a": {"proxy": {}}}}, work=Path("/nonexistent")),
                               info={"object_fit": {"a": {"x_full": [0, 0, 0, .05, .05, .05, 0.724], "bottom_z": 0.724, "bottom_free": False}}, "objects": {}},
                               _mask0=lambda k: None)
         fit_box = lambda r, k, ok, cfg, mask0=None, wrist=None, x_init=None: (np.eye(4), [0.05] * 3, {"loss": 0.1, "x_full": x_init, "bottom_z": r.z_table})  # noqa: E731
         Recon._support_planes(rec, [0], {}, {}, {0: None}, fit_box)
         self.assertEqual(list(rec.info["object_fit"]["a"]["support_plane"]["fixed_losses"]), [0.724])
+
+    def test_rig_plane_is_always_a_candidate(self):
+        """T1b: a box with a poorly observed bottom (flat loss) whose free fit sank must not set the scene plane alone: with
+        the rig's table plane (work_dir/rig_plane.json) that plane is a candidate too, and a well-observed box picks it. The
+        upstream table rule (rec.z_table) stays as it is and is restored."""
+        import json, tempfile
+        from types import SimpleNamespace
+        from sfagen.recon import Recon
+        objs = [{"name": n, "proxy": "box", "table": np.eye(4), "dims": [0.05] * 3} for n in "ab"]
+        slope = {"a": 3.0, "b": 0.01}                     # a: no free bottom (= table rule); b: basket, flat loss, sank
+        info = lambda: {"object_fit": {"a": {"x_full": [0, 0, 0, .05, .05, .05, 0.709], "bottom_z": 0.709, "bottom_free": False},  # noqa: E731
+                                       "b": {"x_full": [0, 0, 0, .05, .05, .05, 0.696], "bottom_z": 0.696, "bottom_free": True}}, "objects": {}}
+        with tempfile.TemporaryDirectory() as td:
+            rec = SimpleNamespace(objects=objs, z_table=0.709, ctx=SimpleNamespace(cfg={"objects": {n: {"proxy": {}} for n in "ab"}}, work=Path(td)),
+                                  info=info(), _mask0=lambda k: None)
+            def fit_box(r, k, ok, cfg, mask0=None, wrist=None, x_init=None):
+                n = objs[k]["name"]; T = np.eye(4); T[2, 3] = r.z_table
+                return T, [0.05] * 3, {"loss": 0.05 + slope[n] * abs(r.z_table - 0.739), "x_full": [0, 0, 0, .05, .05, .05, r.z_table], "bottom_z": r.z_table}
+            Recon._support_planes(rec, [0, 1], {}, {}, {0: None, 1: None}, fit_box)
+            self.assertEqual(list(rec.info["object_fit"]["a"]["support_plane"]["fixed_losses"]), [0.696])   # no rig plane: unchanged
+            (Path(td) / "rig_plane.json").write_text(json.dumps({"z": 0.739}))
+            rec.info = info(); Recon._support_planes(rec, [0, 1], {}, {}, {0: None, 1: None}, fit_box)
+            self.assertEqual(sorted(rec.info["object_fit"]["a"]["support_plane"]["fixed_losses"]), [0.696, 0.739])
+            self.assertAlmostEqual(rec.info["object_fit"]["b"]["support_plane"]["chosen"], 0.739)
+            self.assertAlmostEqual(rec.z_table, 0.709)                  # upstream table rule restored
+
+    def test_physical_support(self):
+        """R19 (object_fit.support = physical): a box whose views prefer floating (a: insole-like mask, best loss 5 cm up)
+        or sinking (b) rests on the rig table; a box observed on top of another (c on d) keeps that top; a rig plane above
+        the lowest arm point + 3 cm (another table height) is not used; flag off = v3.8 choice."""
+        import json, tempfile
+        from types import SimpleNamespace
+        from sfagen.recon import Recon
+        xy = {"a": (0, 0), "b": (0.3, 0), "c": (0, 0.3), "d": (0, 0.3)}
+        best = {"a": 0.79, "b": 0.70, "c": 0.789, "d": 0.739}           # where each box's views put it (lowest loss)
+        objs = [{"name": n, "proxy": "box", "table": np.eye(4), "dims": [0.05] * 3} for n in "abcd"]
+        info = lambda: {"object_fit": {n: {"x_full": [*xy[n], 0, .05, .05, .05, best[n]], "bottom_z": best[n], "bottom_free": True} for n in "abcd"}, "objects": {}}  # noqa: E731
+
+        def fit_box(r, k, ok, cfg, mask0=None, wrist=None, x_init=None):
+            n = objs[k]["name"]; T = np.eye(4); T[:2, 3] = xy[n]; T[2, 3] = r.z_table
+            return T, [0.05] * 3, {"loss": 0.05 + abs(r.z_table - best[n]), "x_full": [*xy[n], 0, .05, .05, .05, r.z_table], "bottom_z": r.z_table}
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / "rig_plane.json").write_text(json.dumps({"z": 0.739})); (Path(td) / "lowest_arm.json").write_text(json.dumps({"z": 0.745}))
+            rec = SimpleNamespace(objects=objs, z_table=0.744, ctx=SimpleNamespace(cfg={"objects": {n: {"proxy": {}} for n in "abcd"}}, work=Path(td)),
+                                  info=info(), _mask0=lambda k: None)
+
+            def run(ofc):
+                rec.info = info(); Recon._support_planes(rec, [0, 1, 2, 3], ofc, {}, {k: None for k in range(4)}, fit_box)
+                return {n: rec.info["object_fit"][n]["support_plane"]["chosen"] for n in "abcd"}
+            got = run({"support": "physical"})
+            self.assertAlmostEqual(got["a"], 0.739); self.assertAlmostEqual(got["b"], 0.739)
+            self.assertAlmostEqual(got["c"], 0.789); self.assertAlmostEqual(got["d"], 0.739)
+            self.assertAlmostEqual(run({})["a"], 0.79)                  # flag off: v3.8 (own candidate clearly better)
+            (Path(td) / "lowest_arm.json").write_text(json.dumps({"z": 0.64}))   # rig plane 10 cm above this task's table
+            self.assertAlmostEqual(run({"support": "physical"})["a"], 0.79)
+            self.assertFalse(rec.info["rig_support"]["valid"])
 
 
 class CloseRangeSplat(unittest.TestCase):
@@ -267,3 +354,29 @@ class CarriedObjectToolFix(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def r43(self, rec, base_cfg):
+        """R43 as Recon._enclose_refit calls it: from the plain fit, height fixed, Tversky beta 20 on all views, yaw starts"""
+        T, d, inf = object_fit.fit(rec, 0, np.ones(rec.T, bool), base_cfg)
+        rec.z_table = T[2, 3]
+        x0 = [T[0, 3], T[1, 3], float(np.arctan2(T[1, 0], T[0, 0])), d[0], d[1], d[2], T[2, 3]]
+        cfg = {**base_cfg, "fixed_height_m": d[2], "warm_only": True, "settle_best_only": True, "enclose_all": True, "enclose_beta0": 20.0, "yaw_sweep_deg": 15.0}
+        return (T, d), object_fit.fit(rec, 0, np.ones(rec.T, bool), cfg, x_init=x0)
+
+    def test_r43_enclosure_takes_in_a_thin_handle(self):
+        """R43: the IoU fit trims a 5 cm x 8 mm handle that is in every mask; the enclosure refit holds it (and C == Python)"""
+        dims, hl = (0.08, 0.08, 0.06), 0.05
+        (Tp, dp), b = self.r43(FakeRec(dims, self.T0, motion(), self.cam, handle=hl), {"native_loss": True, "procs": 1})
+        _, a = self.r43(FakeRec(dims, self.T0, motion(), self.cam, handle=hl), {"native_loss": False, "procs": 1})
+        np.testing.assert_array_equal(a[0], b[0]); self.assertEqual(a[1], b[1])
+        tip = (self.T0 @ np.array([dims[0] / 2 + hl, 0.0, dims[2] - 0.012, 1.0]))[:3]
+        gap = lambda T, d: max(abs(((tip - T[:3, 3]) @ T[:3, :3])[0]) - d[0] / 2, abs(((tip - T[:3, 3]) @ T[:3, :3])[1]) - d[1] / 2)
+        self.assertGreater(gap(Tp, dp), 0.015, (dp,))                  # the plain fit leaves the handle tip out
+        self.assertLessEqual(gap(b[0], b[1]), 0.008, (b[1],))          # R43 holds it (within the bar's half width)
+        self.assertAlmostEqual(b[1][2], dp[2], places=9)                # height is kept
+
+    def test_r43_leaves_a_plain_box_alone(self):
+        """R43 control: on a block whose masks are exactly its box, the dims move by <= 3 mm"""
+        (Tp, dp), b = self.r43(FakeRec((0.05, 0.05, 0.05), self.T0, motion(), self.cam), {"procs": 1})
+        np.testing.assert_allclose(sorted(b[1][:2]), sorted(dp[:2]), atol=0.003, err_msg=str(b[1]))
+

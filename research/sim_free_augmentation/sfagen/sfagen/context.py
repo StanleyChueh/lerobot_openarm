@@ -27,7 +27,8 @@ class Context:
         p = self.work / "lowest_arm.json"
         if not p.exists():
             from .checks import Checker
-            ck = Checker(self); z = min(float(ck.lowest(self.src.arrays(e)[0]).min()) for e in self.episodes())
+            ck = Checker.__new__(Checker); ck.ctx, ck.robot = self, self.robot   # S4j: lowest() reads only robot + ctx; the full
+            z = min(float(ck.lowest(self.src.arrays(e)[0]).min()) for e in self.episodes())
             p.write_text(json.dumps({"z": z}))
         return json.loads(p.read_text())["z"]
 

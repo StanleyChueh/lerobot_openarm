@@ -25,6 +25,52 @@ def _nearest(okn, W):
     return idx_of[lbl]
 
 
+def _illum(img, plate, p):
+    """R48: illumination-only change (Horprasert et al. 1999 brightness/chromaticity distortion): every channel scaled by
+    about the same factor within [lo, hi] (cast shadows of the moving robot, or a plate that holds a shadow the frame lacks)."""
+    if not p:
+        return np.zeros(img.shape[:2], bool)
+    lo, hi, sp = p; r = (img.astype(np.float32) + 8) / (plate.astype(np.float32) + 8); br = r.mean(2)
+    return (br > lo) & (br < hi) & ((r.max(2) - r.min(2)) < sp * br)
+
+
+def _small_holes(m, amax):
+    """enclosed background components of mask m (4-connected, < amax px, not touching the border)."""
+    n, lab, st, _ = cv2.connectedComponentsWithStats((~m).astype(np.uint8), connectivity=4)
+    H, W = m.shape
+    ok = (st[:, 4] < amax) & (st[:, 0] > 0) & (st[:, 1] > 0) & (st[:, 0] + st[:, 2] < W) & (st[:, 1] + st[:, 3] < H); ok[0] = False
+    return ok[lab] & ~m
+
+
+def _pushpull(D, known):
+    """R50: fill D (C,H,W) where known is False by a push-pull pyramid (Gortler et al. 1996): coarse averages of the known
+    values, pulled back to the finer level wherever that level has no data. Known values are kept exactly."""
+    w = known.float()[None]; levels = [(D * w, w)]
+    while min(levels[-1][1].shape[-2:]) > 2:
+        a, b = levels[-1]; levels.append((Fnn.avg_pool2d(a[None], 2, ceil_mode=True)[0], Fnn.avg_pool2d(b[None], 2, ceil_mode=True)[0]))
+    val = levels[-1][0] / levels[-1][1].clamp(min=1e-6)
+    for a, b in reversed(levels[:-1]):
+        up = Fnn.interpolate(val[None], size=a.shape[-2:], mode="bilinear", align_corners=False)[0]
+        val = torch.where(b > 1e-6, a / b.clamp(min=1e-6), up)
+    return val
+
+
+def _box(mask, m, H, W):
+    ys = np.flatnonzero(mask.any(1)); xs = np.flatnonzero(mask.any(0))
+    return max(ys[0] - m, 0), min(ys[-1] + m + 1, H), max(xs[0] - m, 0), min(xs[-1] + m + 1, W)
+
+
+def _nanmedian0(st, rows, chunk=1 << 15):
+    """torch.nanmedian(st[rows].float(), 0).values computed per block of points (columns): a median selects an element per
+    column, so the result is identical; the peak memory is one block instead of the whole float copy (S2o: CUDA OOM with
+    several workers per GPU in the photometric lag)."""
+    out = torch.empty(st.shape[1:], dtype=torch.float32, device=st.device)
+    for a in range(0, st.shape[1], chunk):
+        x = st[:, a:a + chunk] if rows is None else st[rows, a:a + chunk]
+        out[a:a + chunk] = torch.nanmedian(x.float(), 0).values
+    return out
+
+
 class Renderer:
     def __init__(self, rec, device="cuda:0", cfg=None):
         # object_erode None: objects share tm_erode; object_texture False: no per-point colour atlas (both = old behaviour)
@@ -40,6 +86,7 @@ class Renderer:
             gid.append(torch.full((len(P),), self.OBJ0 + k, dtype=torch.long, device=device))
         self.local = torch.cat(loc); self.gid = torch.cat(gid)
         self.cats = list(rec.arms) + [f"obj{k}" for k in range(self.K)]                 # mask categories
+        assert len(self.cats) < 127, "S4k: category maps are stored as int8"
         cat_of = [self.cats.index(s) if s in self.cats else -1 for s in self.G.side] + [len(rec.arms) + k for k in range(self.K)]
         self.cat_of = np.array(cat_of); self.cat_of_t = torch.tensor(self.cat_of, device=device)
         self.movable = torch.tensor(self.cat_of >= 0, device=device)
@@ -71,13 +118,13 @@ class Renderer:
             for j in js:
                 rgb, v = self.lookup(j, lambda Ms: self.world(Ms)[idx], labs)
                 cols.append(torch.where(v[:, None], rgb, torch.full_like(rgb, float("nan"))).half())
-            st = torch.stack(cols); A = torch.full((len(self.local), 3), float("nan"), device=self.dev); A[idx] = torch.nanmedian(st.float(), 0).values
+            st = torch.stack(cols); A = torch.full((len(self.local), 3), float("nan"), device=self.dev); A[idx] = _nanmedian0(st, None)
             self._ratlas = (js, st, idx, A)
         js, st, idx, A = self._ratlas
         if exclude is None:
             return A
         keep = [i for i, j in enumerate(js) if not exclude[0] <= j <= exclude[1]]   # bench: never the target's own frames
-        B = torch.full_like(A, float("nan")); B[idx] = torch.nanmedian(st[keep].float(), 0).values
+        B = torch.full_like(A, float("nan")); B[idx] = _nanmedian0(st, torch.tensor(keep, device=st.device))
         return B
 
     # ------------------------------------------------------------------ geometry
@@ -119,7 +166,7 @@ class Renderer:
             near = _nearest(ok, self.W)[m]; part[m] = labn.reshape(-1)[near]; depth[m] = dep.reshape(-1)[near]
         v, u = np.mgrid[0:self.H, 0:self.W].astype(np.float64); K = self.cam.K; z = np.where(np.isfinite(depth), depth, 1.0)
         P = np.stack([(u - K[0, 2]) / K[0, 0] * z, (v - K[1, 2]) / K[1, 1] * z, z], -1) @ self.cam.R.T + self.cam.t
-        S = {"Ms": Ms, "depth": d, "lab": lab, "cat": torch.tensor(cat, device=self.dev), "part": torch.tensor(part, device=self.dev),
+        S = {"Ms": Ms, "depth": d, "lab": lab, "cat": torch.tensor(cat, dtype=torch.int8, device=self.dev), "part": torch.tensor(part, device=self.dev),
              "sdepth": torch.tensor(depth, dtype=torch.float32, device=self.dev), "P": torch.tensor(P, dtype=torch.float32, device=self.dev)}
         cap = self.cfg.get("source_cache_frames")   # speed S6: default keeps every source frame of the demo (was 120 -> recomputed)
         if cap is not None and len(self._cache) > cap:
@@ -137,10 +184,92 @@ class Renderer:
             rec = self.rec
             q = {s: rec.gv[s][j] for s in rec.arms}; g = {s: float(rec.grip_v[s][j]) for s in rec.grip_v}
             Ms = self.placements(q, g, [rec.obj_pose(k, j + rec.lag) for k in range(self.K)])
-            d, lab, _ = self.zbuf(Ms); L[j] = {"Ms": Ms, "depth": d, "lab": lab, "cat": torch.tensor(self.robust_masks(j, lab), device=self.dev)}
+            d, lab, _ = self.zbuf(Ms); L[j] = {"Ms": Ms, "depth": d, "lab": lab, "cat": torch.tensor(self.robust_masks(j, lab), dtype=torch.int8, device=self.dev)}   # S4k: int8 (values -1..n_cats-1, only compared)
         return L[j]
 
+    def contact_shadow(self, k):
+        """R49: object k's own contact shadow while it rests at its frame-0 pose: pixels within 40 px of the frame-0 mask,
+        free of every mask, illumination-only darker than the plate (R48 test, mean ratio < 0.985) in >= 80 % of their
+        visible static frames (>= 5), connected to the 3-px-dilated mask. Moving robot shadows fail the persistence test.
+        Returns (mask, last static source frame) or None."""
+        cs = self.__dict__.setdefault("_cshadow", {})
+        if k not in cs:
+            rec = self.rec; o = rec.objects[k]; p = self.cfg.get("illum_invariant") or (0.75, 1.35, 0.05)
+            m0 = rec.masks[f"obj{k}"][0] > 0; tg = o.get("grasp_frame"); jend = int((tg if tg is not None else rec.T) - rec.lag - 10)
+            cs[k] = None
+            if m0.sum() >= 50 and jend >= 10:
+                near = (cv2.dilate(m0.astype(np.uint8), np.ones((81, 81), np.uint8)) > 0) & ~m0
+                dark = np.zeros(m0.shape, np.int32); vis = np.zeros(m0.shape, np.int32)
+                for j in range(0, min(jend, rec.T - 1) + 1, 2):
+                    free = near & ~np.any([rec.masks[n][j] > 0 for n in self.cats], 0)
+                    r = (rec.F[j].astype(np.float32) + 8) / (rec.plate.astype(np.float32) + 8)
+                    d = _illum(rec.F[j], rec.plate, p) & (r.mean(2) < 0.985)
+                    vis += free; dark += free & d
+                S = (vis >= 5) & (dark >= 0.8 * np.maximum(vis, 1))
+                n, lab = cv2.connectedComponents(S.astype(np.uint8))
+                touch = np.setdiff1d(np.unique(lab[cv2.dilate(m0.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0]), [0])
+                S = np.isin(lab, touch)
+                cs[k] = (S, jend) if S.any() else None
+        return cs[k]
+
+    def _add_shadows(self, j, cat):
+        if self.cfg.get("contact_shadow"):
+            A = len(self.rec.arms)
+            for k in range(self.K):
+                c = self.contact_shadow(k)
+                if c is not None and j <= c[1]:
+                    add = c[0] & (cat < 0); cat[add] = A + k
+        return cat
+
     def robust_masks(self, j, lab):
+        """S4i: same values as Renderer.robust_masks (exact). Plate differences of a frame are cached (they do not depend on the
+        lag or the poses), and the distance transforms run only on the bounding box of the pixels that read them, widened by
+        the largest distance that matters (12 px / object_mask_grow) divided by OpenCV's smallest chamfer step (0.955) + 2."""
+        rec = self.rec
+        if self.cfg.get("trust_masks") or rec.ctx.cfg.get("reconstruction", {}).get("photometric_align"):
+            return self._robust_masks_full(j, lab)
+        H, W = self.H, self.W
+        pc = self.__dict__.setdefault("_plate_diff", {}); key = (j, id(rec.plate))
+        if key not in pc:
+            ad = np.abs(rec.F[j].astype(np.int16) - rec.plate.astype(np.int16)).max(2); ill = _illum(rec.F[j], rec.plate, self.cfg.get("illum_invariant"))
+            diff = cv2.morphologyEx(((ad > 28) & ~ill).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
+            pc[key] = (diff, (ad > 12) & ~ill)
+        diff, d12 = pc[key]
+        labn = lab.cpu().numpy(); rs = np.where(labn >= 0, self.cat_of[np.clip(labn, 0, None)], -1)
+        nc = len(self.cats); cat = np.full((H, W), -1, np.int64)
+        if diff.any():
+            b = _box(diff, 15, H, W); y0, y1, x0, x1 = b; rsc = rs[y0:y1, x0:x1]
+            mn = np.full(rsc.shape, 1e9, np.float32); best = np.zeros(rsc.shape, np.int64)
+            for c in range(nc):
+                if not (rsc == c).any():
+                    continue   # zeros of class c only outside the box: >= 15 px away from every diff pixel -> never <= 12
+                d = cv2.distanceTransform((rsc != c).astype(np.uint8), cv2.DIST_L2, 3); u = d < mn
+                best[u] = c; mn[u] = d[u]
+            fg = diff[y0:y1, x0:x1] & (mn <= 12); cat[y0:y1, x0:x1][fg] = best[fg]
+        inside = (rs >= 0) & d12; cat[inside] = rs[inside]
+        for c, name in enumerate(self.cats):
+            cat[rec.masks[name][j] > 0] = c
+        G = self.cfg.get("object_mask_grow")
+        if G:
+            robot = np.any([rec.masks[a][j] > 0 for a in rec.arms], axis=0)
+            _, comp = cv2.connectedComponents((diff & ~robot).astype(np.uint8))
+            m = int(np.ceil(G / 0.955)) + 3
+            for c in range(len(rec.arms), nc):
+                own = cat == c
+                if not own.any():
+                    continue
+                ids = np.unique(comp[own & (comp > 0)])
+                tgt = np.isin(comp, ids) & (cat < 0)
+                if not tgt.any():
+                    continue
+                y0, y1, x0, x1 = _box(tgt, m, H, W); oc = own[y0:y1, x0:x1]
+                if not oc.any():
+                    continue   # every own pixel > m px from every target pixel -> distance > G
+                near = cv2.distanceTransform((~oc).astype(np.uint8), cv2.DIST_L2, 3) <= G
+                cat[y0:y1, x0:x1][tgt[y0:y1, x0:x1] & near] = c
+        return self._add_shadows(j, cat)
+
+    def _robust_masks_full(self, j, lab):
         rec = self.rec; img = rec.F[j].astype(np.int16)
         if self.cfg.get("trust_masks"):                     # R06: the reconstruction masks as they are, no growth by plate difference
             cat = np.full((self.H, self.W), -1, np.int64)
@@ -150,14 +279,15 @@ class Renderer:
         if rec.ctx.cfg.get("reconstruction", {}).get("photometric_align"):   # R07: camera auto exposure
             from .recon import match_exposure
             img = match_exposure(rec.F[j], rec.plate, lab.cpu().numpy() < 0).astype(np.int16)
-        diff = np.abs(img - rec.plate.astype(np.int16)).max(2) > 28
+        ill = _illum(img, rec.plate, self.cfg.get("illum_invariant"))   # R48
+        diff = (np.abs(img - rec.plate.astype(np.int16)).max(2) > 28) & ~ill
         diff = cv2.morphologyEx(diff.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
         labn = lab.cpu().numpy(); rs = np.where(labn >= 0, self.cat_of[np.clip(labn, 0, None)], -1)
         nc = len(self.cats); cat = np.full((self.H, self.W), -1, np.int64)
         dist = np.stack([cv2.distanceTransform((rs != c).astype(np.uint8), cv2.DIST_L2, 3) if (rs == c).any() else np.full((self.H, self.W), 1e9, np.float32) for c in range(nc)])
         best = dist.argmin(0); near = dist.min(0) <= 12
         fg = diff & near; cat[fg] = best[fg]
-        inside = (rs >= 0) & (np.abs(img - rec.plate.astype(np.int16)).max(2) > 12); cat[inside] = rs[inside]
+        inside = (rs >= 0) & (np.abs(img - rec.plate.astype(np.int16)).max(2) > 12) & ~ill; cat[inside] = rs[inside]
         for c, name in enumerate(self.cats):
             cat[rec.masks[name][j] > 0] = c
         G = self.cfg.get("object_mask_grow")
@@ -170,7 +300,7 @@ class Renderer:
                     continue
                 ids = np.unique(comp[own & (comp > 0)]); near = cv2.distanceTransform((~own).astype(np.uint8), cv2.DIST_L2, 3) <= G
                 cat[np.isin(comp, ids) & near & (cat < 0)] = c
-        return cat
+        return self._add_shadows(j, cat)
 
     def lookup(self, j, fn, labels, tol=0.015):
         S = self.lookup_state(j); Pw = fn(S["Ms"]); uv, z = self.project(Pw)
@@ -191,7 +321,17 @@ class Renderer:
         gk = torch.exp(-0.5 * (x / sg) ** 2); gk = gk / gk.sum()
         blur = lambda t: Fnn.conv2d(Fnn.conv2d(t[:, None], gk.view(1, 1, 1, -1), padding=(0, r)), gk.view(1, 1, -1, 1), padding=(r, 0))[:, 0]  # noqa: E731
         w = bgm.float()[None]; num = blur(lr.permute(2, 0, 1) * w); den = blur(w)
-        corr = torch.where(den > 0.05, num / den.clamp(min=1e-6), torch.zeros_like(num)).permute(1, 2, 0)
+        corr = torch.where(den > 0.05, num / den.clamp(min=1e-6), torch.zeros_like(num))
+        if self.cfg.get("relight_fill"):   # R48b: holes larger than the sigma-10 support take the ratio from coarser scales
+            todo = den <= 0.05
+            for f in (2, 4, 8):
+                if not todo.any():
+                    break
+                rr = int(3 * sg * f); xx = torch.arange(-rr, rr + 1, device=self.dev, dtype=torch.float32); kk = torch.exp(-0.5 * (xx / (sg * f)) ** 2); kk = kk / kk.sum()
+                bl = lambda t: Fnn.conv2d(Fnn.conv2d(t[:, None], kk.view(1, 1, 1, -1), padding=(0, rr)), kk.view(1, 1, -1, 1), padding=(rr, 0))[:, 0]  # noqa: E731
+                n2, d2 = bl(lr.permute(2, 0, 1) * w), bl(w); ok = todo & (d2 > 0.05)
+                corr = torch.where(ok, n2 / d2.clamp(min=1e-6), corr); todo = todo & ~ok
+        corr = corr.permute(1, 2, 0)
         return (self.plate + 8.0) * torch.exp(corr) - 8.0
 
     # ------------------------------------------------------------------ one output frame
@@ -209,6 +349,13 @@ class Renderer:
         mv_all = (part >= 0) & moved[part.clamp(min=0)]; static = (part >= 0) & ~moved[part.clamp(min=0)]
         rm = torch.tensor(cv2.dilate(mv_all.cpu().numpy().astype(np.uint8), np.ones((7, 7), np.uint8)) > 0, device=dev) & ~static
         out[rm] = (self.adapted_plate(img_s, (part >= 0) | rm) if self.cfg["plate_adapt"] else self.plate)[rm]
+        if self.cfg.get("membrane_fill") and rm.any():   # R50: vacated places meet the surrounding real table without a step
+            rmn = rm.cpu().numpy().astype(np.uint8); band = (cv2.dilate(rmn, np.ones((13, 13), np.uint8)) > 0) & ~(rmn > 0) & (part < 0).cpu().numpy()
+            if band.any():
+                y0, y1, x0, x1 = _box(rmn > 0, 16, H, W); kb = torch.tensor(band[y0:y1, x0:x1], device=dev)
+                D = (img_s[y0:y1, x0:x1] - self.plate[y0:y1, x0:x1]).permute(2, 0, 1)
+                fill = _pushpull(D, kb).permute(1, 2, 0); r_ = rm[y0:y1, x0:x1]
+                sub = out[y0:y1, x0:x1]; sub[r_] = (self.plate[y0:y1, x0:x1] + fill)[r_]; out[y0:y1, x0:x1] = sub
         zb = torch.where(static, S["sdepth"], torch.full_like(S["sdepth"], float("inf")))
         ys, xs = mv_all.nonzero(as_tuple=True); info = {"moved_parts": int(moved.sum()), "warped_px": int(len(ys))}
         hit = torch.zeros((H, W), dtype=torch.bool, device=dev)
@@ -236,8 +383,24 @@ class Renderer:
         er = lambda m, k: cv2.erode(m.astype(np.uint8), np.ones((k, k), np.uint8)) > 0  # noqa: E731
         tmn = tmask.cpu().numpy(); objpx = (self.cat_of_t[lt.clamp(min=0)] >= len(self.rec.arms)).cpu().numpy() & tmn
         oe = self.cfg["object_erode"]
-        tm = er(tmn, self.cfg["tm_erode"]) if oe is None else (er(tmn & ~objpx, self.cfg["tm_erode"]) | er(objpx, oe))
+        fillm = self.cfg.get("arm_hole_inpaint") in ("fill", "fill_keep")
+        ph = _small_holes(tmn, 80) if fillm else np.zeros_like(tmn)   # R55d: pinholes before the erosion
+        tmf = lambda m_: er(m_, self.cfg["tm_erode"]) if oe is None else (er(m_ & ~objpx, self.cfg["tm_erode"]) | er(objpx, oe))  # noqa: E731
+        tm = tmf(tmn | ph); ring = (tm & ~tmf(tmn) & ~ph) if self.cfg.get("arm_hole_inpaint") == "fill_keep" else None   # R55e
         prov = np.zeros((H, W), np.uint8); prov[rm.cpu().numpy()] = 1; prov[hit.cpu().numpy()] = 2  # 0 source 1 plate 2 warped
+        if self.cfg.get("membrane_layer") and hit.any():   # R50b: carried table pixels of the warped layer meet the target background
+            hn_ = hit.cpu().numpy(); u8 = hn_.astype(np.uint8); y0, y1, x0, x1 = _box(hn_, 16, H, W)
+            bgpx = ~hn_ & ~tmn   # background next to the layer (source or plate fill), not another moved part's target pixels
+            inner = hn_ & (cv2.dilate((bgpx).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & ~(cv2.dilate(tmn.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0)
+            if inner.any():
+                o_ = out[y0:y1, x0:x1].permute(2, 0, 1); b_ = torch.tensor(bgpx[y0:y1, x0:x1], device=dev).float()[None]
+                k5 = torch.ones(1, 1, 5, 5, device=dev)
+                bg = Fnn.conv2d((o_ * b_)[:, None], k5, padding=2)[:, 0] / Fnn.conv2d(b_[:, None], k5, padding=2)[:, 0].clamp(min=1e-6)
+                kn = torch.tensor(inner[y0:y1, x0:x1], device=dev); M = _pushpull(torch.where(kn[None], bg - o_, torch.zeros_like(o_)), kn)
+                dist = cv2.distanceTransform((~tmn[y0:y1, x0:x1]).astype(np.uint8), cv2.DIST_L2, 3)
+                wgt = torch.tensor(np.minimum(1.0, dist / 8.0), dtype=torch.float32, device=dev)
+                hb = torch.tensor(hn_[y0:y1, x0:x1], device=dev); sub = out[y0:y1, x0:x1]
+                sub[hb] = (sub + (M * wgt[None]).permute(1, 2, 0))[hb]; out[y0:y1, x0:x1] = sub
         info["atlas_px"] = 0
         if self.cfg["object_texture"]:
             A = self.atlas(exclude); sel = torch.tensor(objpx & ~hit.cpu().numpy(), device=dev)
@@ -245,6 +408,7 @@ class Renderer:
             out[sel] = c[sel]; hit = hit | sel; s_ = sel.cpu().numpy(); prov[s_] = 6; info["atlas_px"] = int(s_.sum())
         hn = tm & ~hit.cpu().numpy(); hitn = hit.cpu().numpy()
         small = hn & (cv2.dilate(hitn.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & (cv2.blur(hitn.astype(np.float32), (5, 5)) > 0.6)
+        small |= hn & ph                                     # R55d: pinhole pixels have no link label -> inpaint only
         big = torch.tensor(hn & ~small, device=dev); pixb = big.nonzero(); filled_n = 0
         if len(pixb):
             pid = pt[pixb[:, 0], pixb[:, 1]]; labs = lt[pixb[:, 0], pixb[:, 1]]; loc = self.local[pid]
@@ -267,6 +431,15 @@ class Renderer:
             sel = need & (pt >= 0) & ~torch.isnan(c[..., 0])
             out[sel] = c[sel]; s_ = sel.cpu().numpy(); prov[s_] = 6; small &= ~s_; big &= ~sel; info["robot_atlas_px"] = int(s_.sum())
         img = out.clamp(0, 255).byte().cpu().numpy(); rest = small | big.cpu().numpy()
+        if ring is not None:
+            rest &= ~ring                                    # R55e: no new Telea area in the former squares
+        if self.cfg.get("arm_hole_inpaint"):   # R55: no table (plate) pixel inside the target arm silhouette
+            sil = tmn
+            if self.cfg["arm_hole_inpaint"] in ("holes", "holes0", "fill", "fill_keep"):   # R55b: fill the silhouette's pinholes first
+                ph = _small_holes(tmn, 80); sil = tmn | ph
+                if self.cfg["arm_hole_inpaint"] == "holes0":            # R55c: source pixels showing through the pinholes too
+                    rest |= (prov == 0) & ph & ~objpx
+            rest |= (prov == 1) & er(sil & ~objpx, 3)
         info['part_filled_px']=0
         if self.cfg["part_fill"]:
             full = tmask.cpu().numpy() & ~hitn & ~(~rest & tm)
@@ -283,7 +456,7 @@ class Renderer:
                     bl = cv2.GaussianBlur(img, (5, 5), 1.2); img[done] = bl[done]
         if rest.any():
             img = cv2.inpaint(img, rest.astype(np.uint8), 3, cv2.INPAINT_TELEA)
-        info["inpainted_px"] = int(rest.sum()); prov[rest] = 5; self.last_prov = prov                  # 5 inpainted, 6 atlas
+        info["inpainted_px"] = int(rest.sum()); prov[rest] = 5; self.last_prov = prov; self.last_tm = (tmn, objpx)                  # 5 inpainted, 6 atlas
         # distortion diagnostics (sfagen/distortion.py): target silhouette not covered by real pixels, warped pixels outside it
         info["tmask_px"] = int(tmn.sum()); info["miss_px"] = int((tmn & ~np.isin(prov, (2, 3, 6))).sum())
         info["spill_px"] = int((hitn & ~(cv2.dilate(tmn.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0)).sum())

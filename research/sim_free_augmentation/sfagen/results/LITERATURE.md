@@ -170,3 +170,51 @@ EdgeTAM measured (yonigozlan/EdgeTAM-hf, Apache-2.0, 13.9 M params; `--set sam2_
 - Runtime: Kalib ~2 min, SyncHeC ~8 min (RTX 4090), EasyHeC++ ~12 min, EasyHeC 15-32 min; one constant time offset per rig/session (SyncHeC fits it inside the calibration on 60 high-motion frames); 8-60 frames typical.
 - Ranked for sfagen (inferences, to be gated): lag once per rig / as fit parameter; 30-60 keyframes; refine-then-rank multi-start with held-out residual; per-pixel in-image-normalised coarse ranking (move_can_pot); stop rerunning SAM2 each round; batched low-res coarse scoring; drop border-cut/gripper links.
 - Our caution: "one lag per rig" was rejected for GENERATION quality on 12-02 (Franka held-out 97 -> 95/100); for calibration it must pass its own gate.
+
+## 2026-12-07 — deep research: cross-demo masks and SAM2 speed (report: artifacts/reports/Cross demo masks and SAM2 speed.md; notes: artifacts/research_notes/Cross demo masks and SAM2 speed/)
+- Frozen SAM2 as an in-context (reference frame + mask -> target) segmenter: 44.7 1-shot mIoU on PASCAL-5i (FSSAM 2505.14100, Table 11); same-instance transfer 89-95 (PerSAM, SegGPT). Use transfers only to choose among the target's own SAM2 candidates. Local: skillet demo 1 whole pan -> demo 0, cycle IoU 0.986, IoU 0.972 with the whole-pan candidate (current pick = handle, IoU 0.102); a handle reference transfers as a handle.
+- Matcher / No-Time-to-Train: prototype scoring of SAM candidates (DINOv2, not cached -> needs approval). No robotics augmentation pipeline pools masks across demos (one search).
+- SAM2 speed (HF transformers 5.5.4): memory attention ~70 % of tracking, flash already near peak; torch.compile of apply_rotary_pos_emb_2d only = 1.18-1.29x, bitwise identical on synthetic chunks; max_cond_frame_num 2/4 = further 1.4-1.6x but changes masks; batching objects slower and not exact. Prompt-order issue: the second arm keeps only its frame-0 prompt per chunk (add_inputs replaces the new-input set; the other arm gets tracked at the keyframe first).
+
+## 2026-12-08 — deep research: thin part mask completion (report: artifacts/reports/Thin part mask completion.md; notes: artifacts/research_notes/Thin part mask completion/)
+Trigger: r41dev G7 — pot handles out 4/10 (SAM 3 instance only 1.04x the mask: both SAM2 and SAM3 miss handles), caps out ~4/10, hammer heads out 9/10, basket box ~30 deg rotated 7/10, microwave box on the door 4/10.
+- Refiners fix edges, not missing parts: HQ-SAM (2306.01567) ThinObject-5K 73.6 -> 89.5 mIoU, 5.0 -> 4.8 FPS, Apache-2.0, HF `SamHQModel` (new weights -> ask). HQ-SAM 2 beta, no paper, worse on thin 'Poles'. SAM2Refiner (2502.09660) no code. CascadePSP/CRM wreck instance AP. Thin failure persists for all (2412.04243, rho ~ -0.92).
+- Part vs whole: SAM's own score picks the best mask 44.1 % on DAVIS-585 (SAMRefiner 2502.06756); 1 -> 5 points: 11.4 -> 73.9 mIoU (SAM 2).
+- Contact: literature uses it only as soft loss (HOLD, EasyHOI), assignment (DemoGen, R2R2R) or adjacency filter; nobody requires box ⊇ contact. 2411.03555: SAM 2 drops fridge handle even with manual prompts.
+- Rigid accumulation: inside-minus-outside vote beats union (Any3DIS 2411.16183: 22.2 vs 17.9 AP); 3 views alone fail (2407.10331). Accumulation cannot add a part no mask ever had -> re-prompt SAM from the projected hull / contacts.
+- Yaw: min-area rectangle 12.3 deg vs best-of-criteria 1.35 deg (1910.01701); visibility-aware 3.36 -> 1.73 deg (2302.01034).
+- Ranked for sfagen: (1) gripper-frame k-of-n voxel vote, robot pixels unknown; (2) re-prompt from hull + contacts as positive points; (3) contact as hard check; (4) multi-criteria yaw sweep; (5) articulated base/part split. First measure locally: do the missing parts ever appear in any SAM2 carry-frame mask?
+
+## 2026-12-08 - Lightweight 3D proxies for irregular / articulated objects (deep research, after R43 rejected)
+Full report: ~/Stanley_ws/lerobot_openarm/reports/Lightweight 3D proxies for objects.md (+ research_notes/ same title).
+- Robust hulls (Franco-Boyer 2005, Landabaso SfIS 2008, Tabb 2013, k-of-n) model per-pixel errors, not per-frame rigid shifts;
+  looser votes trade inflation for erosion (= our R43 result). Joint pose+shape refinement keeps IoU 0.72-0.78 vs 0.44 with
+  fixed noisy poses (FvOR). -> pose-corrected probabilistic hull (per-grasp offset + small per-frame residual, ~1 cm prior).
+- Primitive abstraction from images is hours (DBW ~4 h, DPA-Net); from a 3-D grid it is cheap (EMS, Marching-Primitives IoU
+  0.870). Table-plane extrusion of an oblique mask is biased ~r*z/(Cz-z) (10-25 cm at the top); only bottom contact pixels safe.
+- Articulation: Sturm et al. JAIR 2011 BIC rigid/prismatic/revolute, 0.3 mm/0.15 deg on a microwave with good tracking; slip =
+  main failure (Buchanan 2026 4/5) -> fit the grasp-point path, flag roll; press/switch revolute vs prismatic not separable
+  (arc deviation 0.1-0.3 mm). Vision-only (FreeArtGS, ArtGS, DigitalTwinArt) 2.7-8 deg, 7-45 min GPU.
+- Image-to-3D: SF3D/SPAR3D ~7 GB, 0.3-0.7 s (unscaled; needs alignment); TRELLIS.2 >=24 GB; SAM 3D Objects 12-14 GiB only via
+  the MV-SAM3D --low_vram fork, ~50 s/scene. Monocular depth (MoGe-2 ~1-2 GB) usable after table-plane rescale.
+
+## 2026-12-08 - Irregular object proxies from few views (deep research 2; report reports/Irregular object proxies from few views.md)
+- Region losses keep a part only where ~40-45 % of views agree (derived from Lipton 2014 F1-thresholding): 1 cm misregistration
+  trims a 1 cm handle; enclosure/Tversky moves toward the union (= our 1-1.5 cm inflation). Fix order: register core first,
+  freeze the shift, then fit parts; contour (distance-transform chamfer) terms need an overlap term (Kervadec boundary loss).
+- Part depth along a ray from near-parallel views is NOT identifiable by any image score: take it from priors - table support
+  (CubeSLAM-style ground back-projection), attachment height + gravity, coaxial (caps), mirror pairs (Hong/Ma), surfaces of
+  revolution (Wong/Mendonca/Cipolla 2002, 0.8-1.5 % ratio error). Accept parts by held-out grasp views, not pixel BIC.
+- Mask failures (leak, handle-only, merged bowls, low contrast) are prompt/instance errors: clean-plate difference gate
+  (~1 ms/mask); HQ-SAM 2 (DAVIS 89.8->91.0) does not fix them. SAM 3D only as gated backup with per-axis scale refit.
+
+## 2026-12-08 - Step-0 research round T1/T2/T3/T6 (plan: agent-shared plans/2026-12-08-deep-research-robotwin50.md; notes: ~/Stanley_ws/lerobot_openarm/research_notes/T1..T6*/; Sonnet sweeps, numbers from fetched pages, verify before citing)
+- T1 representation: no surveyed augmenter is RGB-only + scan-free + non-generative with object pose edits (DemoGen RGB-D points,
+  R2R2R/RoboSplat scans/3DGS, ReBot/MimicGen sim assets, Phantom/Masquerade none). No paper ablates required object-geometry
+  accuracy -> run our own box-vs-finer + cm-error ablation. Non-generative disocclusion = clean plate (Omnimatte-style).
+- T6 auto gates: no validated GT-free proxy gate; raw SAM IoU overconfident (+0.17); VLM judges ~66-77 % human agreement,
+  accept leaky masks -> coarse screen only; calibrate own held-out-view checks on G7 labels (auto_g7.py).
+- T2 feed-forward 3-D: MapAnything 2509.13414 takes known K + poses (rel err 0.16 -> 0.05 with K+poses), Apache variant;
+  Depth Anything 3 2511.10647 pose-conditioned metric; all assume static scenes; none fixes thin-part depth from near-parallel views.
+- T3 tracking: GPE 2407.10331 (RGB + EEF poses + DUSt3R, 9 imgs 0.5-1.4 px, 3 imgs fails) closest; MonoTracker template;
+  RGB-only weak on rotation; no passive push-before-grasp detection in the literature (our R47b ECC test is new).

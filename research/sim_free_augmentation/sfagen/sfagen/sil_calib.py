@@ -28,6 +28,11 @@ class SilScore:
                 self.data.append((G.world(G.placements(q, g)), torch.tensor(fg, device=device)))
         self.arm = torch.tensor([s != "B" for s in G.side] + [False], device=device)
 
+    def to(self, device):
+        """the same data on another GPU (S5b: focal-grid searches side by side)."""
+        c = SilScore.__new__(SilScore); c.dev = device; c.G = mesh.Geometry(self.G.robot, device=device, spacing=0.003)
+        c.data = [(W.to(device), fg.to(device)) for W, fg in self.data]; c.arm = self.arm.to(device); return c
+
     def __call__(self, cam):
         iou = []
         for W, fg in self.data:
@@ -56,7 +61,7 @@ def search(score, cs, extra=(), log=print):
         if best is None or -r.fun > best[0]:
             best = (-r.fun, r.x, name)
     search.optima = optima   # every local optimum, for callers that re-rank them with a better score (rig_calib screen)
-    return best[1], {"guess": float(sc[0]), "fitted": best[0], "start": best[2]}
+    return best[1], {"guess": float(sc[0]), "fitted": best[0], "start": best[2], "optima": optima}   # optima also here: thread-safe
 
 
 def run(ctx, device="cuda:0", log=print):
@@ -64,7 +69,7 @@ def run(ctx, device="cuda:0", log=print):
     eps = ctx.src.episode_ids[:cs.get("sil_episodes", 8)]          # every demo of the dataset shares the camera
     S = SilScore(ctx, eps, cs.get("sil_frames_per_episode", 8), device)
     cal = ctx.work / "calibration.json"; extra = [json.loads(cal.read_text())["params7"]] if cal.exists() else []   # e.g. the --tracks result
-    p6, iou = search(lambda p: S(ctx.cam0.perturbed(np.r_[p, 0.0])), cs, extra, log)
+    p6, iou = search(lambda p: S(ctx.cam0.perturbed(np.r_[p, 0.0])), cs, extra, log); iou.pop("optima")
     rep = {"params7": np.r_[p6, 0.0].tolist(), "adopted": True, "method": "motion silhouette search",
            "silhouette_iou": iou, "episodes": list(map(int, eps)), "frames": len(S.data), "runtime_s": time.time() - t0}
     cal.write_text(json.dumps(rep, indent=1)); log(json.dumps({k: rep[k] for k in ("silhouette_iou", "frames", "runtime_s")}))
