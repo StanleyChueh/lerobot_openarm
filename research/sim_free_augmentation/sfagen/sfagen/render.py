@@ -91,6 +91,13 @@ class Renderer:
         self.cat_of = np.array(cat_of); self.cat_of_t = torch.tensor(self.cat_of, device=device)
         self.movable = torch.tensor(self.cat_of >= 0, device=device)
         self.F = torch.tensor(rec.F, device="cpu"); self.plate = torch.tensor(rec.plate, dtype=torch.float32, device=device)
+        self.rig_bg = None
+        if cfg.get("rig_background"):   # R59: cross-demo empty table as the plate, iff consistent with this demo
+            from .rig_background import consistency
+            B = np.load(cfg["rig_background"]); c = consistency(B, rec.plate); self.rig_bg_consistency = c
+            if c <= float(cfg.get("rig_background_tol", 6.0)):
+                self.rig_bg = B; ok = np.isfinite(B[..., 0])
+                self.plate = torch.tensor(np.where(ok[..., None], B, rec.plate.astype(np.float32)), dtype=torch.float32, device=device)
         self.Fd = self.F.to(device)   # speed S6: source frames stay on the device (was one host->device copy per look-up)
         self._R = torch.tensor(self.cam.R, dtype=torch.float32, device=device); self._t = torch.tensor(self.cam.t, dtype=torch.float32, device=device)
         self._cache = {}; self._atlas = None; self._ratlas = None; self.last_prov = None
@@ -314,6 +321,23 @@ class Renderer:
         g = torch.stack([uv[:, 0] / (self.W - 1) * 2 - 1, uv[:, 1] / (self.H - 1) * 2 - 1], 1)[None, None]
         return Fnn.grid_sample(img, g, mode="bilinear", align_corners=True)[0, :, 0].T, valid
 
+    def _effect(self, img_s, part, moved, em):
+        """R59 side-effect mask: unmasked pixels within `radius` px of a moved object's source pixels that differ from the rig
+        background by > `tau` (max channel, 8-bit), in components touching the object (3-px dilation)."""
+        R_, tau = int(em.get("radius", 25)), float(em.get("tau", 12))
+        p = part.cpu().numpy(); mv = moved.cpu().numpy(); A = len(self.rec.arms)
+        obj = (p >= 0) & mv[np.clip(p, 0, None)] & (self.cat_of[np.clip(p, 0, None)] >= A)
+        out = np.zeros(obj.shape, bool)
+        if not obj.any():
+            return out
+        y0, y1, x0, x1 = _box(obj, R_ + 2, self.H, self.W); ob = obj[y0:y1, x0:x1].astype(np.uint8)
+        d = (img_s[y0:y1, x0:x1] - self.plate[y0:y1, x0:x1]).abs().amax(2).cpu().numpy()
+        cand = (cv2.dilate(ob, np.ones((2 * R_ + 1, 2 * R_ + 1), np.uint8)) > 0) & (p[y0:y1, x0:x1] < 0) & (d > tau) & np.isfinite(self.rig_bg[y0:y1, x0:x1, 0])
+        n, lab = cv2.connectedComponents((cand | (ob > 0)).astype(np.uint8), connectivity=8)
+        keep = np.setdiff1d(np.unique(lab[ob > 0]), [0])
+        out[y0:y1, x0:x1] = np.isin(lab, keep) & cand
+        return out
+
     def adapted_plate(self, img, fg):
         bgm = ~torch.tensor(cv2.dilate(fg.cpu().numpy().astype(np.uint8), np.ones((9, 9), np.uint8)) > 0, device=self.dev)
         lr = (torch.log(img + 8.0) - torch.log(self.plate + 8.0)).clamp(-1.0, 1.0)
@@ -348,6 +372,9 @@ class Renderer:
         part = S["part"]; img_s = self.Fd[j].float(); out = img_s.clone()
         mv_all = (part >= 0) & moved[part.clamp(min=0)]; static = (part >= 0) & ~moved[part.clamp(min=0)]
         rm = torch.tensor(cv2.dilate(mv_all.cpu().numpy().astype(np.uint8), np.ones((7, 7), np.uint8)) > 0, device=dev) & ~static
+        em = self.cfg.get("effect_mask")
+        if em and self.rig_bg is not None:   # R59: a moved object's halo / soft shadow on the table goes with it
+            rm |= torch.tensor(self._effect(img_s, part, moved, em), device=dev) & ~static
         out[rm] = (self.adapted_plate(img_s, (part >= 0) | rm) if self.cfg["plate_adapt"] else self.plate)[rm]
         if self.cfg.get("membrane_fill") and rm.any():   # R50: vacated places meet the surrounding real table without a step
             rmn = rm.cpu().numpy().astype(np.uint8); band = (cv2.dilate(rmn, np.ones((13, 13), np.uint8)) > 0) & ~(rmn > 0) & (part < 0).cpu().numpy()

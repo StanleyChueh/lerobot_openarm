@@ -218,3 +218,14 @@ Full report: ~/Stanley_ws/lerobot_openarm/reports/Lightweight 3D proxies for obj
   Depth Anything 3 2511.10647 pose-conditioned metric; all assume static scenes; none fixes thin-part depth from near-parallel views.
 - T3 tracking: GPE 2407.10331 (RGB + EEF poses + DUSt3R, 9 imgs 0.5-1.4 px, 3 imgs fails) closest; MonoTracker template;
   RGB-only weak on rotation; no passive push-before-grasp detection in the literature (our R47b ECC test is new).
+
+## 2026-12-09 — object side effects at the vacated position (R59)
+Weakness: when an object is moved, its old place keeps a ghost: object pixels that leaked into the clean plate, inpainted
+footprints of static objects, and the object's colour halo / soft shadow outside its mask.
+- ObjectClear (arXiv 2505.22636): removal of objects *with* shadows/reflections; its OBER data derive object-effect masks
+  from fixed-camera captures with and without the object. Removal itself is diffusion-based (not allowed here, H2).
+- ROSE (arXiv 2508.18633): video object removal with side effects (shadows, reflections, lighting); generative.
+- DemoGen (2502.16932) / R2RGen (2510.08547): point-cloud editing; R2RGen reports visual mismatch for large shifts;
+  neither handles object side effects in RGB.
+Adopted (R59): the effect-mask idea without a generative model: a cross-demo empty-table background of the fixed rig camera
+(consistency-gated per demo) and an effect mask = table pixels near the moved object that differ from it.

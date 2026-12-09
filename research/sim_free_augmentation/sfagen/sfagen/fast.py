@@ -58,7 +58,12 @@ def _worker(wid, gpu, inbox, outbox):
                     ctx = ctx_of(cf)
                     if cf not in checkers:
                         checkers[cf] = Checker(ctx); checkers[cf].envelope(ctx.episodes())
-                    gens[(cf, e)] = EpisodeGenerator(ctx, Recon(ctx, e, "cuda:0"), checkers[cf], log=lambda *a: None)
+                    rec = Recon(ctx, e, "cuda:0"); gens[(cf, e)] = EpisodeGenerator(ctx, rec, checkers[cf], log=lambda *a: None)
+                    rb = ctx.cfg.get("render", {}).get("rig_background")
+                    if rb:                 # R59: this demo's free-table median while its reconstruction is loaded anyway
+                        from .rig_background import demo_free_median
+                        part = Path(rb).parent / "rigbg_parts" / f"{Path(cf).stem}_ep{e}.npy"; part.parent.mkdir(exist_ok=True)
+                        np.save(part, demo_free_median(rec).astype(np.float16))
                 outbox.put(("own", wid, {f"{cf}|{e}": [(k, fam, obj, np.asarray(d, float).tolist()) for k, fam, obj, d in gens[(cf, e)].variations()] for cf, e in payload}))
             elif kind == "eval":
                 out = []
@@ -216,6 +221,14 @@ def main():
         print("plan+check", timing["plan_check"], "s", {k: v for k, v in sel.items() if k != "selection"}, flush=True)
     if "render" in stages:
         t0 = time.time(); sel = json.loads((run / "lazy_selection.json").read_text())["selection"]
+        for rb in sorted({yaml.safe_load(Path(cf).read_text()).get("render", {}).get("rig_background") for cf in cfgs} - {None}):
+            if not Path(rb).exists():   # R59: combine the per-demo medians of every group of the task (one rig camera)
+                from .rig_background import combine
+                parts = sorted((Path(rb).parent / "rigbg_parts").glob("*.npy")); n_demos = sum(len(eps[cf]) for cf in cfgs)
+                assert len(parts) == n_demos, f"R59: {len(parts)} rig-background parts for {n_demos} demos; rerun the plan stage"
+                B, cons = combine([np.load(p).astype(np.float32) for p in parts]); np.save(rb, B.astype(np.float32))
+                Path(rb).with_suffix(".json").write_text(json.dumps({"demos": {p.stem: c for p, c in zip(parts, cons)}, "defined_frac": float(np.isfinite(B[..., 0]).mean())}, indent=1))
+        timing["rig_background_combine"] = round(time.time() - t0, 1)
         cf_of = {grp[cf]: cf for cf in cfgs}; per = collections.defaultdict(list)
         for r in sel:
             per[(cf_of[r["group"]], r["source"])].append(r["key"])

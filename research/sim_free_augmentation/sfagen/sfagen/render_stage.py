@@ -19,6 +19,8 @@ def unchanged_rows(rec,c):
 def render_fingerprint(ctx,rec,key):
     h=hashlib.sha256((ctx.work/f'candidates/ep{rec.e}/{key}.npz').read_bytes())
     h.update(json.dumps({'render':ctx.cfg.get('render',{}),'calibration':ctx.calib,'lag':rec.lag},sort_keys=True).encode())
+    rb=ctx.cfg.get('render',{}).get('rig_background')
+    if rb:h.update(__import__('pathlib').Path(rb).read_bytes())   # R59: the background's content, not only its path
     for name in ('render.py','render_stage.py','timing.py'):
         h.update((__import__('pathlib').Path(__file__).parent/name).read_bytes())
     return h.hexdigest()
