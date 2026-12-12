@@ -1,0 +1,137 @@
+{
+ "rig": {
+  "tasks": [
+   "insertbattery_v03",
+   "pringles_v01"
+  ],
+  "seconds": {
+   "rig": 1238.0,
+   "plane": 599.0
+  },
+  "share_per_task_s": 918.5,
+  "camera": {
+   "held_out_contour_px": 2.6393755894504394,
+   "gate_px": 2.0,
+   "converged": true,
+   "attempts": [
+    {
+     "ok": false,
+     "held_out_px": null,
+     "agreement": null
+    },
+    {
+     "ok": false,
+     "held_out_px": null,
+     "agreement": null
+    },
+    {
+     "ok": false,
+     "held_out_px": null,
+     "agreement": null
+    }
+   ]
+  },
+  "plane": "FAIL: 0 free bottoms (rule table used)"
+ },
+ "resources": {
+  "realA2": {
+   "host_peak_gib": 51.36,
+   "gpu_peak_mib": {
+    "0": 17016,
+    "1": 17758
+   }
+  },
+  "realA4diag": {
+   "host_peak_gib": 5.27,
+   "gpu_peak_mib": {
+    "0": 645,
+    "1": 861
+   }
+  },
+  "realG2": {
+   "host_peak_gib": 36.66,
+   "gpu_peak_mib": {
+    "0": 20571,
+    "1": 14458
+   }
+  }
+ },
+ "rows": [
+  {
+   "task": "insertbattery_v03",
+   "setup": {
+    "autoconfig_s": 4.4,
+    "preflight_s": 211.4,
+    "recon_s": 413.6,
+    "own_s": 418.0,
+    "rig_share_s": 918.5,
+    "total_s": 1336.5,
+    "quality_fail": [],
+    "pass": false
+   },
+   "gen": {
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 1074,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 15,
+    "quality_rejected": 5,
+    "pass": false,
+    "s_per_episode": 107.4,
+    "frames": 7164,
+    "planned": 291,
+    "evaluated": 125,
+    "passed_all_checks": 10,
+    "stages_s": {
+     "plan_setup": 277.1,
+     "plan_check": 752.3,
+     "render": 85.8,
+     "build": 157.0,
+     "verify": 78.5
+    },
+    "workers": 6,
+    "ghost_scored": 10,
+    "ghost_not_applicable": 0
+   }
+  },
+  {
+   "task": "pringles_v01",
+   "setup": {
+    "autoconfig_s": 5.9,
+    "preflight_s": 57.1,
+    "recon_s": 167.3,
+    "own_s": 173.2,
+    "rig_share_s": 918.5,
+    "total_s": 1091.7,
+    "quality_fail": [],
+    "pass": false
+   },
+   "gen": {
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 507,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 11,
+    "quality_rejected": 0,
+    "pass": true,
+    "s_per_episode": 50.7,
+    "frames": 2562,
+    "planned": 383,
+    "evaluated": 134,
+    "passed_all_checks": 11,
+    "stages_s": {
+     "plan_setup": 67.5,
+     "plan_check": 378.0,
+     "render": 39.6,
+     "build": 57.6,
+     "verify": 31.4
+    },
+    "workers": 6,
+    "ghost_scored": 10,
+    "ghost_not_applicable": 0
+   }
+  }
+ ]
+}

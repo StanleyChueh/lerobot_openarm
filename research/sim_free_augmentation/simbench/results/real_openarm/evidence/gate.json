@@ -1,0 +1,30 @@
+{
+ "tasks": [
+  {
+   "task": "insertbattery_v03",
+   "rc": 0,
+   "eps": 10,
+   "wall_s": 1074,
+   "selected_quality_pass": 10,
+   "ghost_fail": 0,
+   "quality_checked": 15,
+   "quality_rejected": 5,
+   "pass": false
+  },
+  {
+   "task": "pringles_v01",
+   "rc": 0,
+   "eps": 10,
+   "wall_s": 507,
+   "selected_quality_pass": 10,
+   "ghost_fail": 0,
+   "quality_checked": 11,
+   "quality_rejected": 0,
+   "pass": true
+  }
+ ],
+ "n_pass": 1,
+ "n": 2,
+ "median_wall_s": 790.5,
+ "median_ok": false
+}

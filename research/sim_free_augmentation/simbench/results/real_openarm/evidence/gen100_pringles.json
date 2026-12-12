@@ -1,0 +1,25 @@
+{
+ "task": "pringles_v01",
+ "N": 100,
+ "episodes": {
+  "R": 87,
+  "RL": 13
+ },
+ "gen_wall_s": 2629.7,
+ "s_per_episode": 26.3,
+ "frames": 24779,
+ "planned": 1537,
+ "evaluated": 1068,
+ "passed": 157,
+ "grid_step_m": 0.015,
+ "stages_s": {
+  "plan_setup": 71.4,
+  "plan_check": 1667.6,
+  "render": 259.4,
+  "build": 450.5,
+  "verify": 251.3
+ },
+ "ghost_check_fails": 0,
+ "by_eye_first_frames": "13/13 RL start with a duplicate can; 87 R one can",
+ "by_eye_mid_frames": "6 R eps x 4 times: can edge distortion; pale gripper ghost in R17, R33 at 1.5 s"
+}

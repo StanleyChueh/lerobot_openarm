@@ -1,0 +1,35 @@
+{
+ "task": "pringles_v01",
+ "n": 120,
+ "pass": 27,
+ "failed_checks": [
+  [
+   "error: necessary-condition failure before mesh/placement checks: speed,accel",
+   48
+  ],
+  [
+   "swept_clearance",
+   19
+  ],
+  [
+   "error: necessary-condition failure before mesh/placement checks: accel",
+   9
+  ],
+  [
+   "placement",
+   8
+  ],
+  [
+   "error: necessary-condition failure before mesh/placement checks: limits",
+   5
+  ],
+  [
+   "error: necessary-condition failure before mesh/placement checks: speed",
+   3
+  ],
+  [
+   "error: necessary-condition failure before mesh/placement checks: speed,accel,ik,ik_blend",
+   1
+  ]
+ ]
+}

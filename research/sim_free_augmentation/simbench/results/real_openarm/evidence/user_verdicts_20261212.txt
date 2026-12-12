@@ -1,0 +1,12 @@
+pringles_v01:RL0: DEFECT - pringles can model has ghost even in the initial position, so two pringles can is visible in the video, and robot model does have distortion, and it seems like the level of distortion on arm is larger than robotwin task
+pringles_v01:R0: DEFECT - pringles can distortion is accepted, robot arm distorts during the first move, but looks ok in handover, maybe the first several movement the speed is too fast
+pringles_v01:R1: DEFECT - pringles can distortion is accepted, robot arm distorts during the first move, but looks ok in handover, maybe the first several movement the speed is too fast
+pringles_v01:R2: DEFECT - pringles can look also fine, a bit distortion on robot arm
+pringles_v01:R3: DEFECT - pringles can look also fine, a bit distortion on robot arm
+pringles_v01:R4: DEFECT - pringles can look also fine, a bit distortion on robot arm
+pringles_v01:R5: DEFECT - pringles can look also fine, a bit distortion on robot arm
+pringles_v01:R6: OK - arm and pringles can distortion is ok
+pringles_v01:R7: DEFECT - pringles can distortion is a bit strong, but robot arm looks fine
+pringles_v01:R8: DEFECT - pringles can distortion is a bit strong, but robot arm looks fine
+insertbattery_v03:LRR0: DEFECT
+(user, chat 2026-12-12: battery not scored further - only the charger position is varied, the battery stays at its source position; "this is wrong")

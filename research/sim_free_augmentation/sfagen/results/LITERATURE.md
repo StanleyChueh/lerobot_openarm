@@ -269,3 +269,10 @@ handover_mic 85, hanging_mug 7, lift_pot 88, move_pillbottle_pad 0 (Pi0 Easy: 90
 Unverified (summary of Appendix K; column means match the paper's ACT 29.7 / Pi0 46.4): move_can_pot 22, place_empty_cup 61,
 pick_dual_bottles 31, stack_bowls_two 82, open_laptop 56, open_microwave 86, stack_blocks_two 25, press_stapler 31.
 Precedent for validating a quality metric with human labels in a top venue: VBench (CVPR 2024), LPIPS (CVPR 2018).
+
+## 2026-12-12 Which objects to vary (multi-object / bimanual)
+Report: lerobot_openarm/reports/Choosing which objects to vary.md (notes: research_notes/Choosing which objects to vary/).
+Finding: standard practice moves every object in contact (grasped + receptacle receiving a release), each contact segment in its
+reference object's frame; untouched objects stay as obstacles. Most methods pick roles by hand (MimicGen object_ref, DemoGen YAML,
+R2RGen per-demo labels); automatic: ORION, SparTa, RoboAgent-IJRR (FK + SAM). No method re-poses a hand-held receptacle
+independently (battery/charger case). sfagen obj0-only rule (autoconfig.py:234) is below this standard.

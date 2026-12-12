@@ -1,0 +1,31 @@
+{
+ "task": "insertbattery_v03",
+ "n": 60,
+ "pass": 13,
+ "failed_checks": [
+  [
+   "error: necessary-condition failure before mesh/placement checks: speed,accel",
+   33
+  ],
+  [
+   "error: necessary-condition failure before mesh/placement checks: limits,speed,accel",
+   6
+  ],
+  [
+   "error: necessary-condition failure before mesh/placement checks: accel",
+   5
+  ],
+  [
+   "swept_clearance",
+   1
+  ],
+  [
+   "error: necessary-condition failure before mesh/placement checks: limits,speed,accel,ik,ik_blend",
+   1
+  ],
+  [
+   "error: necessary-condition failure before mesh/placement checks: limits,speed,accel,ik",
+   1
+  ]
+ ]
+}

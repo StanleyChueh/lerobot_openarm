@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sfagen: which objects to move — proposed fix</title>
+<style>
+:root{--bg:#fbfbfa;--fg:#1d1d1f;--mut:#5f6368;--card:#fff;--line:#e2e2e0;--acc:#2f5fb3;--ok:#1f7a3a;--warn:#a15c00;--bad:#b3261e;--L:#2f5fb3;--R:#b35a2f;--obj:#6a4fb3}
+@media(prefers-color-scheme:dark){:root{--bg:#161618;--fg:#ececec;--mut:#a0a0a6;--card:#1f1f22;--line:#333338;--acc:#7aa2f0;--ok:#5cc27a;--warn:#e0a24a;--bad:#f08070;--L:#7aa2f0;--R:#f0a070;--obj:#b49cf0}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:28px 20px 60px}h1{font-size:26px;margin:0 0 6px}h2{font-size:20px;margin:36px 0 10px;padding-top:8px;border-top:1px solid var(--line)}
+h3{font-size:16px;margin:18px 0 6px}.mut{color:var(--mut)}.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}th{font-weight:600;color:var(--mut)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:10px;border:1px solid currentColor}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}code{font:13px ui-monospace,Menlo,monospace;background:rgba(127,127,127,.12);padding:1px 4px;border-radius:4px}
+ol li,ul li{margin:4px 0}svg text{fill:var(--fg);font:12px system-ui,sans-serif}.small{font-size:13px}
+.ans{font-size:16px;font-weight:600}
+</style></head><body><main>
+
+<h1>Which objects should sfagen move? Proposed fix</h1>
+<p class="mut">2026-12-12 · proposal only, nothing implemented · sources: <code>reports/Choosing which objects to vary.md</code> (literature), <code>sfagen/autoconfig.py</code>, real_openarm phase-2 run</p>
+
+<h2>Your three questions, short answers</h2>
+<div class="grid">
+<div class="card"><div class="ans">1. Do the five rules fix RoboTwin and battery?</div>
+<p><b>Yes for what gets moved:</b> every grasped object gets its own new position, so the battery <i>and</i> the charger move, and all blocks in the 14 multi-object RoboTwin tasks move. Receptacles that receive an object (basket, plate) move too.</p>
+<p><b>Battery needs one new piece:</b> the charger is held in the left hand while the right hand inserts. Each arm's grasp is easy, but the <i>meeting point</i> must be chosen so both arms reach it. No paper handles this case (see section 5).</p></div>
+<div class="card"><div class="ans">2. Do we detect objects per arm?</div>
+<p><b>Per gripper event, not per arm.</b> Every time any gripper closes, that is a grasp; every time it opens, that is a release. The arm is only a label on the event. Two arms just means two event streams; a handover links an object across them.</p>
+<p>This is already how sfagen counts grasps today (<code>task_structure</code>). What changes: every grasp gets moved, not only the first.</p></div>
+<div class="card"><div class="ans">3. Other robots, one-arm robots like Franka?</div>
+<p><b>Yes by design.</b> Arms are found from the URDF (<code>autoconfig.py:69</code>: 2 arms → L/R, otherwise A0, A1…), so a Franka gives one arm A0 and one event stream. The rules never assume two arms.</p>
+<p class="warn"><b>Caveat:</b> sfagen has never been run end to end on a one-arm robot. A known gap (<code>SIM_BENCHMARK_PLAN.md</code> A8): with one arm, place targets never move today. Rule 3 below fixes exactly that. LIBERO (Franka) is the planned test.</p></div>
+</div>
+
+<h2>1. Today vs proposed</h2>
+<table>
+<tr><th></th><th>Today (sfagen v1.3-rc)</th><th>Proposed</th></tr>
+<tr><td>What is an object</td><td>each gripper close</td><td>same, plus each release target (the thing an object is put on or into)</td></tr>
+<tr><td>What moves</td><td class="bad">only the first grasped object (<code>"object": "obj0"</code> hard-coded, autoconfig.py:234)</td><td class="ok">every grasped object and every release target, each with its own new position</td></tr>
+<tr><td>Contact steps</td><td>replayed relative to obj0</td><td>each contact step replayed relative to <i>its own</i> object (insert into charger, stack on block, place on plate)</td></tr>
+<tr><td>Handover</td><td>usually linked, sometimes missed (Pringles RL → duplicate can)</td><td>object keeps one identity across both hands</td></tr>
+<tr><td>Untouched objects</td><td>stay</td><td>stay (obstacles). Distractors only as a separate, optional experiment</td></tr>
+<tr><td>Who decides</td><td>fixed rule</td><td>automatic from joint states + body-camera masks; no VLM, no per-task file</td></tr>
+</table>
+
+<h2>2. The five rules</h2>
+<ol>
+<li><b>Events.</b> For each gripper, read close and open times from the joint states (threshold from the URDF finger range, minimum hold time; a full close with nothing in between = empty grasp, ignored).</li>
+<li><b>Grasped object.</b> At each close, the object is the mask under the gripper (gripper position projected into the camera from the URDF) that then moves with the gripper until it opens.</li>
+<li><b>Release target.</b> At each open, the target is the object the held object touches or ends on. If none (place on the table at a spot), the target is a table position.</li>
+<li><b>New positions.</b> Every grasped object and every target gets its own new start position. Each arm's reach is re-planned to its object; each contact step keeps the held object's pose <i>relative to its target</i>. Later steps are processed first so a placed object never gets moved by an earlier step (the R2RGen "fixed set").</li>
+<li><b>Identity.</b> A close on the object the other gripper is holding is a handover: same object, and its reference becomes the other gripper.</li>
+</ol>
+<p class="small mut">Built from parts used in MimicGen, DemoGen, R2RGen, ORION, SparTa and RoboAgent-IJRR. The combination is our design; no paper validates it as a whole.</p>
+
+<h2>3. What the rules do on concrete tasks</h2>
+<p class="mut small">Timelines: each bar is one gripper holding one object. ● = close (grasp), ○ = open (release). Labels say what moves.</p>
+
+<h3>Battery into charger (real OpenArm, bimanual)</h3>
+<svg viewBox="0 0 960 120" width="100%" role="img" aria-label="Battery timeline">
+<text x="0" y="34">Left arm</text><text x="0" y="84">Right arm</text>
+<rect x="90" y="22" width="760" height="18" rx="4" fill="var(--L)" opacity=".85"/><text x="96" y="16">● charger (moves: own new position)</text><text x="760" y="16">○</text>
+<rect x="330" y="72" width="200" height="18" rx="4" fill="var(--R)" opacity=".85"/><text x="330" y="66">● battery (moves: own new position)</text>
+<rect x="560" y="72" width="270" height="18" rx="4" fill="var(--R)" opacity=".85"/><text x="560" y="66">● 2nd right close (regrasp or 2nd battery, to check)</text>
+<rect x="640" y="46" width="210" height="20" rx="4" fill="none" stroke="var(--obj)" stroke-width="2" stroke-dasharray="4 3"/><text x="640" y="112">insertion = both hands together: shared meeting point</text>
+</svg>
+<div class="card small"><b>Today:</b> charger moved, battery fixed (your finding). <b>Proposed:</b> both get new positions; each arm re-plans its reach; the insertion keeps the battery-to-charger pose from the demo (measured 0.00 cm today, 10/10). <b>New piece:</b> choose the meeting point (keep the demo's, or shift both hands by one shared offset) and check both arms reach it.</div>
+
+<h3>Pringles handover (real OpenArm)</h3>
+<svg viewBox="0 0 960 100" width="100%" role="img" aria-label="Pringles timeline">
+<text x="0" y="34">Right arm</text><text x="0" y="78">Left arm</text>
+<rect x="90" y="22" width="420" height="18" rx="4" fill="var(--R)" opacity=".85"/><text x="96" y="16">● can (moves)</text><text x="500" y="16">○</text>
+<rect x="440" y="66" width="400" height="18" rx="4" fill="var(--L)" opacity=".85"/><text x="440" y="96">● same can (handover: identity kept, reference = right gripper)</text>
+</svg>
+<div class="card small">Fixes the RL group, where the left grasp was treated as a second can and you saw two cans (RL0). The arm distortion you graded is a separate image problem (camera fit 2.64 px, robot model), not fixed by these rules.</div>
+
+<h3>RoboTwin multi-object (14 tasks), e.g. stack_blocks_three, place_burger_fries</h3>
+<table class="small">
+<tr><th>Task type</th><th>Today</th><th>Proposed</th></tr>
+<tr><td>stack three blocks</td><td>block 1 moves; blocks 2, 3 fixed</td><td>all three move; each stack step relative to the block below; placed blocks join the fixed set</td></tr>
+<tr><td>burger + fries onto tray (two arms)</td><td>first item moves</td><td>both items and the tray (release target) move</td></tr>
+<tr><td>bottles into dustbin</td><td>first bottle moves</td><td>all bottles move; dustbin moves only if allowed (it never moves in the demos → extrapolation, pre-registered range)</td></tr>
+<tr><td>put object in cabinet (articulated)</td><td>object moves</td><td>object moves; cabinet stays (articulated: registered limitation)</td></tr>
+</table>
+
+<h3>One-arm robot (Franka, LIBERO "put the bowl on the plate")</h3>
+<svg viewBox="0 0 960 70" width="100%" role="img" aria-label="Franka timeline">
+<text x="0" y="40">Arm A0</text>
+<rect x="90" y="28" width="500" height="18" rx="4" fill="var(--L)" opacity=".85"/><text x="96" y="22">● bowl (moves)</text><text x="580" y="22">○ released on plate → plate is target (moves)</text>
+</svg>
+<div class="card small">Same rules, one event stream. Today the plate would never move (gap A8); rule 3 makes it move.</div>
+
+<h2>4. Risks and costs (honest)</h2>
+<table class="small">
+<tr><th>Risk</th><th>Why</th><th>Mitigation</th></tr>
+<tr><td class="warn">Release target detection (rule 3)</td><td>drops from height, thin or transparent receptacles, "place at a spot" tasks. No paper reports its accuracy.</td><td>table-position fallback; measure accuracy on a hand-checked gold set first</td></tr>
+<tr><td class="warn">Fewer passing candidates, slower</td><td>more objects moved = more collision cases and more image editing</td><td>measure yield and time; same gates, no loosening</td></tr>
+<tr><td class="warn">More image defects</td><td>every moved object is one more cut-out and fill; real data already shows defects</td><td>by-eye review as before; fix camera fit / robot model separately</td></tr>
+<tr><td class="warn">Moving objects that never moved in the demos</td><td>e.g. dustbin, charger seat: extrapolation</td><td>pre-registered range, reported as extrapolation (MimicGen did the same)</td></tr>
+<tr><td class="bad">RoboTwin result must not drop</td><td>merge rule</td><td>RoboTwin regression ≥ 49/50 before merging, then a new version tag</td></tr>
+</table>
+
+<h2>5. Where we can add novelty others don't have</h2>
+<p class="mut small">"Others" = the methods in the literature report; every "no one does this" means "in the sources read".</p>
+<table>
+<tr><th>#</th><th>Contribution</th><th>Why it's new</th><th>What we must show</th></tr>
+<tr><td>N1</td><td><b>Fully automatic object roles from joint states + one camera + URDF</b> (grasped, target, handover), no VLM, no per-task file</td><td>MimicGen, DexMimicGen, DemoGen, R2RGen, CP-Gen all need hand-written roles per task or per demo. Automatic ones need depth, object tracks or a VLM.</td><td>precision / recall of roles on a gold set (RoboTwin + real). <b>No paper reports this number</b>, so the measurement itself is new.</td></tr>
+<tr><td>N2</td><td><b>Re-posing an object held in one hand while the other hand inserts</b> (battery/charger)</td><td>no surveyed method moves a hand-held receptacle independently; DexMimicGen only replays or shifts both arms together</td><td>battery dataset with both objects varied, insertion pose kept (0 cm), both arms reachable, by-eye pass</td></tr>
+<tr><td>N3</td><td><b>Handover with a moving reference</b>: object identity carried across arms</td><td>only one unverified snippet (DynaMimicGen) mentions moving references</td><td>Pringles + RoboTwin handover tasks with 0 duplicate-object ghosts</td></tr>
+<tr><td>N4</td><td><b>One rule for 1, 2 or N arms</b> from the URDF only</td><td>MimicGen family is single-arm or needs hand labels for coordination; DexMimicGen is bimanual with manual pairs</td><td>same code on OpenArm (real), Aloha (RoboTwin), Franka (LIBERO) with no per-robot setting</td></tr>
+<tr><td>N5</td><td><b>Abstain when unsure</b>: if role confidence is low, keep that object fixed (safe) and report it</td><td>no method reports a fallback for wrong role inference</td><td>abstain rate per task; generated episodes never contain a wrongly moved object on the gold set</td></tr>
+<tr><td>N6</td><td><b>Automatic held-object check after generation</b>: verify in the image that the held object stays in the gripper during carry and contact</td><td>others rely on a simulator success check; we have no simulator</td><td>check agrees with your by-eye labels (same style as the ghost check)</td></tr>
+</table>
+<p>Strongest paper story: <b>N1 + N2 + N4</b> — "automatic, simulator-free, embodiment-agnostic object-centric augmentation, including bimanual hand-held insertion", with measured role accuracy. N3, N5, N6 support it.</p>
+
+<h2>6. Proposed order of work (needs your OK at each step)</h2>
+<ol>
+<li>Write the rules into a protocol before running anything (gates unchanged).</li>
+<li>Build a gold set: hand-check roles on battery, Pringles and the 14 multi-object RoboTwin tasks (you look at the overlays).</li>
+<li>Implement rules 1–5 in autoconfig/plan; measure role precision / recall (CPU, cheap).</li>
+<li>Generate battery + Pringles (10 each), by-eye review.</li>
+<li>RoboTwin regression (~7 h, both GPUs) — must stay ≥ 49/50.</li>
+<li>One-arm test on LIBERO (Franka).</li>
+</ol>
+<p class="mut small">Not checked: rules 2–3 accuracy on our data (not built yet); battery's second right-hand close (regrasp vs second battery) not inspected; several literature claims (R2RGen, R2R2R, Real2Edit2Real) came from summarized reads, tagged in the report.</p>
+</main></body></html>

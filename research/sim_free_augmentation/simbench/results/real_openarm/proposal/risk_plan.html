@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proposed fixes: risk to RoboTwin and safe plan</title>
+<style>
+:root{--bg:#fbfbfa;--fg:#1d1d1f;--mut:#5f6368;--card:#fff;--line:#e2e2e0;--lo:#1f7a3a;--md:#a15c00;--hi:#b3261e;--acc:#2f5fb3}
+@media(prefers-color-scheme:dark){:root{--bg:#161618;--fg:#ececec;--mut:#a0a0a6;--card:#1f1f22;--line:#333338;--lo:#5cc27a;--md:#e0a24a;--hi:#f08070;--acc:#7aa2f0}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,sans-serif}main{max-width:1060px;margin:0 auto;padding:26px 20px 60px}
+h1{font-size:25px;margin:0 0 4px}h2{font-size:19px;margin:30px 0 10px;padding-top:8px;border-top:1px solid var(--line)}.mut{color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:10px;border:1.5px solid currentColor;white-space:nowrap}
+.lo{color:var(--lo)}.md{color:var(--md)}.hi{color:var(--hi)}code{font:13px ui-monospace,monospace;background:rgba(127,127,127,.13);padding:1px 4px;border-radius:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:10px 0}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.step{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:6px;padding:10px 12px;font-size:14px}
+.step b{display:block;margin-bottom:3px}
+</style></head><body><main>
+<h1>Proposed fixes: can they damage RoboTwin 49/50?</h1>
+<p class="mut">2026-12-12 · baseline = tag <code>sfagen-v1.3-rc</code> (ce21a69, already pushed): RoboTwin setup 50/50, generation 49/50, your eye review 49/49. Nothing below is implemented.</p>
+
+<div class="card"><b>Short answer.</b> The baseline is already safe: the tag <code>sfagen-v1.3-rc</code> is on GitHub and can always be restored, and every RoboTwin number was produced from it. The fixes differ a lot in risk. Two are small and can be shown to leave RoboTwin unchanged. One (moving every object) is a large change that will change RoboTwin results by design. Do them in that order, each behind a switch that is off by default.</div>
+
+<h2>1. Risk of each fix</h2>
+<table>
+<tr><th>Fix</th><th>What changes in code</th><th>RoboTwin tasks touched</th><th>Risk</th><th>How we prove no damage (cheap first)</th></tr>
+<tr><td><b>F1 Handover identity</b> (rule 5)<br><span class="mut">fixes the duplicate can</span></td><td>autoconfig <code>task_structure</code>: a grasp on the object the other hand holds is the same object, even when the other hand lets go later than 2 s</td><td>only configs where one hand closes while the other holds: handover_block, handover_mic, maybe a few two-arm place tasks</td><td><span class="pill lo">LOW</span></td><td>re-run autoconfig on all 50 tasks (CPU, ~5 min) and diff the configs: only intended groups may change. Then regenerate just the changed tasks.</td></tr>
+<tr><td><b>F2 Duplicate-object check</b></td><td>new automatic check: object count in the first frame must match the real demo</td><td>all 50 (it is a check)</td><td><span class="pill md">LOW–MED</span></td><td>run it offline on the 490 accepted RoboTwin episodes: it must reject ~0 (you passed them by eye). Run on Pringles: must catch the 13 RL episodes.</td></tr>
+<tr><td><b>F3 Table-height fallback</b></td><td>new rule used <i>only</i> when the current table step fails</td><td>none (RoboTwin's table step passed: 23 fits)</td><td><span class="pill lo">NONE</span></td><td>RoboTwin configs byte-identical (the fallback never triggers)</td></tr>
+<tr><td><b>F4 Move every grasped object</b> (rules 1, 2, 4)</td><td>planning, target lattice, rendering and checks go from one moved object to several</td><td>14 tasks / 40 configs change by design; 36 single-object tasks should not change</td><td><span class="pill hi">HIGH</span></td><td>single-object tasks: planning output must be bit-identical to v1.3-rc. Multi-object tasks: results <i>will</i> differ (fewer passing candidates, slower, more editing) → full regression + your eye review.</td></tr>
+<tr><td><b>F5 Move release targets</b> (rule 3)</td><td>detect and reconstruct objects never grasped (basket, tray), then move them</td><td>place-into / place-onto tasks</td><td><span class="pill hi">HIGH</span></td><td>new reconstruction path: gold-check targets first; full regression</td></tr>
+<tr><td><b>F6 Lens distortion in camera fit</b></td><td>camera calibration for every rig</td><td>all 50 (setup must be redone)</td><td><span class="pill md">MED</span></td><td>RoboTwin images have no lens distortion, so the fit should return ~0 and identical renders; still needs a full setup + generation rerun</td></tr>
+</table>
+
+<h2>2. What each fix is for</h2>
+<table>
+<tr><th>Problem</th><th>F1</th><th>F2</th><th>F3</th><th>F4</th><th>F5</th><th>F6</th></tr>
+<tr><td>Two cans in Pringles (13/100)</td><td class="lo">fixes</td><td class="lo">detects</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>Battery not moved</td><td></td><td></td><td></td><td class="lo">fixes</td><td></td><td></td></tr>
+<tr><td>14 RoboTwin multi-object tasks under-varied</td><td></td><td></td><td></td><td class="lo">fixes</td><td></td><td></td></tr>
+<tr><td>Baskets/trays never move (and one-arm robots)</td><td></td><td></td><td></td><td></td><td class="lo">fixes</td><td></td></tr>
+<tr><td>Real arm and can distortion</td><td></td><td></td><td class="md">may help</td><td></td><td></td><td class="md">may help</td></tr>
+</table>
+
+<h2>3. Plan</h2>
+<div class="steps">
+<div class="step"><b>0 · Checkpoint</b>Commit the real-world evidence (phase 1–2 numbers, drivers, verdicts, literature) on <code>real-openarm</code>. Push the branch only if you approve (backup; the RoboTwin baseline is already safe via the tag).</div>
+<div class="step"><b>1 · Switches</b>Every fix behind a config switch, off by default. With all switches off, the code must reproduce v1.3-rc (unit tests + config diff).</div>
+<div class="step"><b>2 · Small fixes</b>F1 + F2 + F3. Cheap proofs (config diff, offline check on 490 episodes), then regenerate Pringles RL and the changed RoboTwin handover tasks only.</div>
+<div class="step"><b>3 · Tag v1.4-rc</b>If step 2 passes: merge into main-pipeline after a full RoboTwin run (~7 h) stays ≥ 49/50. Your Pringles data gets its 13 episodes back.</div>
+<div class="step"><b>4 · Big fix, own branch</b>F4 (then F5) on a sub-branch. RoboTwin results change by design: report them as a new version (v1.5), keep v1.3-rc numbers as the published baseline.</div>
+<div class="step"><b>5 · Calibration</b>F6 last: it touches every setup.</div>
+</div>
+
+<h2>4. Why this order</h2>
+<ul>
+<li><b>Never lose 49/50:</b> the tag is the fallback; each merge needs a full RoboTwin rerun ≥ 49/50, setup 50/50, median time ≤ 600 s, and your eye review of changed tasks.</li>
+<li><b>Small changes are provable cheaply:</b> F1 and F3 can be shown to touch only the intended configs in minutes, before any GPU time.</li>
+<li><b>F4 is a different method version:</b> moving more objects is the right direction (literature standard), but it will lower yield and raise time on 14 tasks. Mixing it with the small fixes would hide which change caused a drop.</li>
+</ul>
+<p class="mut" style="font-size:13px">Not measured yet: how many RoboTwin configs F1 actually changes (needs the code); F4's yield and time impact; whether F6 reduces real distortion.</p>
+</main></body></html>
