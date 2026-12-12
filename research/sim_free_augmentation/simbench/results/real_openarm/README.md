@@ -47,7 +47,7 @@ because 3 cm gives too few candidates). Automatic ghost check: 0/100 flagged. No
 
 ## Problems found
 
-1. **Duplicate can in handover episodes.** All 13 episodes from demos 0 and 8 (group "RL") start with two cans. The left hand's
+1. **Duplicate can in handover episodes** (fixed by F1, see below). All 13 episodes from demos 0 and 8 (group "RL") start with two cans. The left hand's
    grasp after the handover is treated as a second object and left at its old place. The automatic checks pass all 13.
 2. **Only the first grasped object is ever moved** (`sfagen/autoconfig.py:234`, `"object": "obj0"`). Battery: the charger moves,
    the battery never does. Same rule in RoboTwin: 14 of 50 tasks have 2–3 grasped objects and only the first moved, so the
@@ -74,11 +74,29 @@ Literature: [evidence/literature_which_objects_to_vary.md](evidence/literature_w
 | F3 Table-height fallback (only when the table step fails) | problem 3 (partly) | none |
 | F4 Move every grasped object | problem 2 | high (changes 14 tasks by design) |
 | F5 Move release targets (baskets, trays) | problem 2 | high |
-| F6 Lens distortion in the camera fit | problem 3 (partly) | medium (all setups rerun) |
+| F6 Lens distortion in the camera fit | problem 3 (partly) | medium (all setups rerun) — dropped 12-12: not supported by the camera diagnosis |
 
 **Merge rule:** a fix merges into `main-pipeline` only after a full RoboTwin rerun keeps generation ≥ 49/50, setup 50/50,
 median time ≤ 600 s, and the user's eye review of changed tasks passes; then a new version tag. F1–F3 → v1.4-rc. F4–F5 change
 RoboTwin results by design and become a separate version; the v1.3-rc numbers stay the published baseline.
+
+## Progress on the fixes (2026-12-12, evening)
+
+The prioritised TODO list, with ETA and novelty per fix, is [proposal/fix_priorities.html](proposal/fix_priorities.html)
+(the project's canonical TODO; this file is a snapshot). Every step below was registered in
+[evidence/PROTOCOL.md](evidence/PROTOCOL.md) before it ran.
+
+| Step | Result |
+|---|---|
+| **P0-1 = F1 handover identity: fixed** | Cause: in Pringles demos 0 and 8 the left grasp and the right release fall on the same frame, and the release was processed first. Switch `--handover-ties` (off by default) orders the grasp first. 187/187 tests; with the switch on, all 50 RoboTwin tasks and battery parse identically and only Pringles demos 0, 8 change ([evidence/f1_c2_diff.json](evidence/f1_c2_diff.json)). New Pringles episodes: 0/10 with two cans (was 13/13), user eye check passed ([before](figures/f1_before_first_frames.jpg), [after](figures/f1_after_first_frames.jpg)). All 10 come from demo 8: demo 0 had 0/170 candidates pass the speed check. |
+| Camera tilted 10° up (diagnostic) | Negative. The can's box grew from 6×7 to 17×16 cm across and 0/10 episodes passed; the robot model drawn with the fitted camera sits on the real arms, the tilted one does not ([figure](figures/camera_tilt_overlay.jpg)). The pipeline does not use the URDF camera orientation; the fit already corrects it. |
+| Cylinder instead of box for the can (diagnostic) | Positive. Shape forced by hand, size from the pipeline's own box fits (r 3.25 cm, L 17.2 cm), table height unchanged (0.268 m): the box's jagged lid corner and lean are gone in 7/7 pairs ([figure](figures/cylinder_vs_box.jpg)). Object shape is a main cause of the can distortion → P1-6, research first. |
+| **P0-2 camera diagnosis: done, negative** | 10 demos, ~1,200 frames; held-out edge error 2.27 px. Lens model gains 0.005 px, joint-time shifts gain 0.002 px, fast = slow frames, no robot part flagged ([figure](figures/camdiag.png), [numbers](evidence/camdiag_results.json)). A uniform ~2.3 px floor, consistent with mask-edge noise on real video, not a camera error. **F6 (lens) dropped.** |
+| Merge check | The only code change vs `main-pipeline` is F1. Setup step for 50 RoboTwin + 2 real tasks under main / branch-off / branch-on (156 runs, 263 files each): switch off is byte-identical to main for 52/52 tasks; switch on is identical for all 50 RoboTwin tasks and battery ([evidence/merge_check_compare.json](evidence/merge_check_compare.json)). F1 was merged into `main-pipeline` with the switch **off** on that basis; turning it on by default still follows the merge rule above (full RoboTwin rerun). |
+
+Still open: the can is ~2 cm short (17.2 vs 19.4 cm measured) and the table height on real data sits at its upper bound in every
+demo (P0-3); a faded arm next to the right gripper, not explained by the camera; problems 2 and 4–7.
+Scripts for these steps: [drivers/fixes/](drivers/fixes/).
 
 ## Reproduce
 

@@ -1,0 +1,269 @@
+{
+ "rule": "all output files, run-dir prefix replaced, autoconfig.json without its wall-time field",
+ "tasks": {
+  "adjust_bottle": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "beat_block_hammer": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "blocks_ranking_rgb": {
+   "n_files": 9,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "blocks_ranking_size": {
+   "n_files": 7,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "click_alarmclock": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "click_bell": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "dump_bin_bigbin": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "grab_roller": {
+   "n_files": 4,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "handover_block": {
+   "n_files": 4,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "handover_mic": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "hanging_mug": {
+   "n_files": 4,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "lift_pot": {
+   "n_files": 4,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "move_can_pot": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "move_pillbottle_pad": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "move_playingcard_away": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "move_stapler_pad": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "open_laptop": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "open_microwave": {
+   "n_files": 4,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "pick_diverse_bottles": {
+   "n_files": 4,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "pick_dual_bottles": {
+   "n_files": 4,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "place_a2b_left": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "place_a2b_right": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "place_bread_basket": {
+   "n_files": 6,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "place_bread_skillet": {
+   "n_files": 4,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "place_burger_fries": {
+   "n_files": 4,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "place_can_basket": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "place_cans_plasticbox": {
+   "n_files": 4,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "place_container_plate": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "place_dual_shoes": {
+   "n_files": 4,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "place_empty_cup": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "place_fan": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "place_mouse_pad": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "place_object_basket": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "place_object_scale": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "place_object_stand": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "place_phone_stand": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "place_shoe": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "press_stapler": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "put_bottles_dustbin": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "put_object_cabinet": {
+   "n_files": 4,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "rotate_qrcode": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "scan_object": {
+   "n_files": 4,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "shake_bottle": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "shake_bottle_horizontally": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "stack_blocks_three": {
+   "n_files": 7,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "stack_blocks_two": {
+   "n_files": 7,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "stack_bowls_three": {
+   "n_files": 9,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "stack_bowls_two": {
+   "n_files": 7,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "stamp_seal": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "turn_switch": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": []
+  },
+  "pringles_v01": {
+   "n_files": 5,
+   "B_vs_A": [],
+   "C_vs_A": [
+    "autoconfig.json",
+    "cfg_R.yaml",
+    "cfg_RL.yaml"
+   ]
+  },
+  "insertbattery_v03": {
+   "n_files": 4,
+   "B_vs_A": [],
+   "C_vs_A": []
+  }
+ }
+}

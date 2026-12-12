@@ -121,16 +121,19 @@ def camera_frames(m, arms_cfg, keys):
     return out
 
 
-def task_structure(robot, episodes, handover_frames=60, tcps=None, cand=None):
+def task_structure(robot, episodes, handover_frames=60, tcps=None, cand=None, ties_close_first=False):
     """per demo: ordered objects [(arm, grasp_index)] from the gripper events (time order). A close by arm s while arm o holds
     an object that o releases within `handover_frames` is a hand-over: s carries the same object (not a new one).
     With tcps ({demo: {arm: (T, 4, 4)}}) and a dict `cand`, cand[demo][k] = (j, kind) marks new object k as possibly object j
-    of the other arm (R24, sfagen/same_object.py; recon confirms it per demo from the frame-0 image)."""
+    of the other arm (R24, sfagen/same_object.py; recon confirms it per demo from the frame-0 image).
+    ties_close_first (F1, --handover-ties): a close and an open on the same frame are ordered close first, so a release on the
+    frame of the other hand's grasp counts as a hand-over (Pringles demos 0 and 8); by default opens come first."""
     from .same_object import candidate
     pat = {}
     for e, A in episodes.items():
         ev = robot.gripper_events(A)
-        seq = sorted([(t, 1, s) for s, d in ev.items() for t in d["closes"]] + [(t, 0, s) for s, d in ev.items() for t in d["opens"]])
+        seq = sorted([(t, 1, s) for s, d in ev.items() for t in d["closes"]] + [(t, 0, s) for s, d in ev.items() for t in d["opens"]],
+                     key=(lambda x: (x[0], -x[1], x[2])) if ties_close_first else None)
         holding, released, objs, count = {}, {}, [], collections.Counter()
         for t, is_close, s in seq:
             if not is_close:
@@ -139,7 +142,7 @@ def task_structure(robot, episodes, handover_frames=60, tcps=None, cand=None):
                 continue
             gi = count[s]; count[s] += 1; got = None
             for o, k in list(holding.items()):
-                nxt = [x for x in ev[o]["opens"] if x > t]
+                nxt = [x for x in ev[o]["opens"] if x > t or (ties_close_first and x == t)]
                 if o != s and nxt and nxt[0] - t <= handover_frames:
                     got = k; break
             if got is None:
@@ -177,7 +180,8 @@ def main(argv=None):
     acts = {e: np.stack(df[df.episode_index == e].sort_values("frame_index")["action"].to_numpy()).astype(float) for e in eps}
     sts = {e: np.stack(df[df.episode_index == e].sort_values("frame_index")["observation.state"].to_numpy()).astype(float) for e in eps}
     cand = {}
-    pat = task_structure(robot, acts, tcps={e: {s: robot.tcp_from_state(sts[e], s) for s in robot.gripper_events(acts[e])} for e in eps}, cand=cand)
+    pat = task_structure(robot, acts, tcps={e: {s: robot.tcp_from_state(sts[e], s) for s in robot.gripper_events(acts[e])} for e in eps}, cand=cand,
+                         ties_close_first="--handover-ties" in a)
     prompt = str(pd.read_parquet(root / "meta/tasks.parquet").index[0])
     shape = "box"
     imgs = [k for k, v in info["features"].items() if v["dtype"] in ("video", "image")]

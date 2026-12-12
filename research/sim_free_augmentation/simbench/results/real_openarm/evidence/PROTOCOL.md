@@ -141,3 +141,111 @@ Unit realG1 (MemoryMax 54G, 60 min cap), monitor realG1mon. Then: review page (r
   user's RL0 verdict; cause: post-handover left grasp treated as a second object). R episodes show one can.
 - Recommended to the user: train on the 87 R episodes, or wait for the handover-identity fix. Nothing uploaded.
 - 16:51 ghost check: 0/100 fails (finished 16:50). It misses all 13 RL duplicate cans: automatic check blind to this defect class.
+
+## 2026-12-12 USER FINDING + few-shot proposal (not yet registered or run)
+- User: SmolVLA trained on the 10 real Pringles demos (ethanCSL/openarm_pringles_lerobot_real_smolvla_10_v01) succeeded 19/20 real
+  rollouts (ethanCSL/eval_openarm_pringles_real_async_rtc_smolvla_v01); source demos were placed at the test spots (4 corners + middle),
+  so augmenting 10 demos hits a ceiling. Proposal: generate from 1-2 demos, then sweep the number of synthetic episodes.
+- Source positions (recon, robot frame): 5 clusters of 2 = (7,6) (0,1) (4,5) (2,3) corners + (9,8) middle; arena 14.5 x 14.3 cm.
+  Reach with 11 cm cap: N=1 demo 9 covers all source spots within 12.6 cm (bottom corners just outside); N=2 demos 1+4 within 11.8 cm.
+  Demos 0 and 8 have the handover bug (RL group) -> avoided. Figure: fewshot/coverage_topdown.png.
+- Side observation: projecting source positions into the body camera with the rig calibration lands ~5 cm off the cans
+  (fewshot/coverage.png): further sign of the camera / table-height error.
+
+## 2026-12-12 17:50 P0-1 REGISTRATION: F1 handover identity (user approved "solve P01 now")
+- Root cause (measured): in Pringles demos 0 and 8 the left close and the right open fall on the SAME frame (164, 155); in the
+  other 8 demos the right opens 1-4 frames after the left close. task_structure sorts events with opens before closes at equal
+  frames, so the right hand no longer "holds" at the left close -> new object obj1 (group RL) -> duplicate can (13/100 gen100).
+- Fix F1: at equal frames, process closes before opens (a release on the same frame as the other hand's grasp is a hand-over,
+  the boundary case of the existing rule "o releases within 60 frames"). Switch: autoconfig --handover-ties (default OFF).
+- Checks, decided before results:
+  C1 unit test: tie case -> one object; existing non-tie cases unchanged.
+  C2 RoboTwin safety: task_structure patterns + same-object candidates for all 50 RoboTwin datasets with switch ON vs OFF;
+     any change is listed and inspected (expected: none or handover tasks only). No RoboTwin regeneration in this step.
+  C3 Pringles: with switch ON, demos 0 and 8 parse as one object (group R); setup rerun (W=10) into run_f1/, generate N=10
+     from demos 0 and 8 only, eye review page (user) for duplicate cans and distortion. Same gates/QG/flags as phase 2.
+  Pass = C1 pass, C2 no unintended change, C3 0/10 duplicate cans on the user's review. Distortion is graded but not part of F1.
+- correction: the header above says 17:50; it was written at 17:48 (before any F1 code).
+- 17:54 F1 C1 PASS: 187 unit tests OK (new tests/test_handover_ties.py; the test exposed a second boundary: the hand-over rule
+  looked for a release strictly after the grasp frame; same-frame release added under the same switch).
+  C2 PASS: patterns + same-object candidates identical ON vs OFF for all 50 RoboTwin tasks (500 demos) and battery; only change
+  Pringles demos 0, 8: RL -> R (f1/c2_diff.json, f1/c2_diff_dustbin.json). C3: setup with the switch gives one group R [0..9]; generation running.
+- 18:16 F1 C3 result: setup with the switch 3.6 min (recon 161 s), one group R [0..9]. Generation N=10 from demos 0, 8: rc 0,
+  836 s; planned 340, evaluated 236, passed 14 (all from demo 8; demo 0: 0/170, mostly speed/accel). My first-frame check: 0/10 two cans
+  (gen100 RL: 13/13). Distortion still visible (faded right arm at ~1 s, torn can top). Ghost check 0/10. Awaiting the user's eye review.
+
+## 2026-12-12 18:45 DIAGNOSTIC T10 (user request): fitted camera tilted 10 deg up (not a method change)
+- Question: is the oversized / sheared can a camera problem? User observes the real body camera ~10 deg higher than expected.
+- Change: in the work-dir calibration.json only, rotation composed as R_fit @ Rx(theta) so the optical axis looks 10 deg less
+  downward (58.6 -> 48.6 deg below horizontal); position and focal unchanged. Applied after adopt_rig, before reconstruction,
+  so objects/table are rebuilt with the tilted camera. Everything else = F1 run (switch --handover-ties, demos 0+8, same flags/QG).
+- Matched targets: positions_xy_m = the 10 positions selected in the F1 run (f1/gen lazy_selection.json), N=10 (fewer if some
+  fail the unchanged checks). Output tilt/. Compare pairs at the same position by eye (user). A hand-set camera is a diagnostic only.
+- 19:09 T10 correction before launch: the renderer's camera (cfg_R.yaml, pooled rig prior + rig params7) looks 65.3 deg below
+  horizontal, not 58.6 (that number paired the rig params7 with the task-level cfg.yaml prior). T10 therefore = 65.3 -> 55.3 deg.
+  Matched: source demo 8 only, explicit positions_xy_m = the 10 F1-selected targets (same robot motion). Drivers tilt/*.sh.
+- 19:15 T10 attempt 1 (same world targets): the tilted camera moves the reconstructed source-8 can by 4.9 cm (y -0.012 -> -0.061),
+  so the same world targets = different shifts = different motion; 1/10 passed (speed/accel). Not a matched comparison.
+  T10b: targets = F1 shift vectors from source 8 added to the tilted source position (identical robot motion). Generation only, tilt/gen2/.
+- 19:17 T10 result (diagnostic, negative for "camera too low"): with the fitted camera tilted 10 deg up, reconstruction of demo 8
+  fits the can as a 17.0 x 16.2 x 18.0 cm box (fitted camera: 5.9 x 7.4 x 18.2 cm; real can diameter ~7.5 cm); generation T10b
+  (identical F1 shifts) 0/10 pass (speed ratio up to 3.8 vs 1.2 with the fitted camera); attempt 1 1/10. Overlay tilt/overlay.jpg:
+  robot-model points with the fitted camera lie on the real arms, with the tilted camera ~100 px off. Conclusion: the fit already
+  finds a camera close to the real one; the user's ~10 deg difference is vs the URDF camera frame, whose orientation the pipeline
+  does not use. The oversized can is not explained by a 10 deg camera tilt. Open causes: residual 2.64 px, table-height fallback,
+  box enclosure. No episodes to show (none passed).
+
+## 2026-12-12 19:47 DIAGNOSTIC CYL (user request): cylinder proxy for the Pringles can, size from the pipeline's own fits
+- Question: is the oversized / sheared / jagged can caused by the box proxy shape? User's tape measurement is NOT used.
+- Change: cfg_R objects.obj0.proxy = {type: cylinder, radius: 0.0325, length: 0.172}: radius = mean of the median F1 box
+  widths (6.7, 6.3 cm) / 2, length = median F1 box height, over the 10 F1 source demos. The shape choice is forced by hand
+  (diagnostic only; P1-6 would choose automatically). Known confound: the existing cylinder path fits the table height jointly
+  with the pose, and the setup's table stage runs for cylinder configs, so table height also changes; recorded, not separable here.
+- Matched: F1 run otherwise (switch --handover-ties), source demo 8, targets = F1 shift vectors added to the new source-8 position.
+- Read-out: user eye comparison of new vs F1 pairs; record cylinder silhouette IoU and table z.
+- 20:03 CYL result: setup rc 0 (table z 0.2677 in both runs, cylinder silhouette IoU 0.66-0.80 over 10 demos; the table confound
+  did not materialise). Source-8 can moved 0.4 cm. Generation 7/10 passed (3 speed/accel, the same rule), all shifts identical
+  to the F1 pairs (checked in sfa_provenance). My visual check of 7 pairs: the box's jagged corner at the lid and the lean are
+  gone with the cylinder, outline round, can looks closer to real size. Awaiting the user's eye review (cyl/review/compare.html).
+  Indicates the proxy shape is a main cause of the can distortion. RoboTwin effect untested.
+
+## 2026-12-12 20:19 REGISTRATION P0-2 camera diagnosis (CAMDIAG; analysis only, pipeline code unchanged)
+- Question: why the rig A camera fit leaves 2.64 px held-out contour error (RoboTwin 1.25), and whether the cause is
+  (L) lens distortion, (T) camera/joint timing, (M) robot model vs real arm. Camera angle already ruled out (T10).
+- Data: rig camera = rig/calibration.json params7 on the rig cfgs' shared guess. Arm masks rebuilt exactly as rig_calib does
+  (calibrate._recon_job, masks_only, photometric lag, every 4th frame, agreed contour: agree 0.3, half 8).
+  Fit split = the 6 rig_calib demos (battery 0,1,2; Pringles RL 0, 8; R 1). Held-out = battery 4, 6; Pringles R 3, 5.
+- Metric: mean distance (px) from the projected robot's outer contour points to the nearest real arm-mask edge, points within
+  10 px (x W/640), objects' neighbourhood and image border excluded (as the fit).
+- L: refit on the fit split with the same 3-iteration nearest-edge ICP, (a) pose + focal vs (b) pose + focal + k1, k2
+  (+ (c) principal point). L is a cause if (b) lowers the HELD-OUT mean by >= 0.3 px and >= 10 % vs (a).
+- T: joint states re-sampled at offsets d in {-2,-1,-0.5,0,+0.5,+1,+2} frames around the fitted lag. T is a cause if the
+  best d lowers the held-out mean by >= 0.3 px vs d = 0, or if at d = 0 the fastest quarter of frames has >= 1.5x the
+  error of the slowest quarter.
+- M: per robot geometry (>= 500 points): M is a candidate if a geometry's mean is >= 2x the median of geometry means on BOTH
+  splits; those parts are listed.
+- Outputs camdiag/: results.json, figures; no pipeline change, no generation. Fixes chosen only after this result.
+- 20:31 CAMDIAG result (registered rules applied, no change after seeing data): 10 demos, 1,230 frames, ~1.5 M contour points.
+  Mean edge error 2.27 px held-out (2.25 fit). L: pose+focal refit 2.341 -> +k1,k2 2.337 (gain 0.005 px; +principal point
+  2.309) -> NOT a cause. T: shifts -2..+2 frames 2.27-2.29 px (best +0.5, gain 0.002 px); fast/slow quarter 1.00 -> NOT a
+  cause. M: 16 parts 1.68-2.76 px (median 2.24, flag line 4.5) -> none flagged. Image map 1.7-3.0 px with no edge growth.
+  Reading: a uniform ~2.3 px floor, consistent with mask-edge noise on real compressed/blurred video (or a uniform silhouette
+  offset; the unsigned metric cannot separate them), not a camera-model error. F6 (lens) not supported. No camera fix.
+  Figure camdiag/camdiag.png, numbers camdiag/out/results.json.
+
+## 2026-12-12 21:02 REGISTRATION MERGE CHECK (real-openarm -> main-pipeline)
+- Inventory: the only pipeline-code difference vs origin/main-pipeline (3940f91 = merge base) is F1 in sfagen/autoconfig.py
+  (+ tests/test_handover_ties.py), uncommitted; the 29 committed files are results/evidence/docs only. Diagnostics (T10, CYL,
+  CAMDIAG) live in artifacts/, not in the pipeline.
+- Check: autoconfig for all 50 RoboTwin tasks + the 2 real tasks with (A) main-pipeline code (git archive 3940f91),
+  (B) branch code switch OFF, (C) branch code switch ON; every output file compared after replacing the run-directory prefix.
+  Unit tests on the branch code.
+- Rules: merge with the switch OFF (default) only if B == A for all 52 tasks and tests pass. C may differ from A only in
+  tasks whose demos have a same-frame close/open; any other difference blocks turning the switch on. Turning the switch ON by
+  default stays under the original merge rule (full RoboTwin rerun + eye review), not decided here.
+- 21:05 MERGE CHECK result: unit tests 187/187 OK (branch code). 156 autoconfig runs rc 0. 263 output files per variant
+  compared (run-dir prefix replaced; autoconfig.json without its wall-time field "seconds", the only field that differed):
+  B (switch OFF) == A (main-pipeline) for 52/52 tasks. C (switch ON) == A for all 50 RoboTwin tasks and battery; only
+  pringles_v01 differs (groups R [1-7, 9] + RL [0, 8] -> one group R [0-9]). Rule met for merging with the switch OFF.
+  Turning the switch ON by default: configs identical for all RoboTwin tasks, decision left to the user (original rule = full rerun).
+  merge_check/compare.json, rc.txt, logs.
