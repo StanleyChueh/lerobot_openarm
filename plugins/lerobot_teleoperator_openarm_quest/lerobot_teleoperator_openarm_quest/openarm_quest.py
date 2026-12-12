@@ -72,6 +72,7 @@ class OpenArmQuest(Teleoperator):
             ik_args=cfg.ik_args,
             ik_hz=cfg.ik_hz,
             smoothing=(cfg.smoothing_min_cutoff, cfg.smoothing_beta, cfg.smoothing_d_cutoff),
+            smoothing_delay_s=cfg.smoothing_delay_s,
             max_joint_speed=cfg.max_joint_speed,
             return_speed=cfg.return_speed,
             glitch_speed_mps=cfg.glitch_speed_mps,
@@ -80,13 +81,17 @@ class OpenArmQuest(Teleoperator):
             ik_jump_rad=cfg.ik_jump_rad,
             max_lead_rad=cfg.max_lead_rad,
             pose_fresh_s=cfg.pose_fresh_s,
+            precision_scale=cfg.precision_scale,
+            precision_min_cutoff=cfg.precision_min_cutoff,
+            stick_twist_speed=cfg.stick_twist_speed,
             held_command=self._robot_held_command,
             robot_fault=ROBOT_STATE.fault,
             on_episode_key=self._press_episode_key,
         )
         print(
             "[openarm_quest] connected. X = start driving; 2nd X = return home, then save; Y = discard +"
-            " return home; triggers = grippers",
+            " return home; A = precision (slow), A again = screw lock, B = normal; stick left/right = twist gripper (screwdriver);"
+            " grip = clutch; triggers = grippers",
             flush=True,
         )
 

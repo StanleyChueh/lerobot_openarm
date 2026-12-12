@@ -355,6 +355,8 @@ class StatusBoard:
             line = f"**Quest:** {style}"
             if teleop["state"] == "PAUSED" and teleop["reason"]:
                 line += f"  \n reason: {teleop['reason']}"
+            elif teleop["state"] == "LIVE" and teleop["reason"]:  # "precision x0.25" (A); B = normal
+                line += f" · **{teleop['reason'].upper()}**"
             lines.append(line)
             if teleop["message"]:
                 lines.append(f"teleop says: *{teleop['message']}*")

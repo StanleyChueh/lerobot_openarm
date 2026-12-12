@@ -124,6 +124,10 @@ Run the same command again to continue the local dataset (only a local copy is c
 | **1st X** | `HELD` | start recording (`LIVE`) |
 | **2nd X** | `LIVE` | return home slowly, then save the episode |
 | **Y** | `LIVE` / `PAUSED` / `HELD` (episode open) | discard the episode and return home |
+| **A** | `LIVE` | precision mode: hand motion scaled ×0.25 (`--teleop.precision_scale`), tremor filtered harder (`--teleop.precision_min_cutoff`) |
+| **2nd A** | `LIVE` (precision) | screw lock: only twist about / push along each gripper's axis (still ×0.25) |
+| **B** | `LIVE` | back to normal 1:1 motion (each `X` start is also normal) |
+| **Grip** (hold) | `LIVE` | clutch: that arm holds while the hand moves; release to follow on from there (ratchet a screw) |
 | **Triggers** | `LIVE` | close the grippers |
 
 Check the recorded data:

@@ -26,6 +26,17 @@ Buttons:
      is: no episode starts from a wrong pose, whatever the previous one did.
   Y  LIVE / PAUSED / HELD in episode: "discard the episode" at once, then RETURNING (or, already home, the
      grippers open). Ignored otherwise.
+  A  LIVE: PRECISION mode -- hand motion (position and rotation) is scaled by precision_scale and the hand
+     pose filtered harder (precision_min_cutoff), for fine, contact-rich work (insertion). A again: SCREW
+     lock -- on top of that, only the twist about and the push along each gripper's own axis are followed.
+     B: back to normal (1:1). Each switch re-anchors both hands where they are, so the arm does not jump.
+     Every X -> LIVE starts at normal.
+  Grip (middle finger) held, LIVE: CLUTCH -- that arm holds still while the hand moves; on release it follows
+     on from where the hand is then. Ratchet a screw: twist, grip, twist back, release, twist again.
+  Thumbstick left / right, LIVE: SCREWDRIVER -- that gripper twists about its own axis (the IK moves whatever
+     joints that needs), its position held, the hand free meanwhile (as in the clutch); right = clockwise seen
+     from behind the gripper (from above when it points down), speed by how far it is pushed, stopping where a
+     joint limit stops it. On release the arm follows on from where the hand is.
   Triggers drive the grippers, LIVE only.
 
 Safety, and why each is needed:
@@ -81,6 +92,7 @@ from .quest_input import (
     VALID_OK,
     JsonUdpReceiver,
     OneEuroPoseSmoother,
+    PoseDelayBuffer,
     mapped_controller_poses,
     reference_pose,
 )
@@ -94,6 +106,9 @@ RETURN_LAG_WAIT_S = 1.0  # ... but only this long: a robot that runs and still c
 ARM = np.r_[0:7, 8:15]  # driver-vector indices of the 14 arm joints (7 and 15 are the fingers)
 GRIP = {"right": 7, "left": 15}
 VALID_KEY = {"right": "vr", "left": "vl"}
+GRIP_KEY = {"right": "rg", "left": "lg"}
+STICK_KEY = {"right": "rsx", "left": "lsx"}  # thumbstick left/right -> screwdriver
+STICK_DEADZONE = 0.15
 STATE_CODE = {HELD: 0, LIVE: 1, RETURNING: 2, PAUSED: 3}
 _POSE = ("x", "y", "z", "qw", "qx", "qy", "qz")
 _JOINTS = [f"{s}{i}" for s in ("r", "l") for i in (*range(1, 8), "g")]  # driver16 order
@@ -117,17 +132,60 @@ def _gripper_endpoints(model: mujoco.MjModel, side: str) -> tuple[float, float]:
     return (lo, hi) if abs(lo) > abs(hi) else (hi, lo)
 
 
-def _anchored_pose(base: np.ndarray, anchor: np.ndarray, current: np.ndarray) -> np.ndarray:
-    """p = p_base + (p_ctrl - p_anchor), R = R_base * (R_anchor^-1 * R_ctrl) (ik.py)."""
+def _anchored_pose(base: np.ndarray, anchor: np.ndarray, current: np.ndarray, scale: float = 1.0,
+                   screw: bool = False, rigid: bool = False) -> np.ndarray:
+    """p = p_base + s (p_ctrl - p_anchor), R = R_base * (R_anchor^-1 * R_ctrl)^s (ik.py; s = motion scale).
+    screw: keep only the motion along, and the twist about, the gripper axis (EE local z).
+    rigid (tracked bare hands): R = (R_ctrl * R_anchor^-1)^s * R_base -- the gripper turns as if held rigidly in
+    the hand as it was at the anchor, whatever the hand's own axes are (a controller's are made to match the EE's)."""
     delta_quat, inv_anchor, quat = np.empty(4), np.empty(4), np.empty(4)
     mujoco.mju_negQuat(inv_anchor, np.asarray(anchor[3:7], dtype=np.float64))
-    mujoco.mju_mulQuat(delta_quat, inv_anchor, np.asarray(current[3:7], dtype=np.float64))
+    if rigid:  # the world-frame turn, expressed in the base EE frame: R_base^-1 (R_ctrl R_anchor^-1) R_base
+        world, inv_base, b = np.empty(4), np.empty(4), np.asarray(base[3:7], dtype=np.float64)
+        mujoco.mju_mulQuat(world, np.asarray(current[3:7], dtype=np.float64), inv_anchor)
+        mujoco.mju_negQuat(inv_base, b)
+        mujoco.mju_mulQuat(quat, inv_base, world)
+        mujoco.mju_mulQuat(delta_quat, quat, b)
+    else:
+        mujoco.mju_mulQuat(delta_quat, inv_anchor, np.asarray(current[3:7], dtype=np.float64))
+    delta_p = np.asarray(current[:3], dtype=np.float64) - np.asarray(anchor[:3])
+    if screw:
+        # shortcut: openarm's fingers lie on the EE site's local z (measured, both arms); derive it from the
+        # model if another gripper is used.
+        mat = np.empty(9)
+        mujoco.mju_quat2Mat(mat, np.asarray(base[3:7], dtype=np.float64))
+        axis = mat.reshape(3, 3)[:, 2]
+        delta_p = (delta_p @ axis) * axis
+        delta_quat[1:3] = 0.0  # swing-twist: (w, 0, 0, z) is the twist about local z
+        mujoco.mju_normalize4(delta_quat)
+    if scale != 1.0:  # same axis, angle * scale
+        rotvec = np.empty(3)
+        mujoco.mju_quat2Vel(rotvec, delta_quat, 1.0)
+        delta_quat[:] = (1.0, 0.0, 0.0, 0.0)
+        mujoco.mju_quatIntegrate(delta_quat, rotvec, scale)
     mujoco.mju_mulQuat(quat, np.asarray(base[3:7], dtype=np.float64), delta_quat)
     mujoco.mju_normalize4(quat)
     pose = np.empty(7, dtype=np.float32)
-    pose[:3] = np.asarray(base[:3]) + (np.asarray(current[:3]) - np.asarray(anchor[:3]))
+    pose[:3] = np.asarray(base[:3]) + scale * delta_p
     pose[3:7] = quat
     return pose
+
+
+def _twisted(pose: np.ndarray, angle: float) -> np.ndarray:
+    """`pose` turned by `angle` (rad) about its own tool direction (EE local -z, wrist -> tip)."""
+    out = np.asarray(pose, dtype=np.float64).copy()
+    quat = np.empty(4)
+    mujoco.mju_mulQuat(quat, out[3:7], np.array([np.cos(angle / 2), 0.0, 0.0, -np.sin(angle / 2)]))
+    out[3:7] = quat
+    return out.astype(np.float32)
+
+
+def _twist_angle(start: np.ndarray, pose: np.ndarray) -> float:
+    """How far `pose` is twisted about `start`'s tool direction (the inverse of _twisted), in (-pi, pi]."""
+    inv, rel = np.empty(4), np.empty(4)
+    mujoco.mju_negQuat(inv, np.asarray(start[3:7], dtype=np.float64))
+    mujoco.mju_mulQuat(rel, inv, np.asarray(pose[3:7], dtype=np.float64))
+    return float(-2.0 * np.arctan2(rel[3] * np.sign(rel[0] or 1.0), abs(rel[0])))  # q ~ -q: keep w >= 0
 
 
 def _pose_jump(a: np.ndarray, b: np.ndarray) -> tuple[float, float]:
@@ -158,6 +216,7 @@ class QuestIKDriver:
         ik_args: str,
         ik_hz: float,
         smoothing: tuple[float, float, float],
+        smoothing_delay_s: float = 0.0,
         max_joint_speed: float,
         return_speed: float,
         glitch_speed_mps: float,
@@ -166,6 +225,9 @@ class QuestIKDriver:
         glitch_pause_count: int = 3,
         max_lead_rad: float,
         pose_fresh_s: float,
+        precision_scale: float = 0.25,
+        precision_min_cutoff: float = 1.0,
+        stick_twist_speed: float = 0.0,
         held_command=None,
         robot_fault=None,
         on_episode_key=None,
@@ -183,6 +245,15 @@ class QuestIKDriver:
         self.ik_jump_rad = ik_jump_rad
         self.max_lead_rad = max_lead_rad
         self.pose_fresh_s = pose_fresh_s
+        self.precision_scale = precision_scale
+        self.precision_min_cutoff = precision_min_cutoff
+        self.stick_twist_speed = stick_twist_speed
+        self._stick: dict[str, dict | None] = {s: None for s in SIDES}  # stick twist in progress, per arm
+        self._smoothing = smoothing
+        self._scale = 1.0  # hand-to-EE motion scale: 1.0 normal, precision_scale after A (LIVE)
+        self._screw = False  # 2nd A: screw lock (see _anchored_pose)
+        self._rigid = False  # the packets are tracked bare hands ("rigid"), latched on X (see _anchored_pose)
+        self._clutched = {s: False for s in SIDES}  # grip held: that arm holds still
         # held_command() -> driver16 the robot last executed (or None); robot_fault() -> str | None;
         # on_episode_key("right" | "left"). All optional, so the driver also runs without a robot.
         self._held_command = held_command or (lambda: None)
@@ -207,6 +278,7 @@ class QuestIKDriver:
             self.home_driver[GRIP[s]] = self.grip[s][0]
 
         self._smoothers = {s: OneEuroPoseSmoother(*smoothing) for s in SIDES}
+        self._delays = {s: PoseDelayBuffer(smoothing_delay_s) for s in SIDES}
         self._state = HELD
         self._reason = ""
         TELEOP_STATE.publish(HELD, "")
@@ -381,7 +453,18 @@ class QuestIKDriver:
                 self._lost[side] = True
                 self.kin.set_target(side, self._last_target[side])  # the solver needs both arms' targets
                 continue
-            if self._lost[side]:
+            if float(msg.get(GRIP_KEY[side], 0.0) or 0.0) > 0.5:  # clutch: the arm holds, the hand moves freely
+                if not self._clutched[side]:
+                    self._clutched[side] = True
+                    self._log(f"{side} grip: CLUTCH -- that arm holds; release the grip to follow on from there.")
+                self.kin.set_target(side, self._last_target[side])
+                continue
+            if self._stick_turn(side, msg, dt):
+                continue
+            if self._clutched[side]:
+                self._clutched[side] = False
+                self._clutch(side, pose, now, base=self._last_target[side])
+            elif self._lost[side]:
                 # Onto the target the IK is already tracking for this arm, so the solver sees no step.
                 self._clutch(side, pose, now, base=self._last_target[side])
                 self._log(f"{side} controller tracked again -- re-anchored where it reappeared, no jump.")
@@ -409,10 +492,13 @@ class QuestIKDriver:
             if new_packet:
                 self._last_raw[side] = pose
                 self._last_raw_t[side] = packet_t
-            smoothed = self._smoothers[side].smooth(now, pose)
+                self._delays[side].push(packet_t, msg_t, pose)
+            smoothed = self._smoothers[side].smooth(now, self._delays[side].sample(now, pose))
             if DIAG.enabled:
-                self._diag_raw[side] = _anchored_pose(self._base[side], self._anchor[side], pose)
-            self._last_target[side] = _anchored_pose(self._base[side], self._anchor[side], smoothed)
+                self._diag_raw[side] = _anchored_pose(self._base[side], self._anchor[side], pose, self._scale, self._screw,
+                                                      self._rigid)
+            self._last_target[side] = _anchored_pose(self._base[side], self._anchor[side], smoothed, self._scale,
+                                                    self._screw, self._rigid)
             self.kin.set_target(side, self._last_target[side])
 
         if not self.kin.ready():
@@ -460,6 +546,35 @@ class QuestIKDriver:
             [t0, tick_s, step_s, STATE_CODE[self._state], float(self._diag_new_packet)],
             *targets, self._diag_ik, cmd]))
 
+    def _stick_turn(self, side: str, msg: dict, dt: float) -> bool:
+        """Thumbstick left / right: twist this gripper about its own axis like an electric screwdriver; the IK
+        moves whatever joints that needs. The arm's position holds and the hand is free meanwhile (re-anchored
+        on release, as after the grip clutch). True while it turns."""
+        x = float(msg.get(STICK_KEY[side], 0.0) or 0.0)
+        if abs(x) <= STICK_DEADZONE or not self.stick_twist_speed or self._ik_prev is None:
+            self._stick[side] = None
+            return False
+        step = self.stick_twist_speed * np.sign(x) * min((abs(x) - STICK_DEADZONE) / (1.0 - STICK_DEADZONE), 1.0) * dt
+        st = self._stick[side]
+        if st is None:
+            st = self._stick[side] = {"start": self._last_target[side].copy(), "theta": 0.0, "stuck": 0}
+            done = 0.0
+        else:
+            # Twist from how far the arm HAS turned (IK result), not from the last target: at a joint limit
+            # the target stays one step ahead instead of winding up past it.
+            right, left = self.kin.fk_bimanual(self._ik_prev[0:8], self._ik_prev[8:16])
+            raw = _twist_angle(st["start"], right if side == "right" else left)
+            done = st["theta"] + (raw - st["theta"] + np.pi) % (2 * np.pi) - np.pi  # unwrapped
+            st["stuck"] = st["stuck"] + 1 if abs(done - st.get("done", done - step)) < 0.25 * abs(step) else 0
+            if st["stuck"] == int(0.2 * self.ik_hz):
+                self._log(f"{side} stick: the gripper cannot twist further this way (joint limit) -- twist back,"
+                          " or ratchet: open, twist back, close.")
+        st["done"], st["theta"] = done, done + step
+        self._last_target[side] = _twisted(st["start"], st["theta"])
+        self.kin.set_target(side, self._last_target[side])
+        self._clutched[side] = True  # on release: re-anchor where the hand is then
+        return True
+
     def _check_reach(self, result: np.ndarray, now: float) -> None:
         """Say so (terminal + rerun panel) when an arm cannot follow its target: the IK stops short at a
         joint limit, or slows at a straight-arm / aligned-wrist (singular) pose. Display only."""
@@ -498,8 +613,22 @@ class QuestIKDriver:
                     self._start_return("Y", save=False)
             else:
                 self._log(f"Y ignored: nothing to discard while {self._state}.")
+        elif name in ("a", "b"):
+            # A: normal -> precision -> screw lock; B: normal.
+            mode = ("screw" if self._scale != 1.0 else "precision") if name == "a" else "normal"
+            if self._state != LIVE or mode == self._mode():
+                return
+            self._set_mode(mode)
+            # Re-anchor each tracked hand where it is, onto the target the IK already tracks: no jump.
+            for side in SIDES:
+                if not self._lost[side] and not self._clutched[side] and self._last_raw[side] is not None:
+                    self._clutch(side, self._last_raw[side], now, base=self._last_target[side])
+            self._set_state(LIVE, "" if mode == "normal" else f"{mode} x{self._scale:g}")
+            self._log({"precision": f"A: PRECISION -- hand motion x{self._scale:g}; A again = screw lock, B = normal.",
+                       "screw": "A: SCREW lock -- only twist about / push along the gripper axis; B = normal.",
+                       "normal": "B: normal motion (x1)."}[mode])
         elif name != "x":
-            return  # A / B: no function
+            return
         elif self._state == HELD:
             if self._episode_hold or self.x_allowed():
                 self._go_live(msg, fresh, now)
@@ -511,6 +640,18 @@ class QuestIKDriver:
             self._start_return("X (recover)", save=False, recover=True)
         else:  # RETURNING
             self._log("X ignored: still returning home -- wait for HELD.")
+
+    def _mode(self) -> str:
+        return "normal" if self._scale == 1.0 else "screw" if self._screw else "precision"
+
+    def _set_mode(self, mode: str) -> None:
+        """Motion scale, screw lock and pose filter for a mode; the caller re-anchors the hands."""
+        self._scale = 1.0 if mode == "normal" else self.precision_scale
+        self._screw = mode == "screw"
+        min_cutoff, beta, d_cutoff = self._smoothing
+        if mode != "normal":
+            min_cutoff = self.precision_min_cutoff
+        self._smoothers = {s: OneEuroPoseSmoother(min_cutoff, beta, d_cutoff) for s in SIDES}
 
     def _home_error(self) -> str | None:
         """Why the MEASURED arm is not at its commanded (home) pose, or None (also None without a robot)."""
@@ -549,6 +690,7 @@ class QuestIKDriver:
                 return
         # Latch the reference from THIS packet; every pose until the next reset is relative to it.
         self._ref = reference_pose(msg)
+        self._rigid = bool(msg.get("rigid"))
         raw = dict(zip(SIDES, mapped_controller_poses(msg, self._ref)))
         if any(raw[s] is None for s in SIDES):
             self._log("X ignored: a controller pose is missing from the packet.")
@@ -556,6 +698,8 @@ class QuestIKDriver:
         with self._lock:
             cmd = self._command.copy()
         self.kin.sync(cmd)  # the IK starts exactly at the joints being shipped
+        self._set_mode("normal")  # every start is at normal; A for precision
+        self._clutched = {s: False for s in SIDES}
         for side in SIDES:
             self._clutch(side, raw[side], now, cmd)
             self._gripper[side] = float(cmd[GRIP[side]])
@@ -581,6 +725,7 @@ class QuestIKDriver:
         self._anchor[side] = np.asarray(pose, dtype=np.float64)
         self._smoothers[side].reset()
         self._smoothers[side].smooth(now, pose)
+        self._delays[side].reset()  # playback restarts at this pose, so the anchor sees no step
         self._last_raw[side] = pose
         self._last_raw_t[side] = None  # no speed check against the packet before the anchor
         self._last_target[side] = self._base[side].astype(np.float32)

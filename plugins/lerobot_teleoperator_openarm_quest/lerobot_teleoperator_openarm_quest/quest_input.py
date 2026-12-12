@@ -205,6 +205,44 @@ def _slerp_quat(q1: np.ndarray, q2: np.ndarray, alpha: float) -> np.ndarray:
     return s0 * q1 + s1 * q2
 
 
+class PoseDelayBuffer:
+    """Plays a controller pose back delay_s late, interpolated between packets by the headset clock ("t").
+
+    The Quest skips frames in bursts (110-250 ms holes, a few per second, diag_report). Following the newest
+    pose stops the arm in each hole and rushes it after: a jerk. Played back late, the hole is a straight line.
+    """
+
+    def __init__(self, delay_s: float):
+        self.delay_s = delay_s
+        self.reset()
+
+    def reset(self) -> None:
+        self._packets: collections.deque = collections.deque()  # (packet_t, pose)
+        self._offset: float | None = None  # arrival - packet_t on the fastest path seen since reset
+
+    def push(self, packet_t: float, arrival: float, pose: np.ndarray) -> None:
+        if self.delay_s <= 0 or (self._packets and packet_t <= self._packets[-1][0]):
+            return
+        # shortcut: clock drift headset vs PC is not tracked (~ms per minute); reset() on every anchor covers it.
+        off = arrival - packet_t
+        self._offset = off if self._offset is None else min(self._offset, off)
+        self._packets.append((packet_t, np.asarray(pose, dtype=np.float64)))
+
+    def sample(self, now: float, default: np.ndarray) -> np.ndarray:
+        """The pose at headset time (now - delay); `default` when off or empty, the newest one past the end."""
+        if self.delay_s <= 0 or not self._packets:
+            return default
+        t, pk = now - self._offset - self.delay_s, self._packets
+        while len(pk) > 1 and pk[1][0] <= t:
+            pk.popleft()
+        (t0, p0) = pk[0]
+        if len(pk) == 1 or t <= t0:
+            return p0.astype(np.float32)
+        t1, p1 = pk[1]
+        a = (t - t0) / (t1 - t0)
+        return np.array([*(p0[:3] + a * (p1[:3] - p0[:3])), *_slerp_quat(p0[3:7], p1[3:7], a)], dtype=np.float32)
+
+
 class OneEuroPoseSmoother:
     """1 Euro Filter on position (adaptive cutoff) and rotation (SLERP)."""
 

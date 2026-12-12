@@ -37,6 +37,10 @@ class OpenArmQuestConfig(TeleoperatorConfig):
     smoothing_min_cutoff: float = 2.0
     smoothing_beta: float = 5.0
     smoothing_d_cutoff: float = 1.5
+    # Play the controller poses back this late (s), interpolated by the headset clock, so the Quest's frame
+    # holes (110-250 ms, a few per second) become straight lines instead of a stop-and-rush jerk. Adds this
+    # much lag; 0 = follow the newest packet (the old behaviour).
+    smoothing_delay_s: float = 0.15
 
     # Safety (see ik_driver.py's module docstring for why each exists).
     # The shipped joint command moves at most this fast (rad/s); keep it below the robot's max_joint_speed.
@@ -64,6 +68,19 @@ class OpenArmQuestConfig(TeleoperatorConfig):
     # 0.3: the Quest Pro on this lab's Wi-Fi holds its packets back 120-250 ms a few times a second (diag_report);
     # at 0.15 every such hole re-anchored the hand and the motion made during it was lost (50x in 27 s).
     pose_fresh_s: float = 0.3
+
+    # A (while LIVE): hand motion -> EE motion scaled by this, position and rotation, for fine contact-rich
+    # work (insertion, screwing); A again: screw lock (gripper-axis twist + push only); B: back to 1:1.
+    # 0.25: a 4 cm hand move = 1 cm of EE, tremor shrinks alike.
+    precision_scale: float = 0.25
+    # The hand-pose filter's resting cutoff (Hz) in precision / screw mode, in place of smoothing_min_cutoff:
+    # the motion there is slow, so more lag is acceptable for less tremor.
+    precision_min_cutoff: float = 1.0
+    # Thumbstick left / right (LIVE): that gripper twists about its own axis like an electric screwdriver (the IK
+    # moves whatever joints it needs; position held) at up to this speed (rad/s) at full push. Right = clockwise
+    # seen from behind the gripper (from above when it points down); negative swaps the directions, 0 = off.
+    # 1.0: the screw_nut_real_v00 demos twisted 0.55 rad/s median, 1.0 at p90, in 0.3-0.9 rad strokes.
+    stick_twist_speed: float = 1.0
 
     # lerobot-record: the Quest's save (2nd X, applied when the arms are home) and discard (Y) end the
     # episode, straight through lerobot-record's own event flags (record_gate.py) -- no key presses. False:
