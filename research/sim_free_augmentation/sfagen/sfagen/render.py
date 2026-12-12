@@ -60,6 +60,43 @@ def _box(mask, m, H, W):
     return max(ys[0] - m, 0), min(ys[-1] + m + 1, H), max(xs[0] - m, 0), min(xs[-1] + m + 1, W)
 
 
+def r60_plate(rec, cfg):
+    """R60 plate (Amendment 4/4b): own plate; R59 B where this demo never saw the pixel free (D = its free median is NaN) or
+    where B agrees with D locally (15 px box mean of max-channel |B - D| <= 12); the same-demo vacated plate V inside each
+    object's start footprint where observed.
+    -> (plate float32 (H, W, 3), trusted (H, W) bool = V or agreeing B)."""
+    from .vacated_plate import footprint, vacated_plate
+    own = getattr(rec, "plate_own", rec.plate).astype(np.float32); P = own.copy(); trust = np.zeros(own.shape[:2], bool); gk = {}
+    fill = np.zeros_like(trust)
+    if cfg.get("rig_background"):   # 4b: the own plate is evidence only where this demo saw the pixel free (D finite)
+        from pathlib import Path
+        from .rig_background import demo_free_median
+        B = np.load(cfg["rig_background"]).astype(np.float32); okB = np.isfinite(B[..., 0])
+        pf = Path(cfg["rig_background"]).parent / "rigbg_parts" / f"{rec.ctx.config_path.stem}_ep{rec.e}.npy"
+        if cfg.get("geo_free_median"):   # R61: D excludes URDF robot + object silhouettes (SAM misses never enter it);
+            from .vacated_plate import geo_free_median   # D is the plate where it disagrees with B; B there is untrusted
+            r61 = {"min_frac": 0, "robot_dil": 61}   # R61: URDF arm margin 61 px (its silhouette lags a moving arm)
+            gk = {**r61, **cfg.get("geo_V", {})}; D = geo_free_median(rec, **{**r61, **cfg.get("geo_D", {})}); seen = np.isfinite(D[..., 0]); d = np.where(seen, np.abs(B - D).max(2), 0); d[~okB] = 255
+            agree = okB & (cv2.blur(d, (15, 15)) <= 12); P[seen] = D[seen]; useB = agree | (okB & ~seen)
+            P[useB] = B[useB]; trust |= agree & seen; fill = okB & ~seen   # B as a hole fill: no evidence from this demo
+        else:
+            D = np.load(pf).astype(np.float32) if pf.exists() else demo_free_median(rec)
+            seen = np.isfinite(D[..., 0]); d = np.where(seen, np.abs(B - D).max(2), 0); d[~okB] = 255
+            agree = okB & ((cv2.blur(d, (15, 15)) <= 12) | ~seen); P[agree] = B[agree]; trust |= agree
+    fa = (rec.fw or (0, rec.T))[0]; v_all = np.zeros_like(trust)
+    for k in range(len(rec.objects)):
+        V, _ = vacated_plate(rec, fa, [k], footprint(rec, fa, [k]), **(gk if cfg.get("geo_free_median") else {}))
+        v = np.isfinite(V[..., 0]) & ~v_all
+        P[v] = V[v]; v_all |= v
+    oz = np.zeros_like(trust)   # moved objects' own start zone (mesh silhouette U SAM mask, small dilation): keep B there
+    for k in range(len(rec.objects)):   # for mask growth, so object parts SAM missed are still caught (click_alarmclock R0)
+        oz |= footprint(rec, fa, [k], int(cfg.get("mask_obj_dil", 31)))
+    rec.__dict__["plate_fill"] = (fill & ~v_all & ~oz) if cfg.get("geo_free_median") else np.zeros_like(trust)
+    if cfg.get("trust_fill_oz"):   # dev: B fill in a moved object's own start zone feeds the effect mask (R59 there): the only
+        trust |= fill & oz   # demo evidence at a spot the object never leaves is the object itself (grab_roller LR4, place_fan L8)
+    return P, trust | v_all
+
+
 def _nanmedian0(st, rows, chunk=1 << 15):
     """torch.nanmedian(st[rows].float(), 0).values computed per block of points (columns): a median selects an element per
     column, so the result is identical; the peak memory is one block instead of the whole float copy (S2o: CUDA OOM with
@@ -94,10 +131,17 @@ class Renderer:
         self.rig_bg = None
         if cfg.get("rig_background"):   # R59: cross-demo empty table as the plate, iff consistent with this demo
             from .rig_background import consistency
-            B = np.load(cfg["rig_background"]); c = consistency(B, rec.plate); self.rig_bg_consistency = c
+            B = np.load(cfg["rig_background"]); c = consistency(B, getattr(rec, "plate_own", rec.plate)); self.rig_bg_consistency = c
             if c <= float(cfg.get("rig_background_tol", 6.0)):
                 self.rig_bg = B; ok = np.isfinite(B[..., 0])
                 self.plate = torch.tensor(np.where(ok[..., None], B, rec.plate.astype(np.float32)), dtype=torch.float32, device=device)
+        if cfg.get("vacated_plate"):   # R60: replaces R59's whole-image gate
+            P, trust = r60_plate(rec, cfg)
+            self.plate = torch.tensor(P, dtype=torch.float32, device=device)
+            self.rig_bg = np.where(trust[..., None], P, np.nan).astype(np.float32)   # effect mask only where the plate is trusted
+            rec.__dict__.setdefault("plate_own", rec.plate)   # mask growth diffs the same plate, except (R61) where it is
+            Pm = np.where(rec.plate_fill[..., None], rec.plate_own, P) if cfg.get("mask_own_fill", True) else P   # only a B hole fill:
+            rec.plate = Pm.clip(0, 255).astype(np.uint8)   # a wrong fill there would grow masks over visible scenery (pad R4)
         self.Fd = self.F.to(device)   # speed S6: source frames stay on the device (was one host->device copy per look-up)
         self._R = torch.tensor(self.cam.R, dtype=torch.float32, device=device); self._t = torch.tensor(self.cam.t, dtype=torch.float32, device=device)
         self._cache = {}; self._atlas = None; self._ratlas = None; self.last_prov = None
@@ -115,6 +159,15 @@ class Renderer:
         A = torch.full((len(self.local), 3), float("nan"), device=self.dev); A[idx] = torch.nanmedian(torch.stack(use), 0).values
         return A
 
+    def _overhang(self):
+        """R65 (sfagen/objcheck.py rule): bool per proxy point, True for object points seen >= 2x unoccluded on non-object pixels
+        and more often than on their object. Computed once per demo (every 6th frame)."""
+        if getattr(self, "_ovh", None) is None:
+            from .objcheck import point_evidence, overhang_points
+            idx = torch.nonzero(self.gid >= self.OBJ0)[:, 0]; a, b = point_evidence(self, idx)
+            self._ovh = torch.zeros(len(self.local), dtype=torch.bool, device=self.dev); self._ovh[idx] = torch.tensor(overhang_points(a, b), device=self.dev)
+        return self._ovh
+
     def robot_atlas(self, exclude=None, step=4):
         """R16: per robot-surface-point colour = median over every `step`-th source frame of this episode in which the point is
         visible (z-test, same part label, inside the arm's robust mask). Fills target arm pixels that forward warping and the
@@ -129,10 +182,22 @@ class Renderer:
             self._ratlas = (js, st, idx, A)
         js, st, idx, A = self._ratlas
         if exclude is None:
-            return A
+            return self._pool_fill(A)
         keep = [i for i, j in enumerate(js) if not exclude[0] <= j <= exclude[1]]   # bench: never the target's own frames
         B = torch.full_like(A, float("nan")); B[idx] = _nanmedian0(st, torch.tensor(keep, device=st.device))
-        return B
+        return self._pool_fill(B)
+
+    def _pool_fill(self, A):
+        """R63: robot points this episode never saw take the per-point median colour of the task's other source demos
+        (cfg robot_atlas_pool: their saved robot_atlas() arrays; robot points are the first len(G.local) entries in every demo)."""
+        paths = self.cfg.get("robot_atlas_pool")
+        if not paths:
+            return A
+        if getattr(self, "_rpool", None) is None:
+            n = len(self.G.local); P = np.stack([np.load(p)[:n] for p in paths]).astype(np.float32)
+            self._rpool = torch.tensor(np.nanmedian(P, 0) if len(P) > 1 else P[0], device=self.dev)
+        n = len(self.G.local); A = A.clone(); a = A[:n]; sel = torch.isnan(a[:, 0]) & ~torch.isnan(self._rpool[:, 0]); a[sel] = self._rpool[sel]
+        return A
 
     # ------------------------------------------------------------------ geometry
     def placements(self, q, g, objs):
@@ -371,6 +436,7 @@ class Renderer:
         moved = (disp >= 0.5) & self.movable
         part = S["part"]; img_s = self.Fd[j].float(); out = img_s.clone()
         mv_all = (part >= 0) & moved[part.clamp(min=0)]; static = (part >= 0) & ~moved[part.clamp(min=0)]
+        self.last_mv = mv_all.cpu().numpy()   # diagnostics: source pixels of moved parts (sfagen/leftover.py)
         rm = torch.tensor(cv2.dilate(mv_all.cpu().numpy().astype(np.uint8), np.ones((7, 7), np.uint8)) > 0, device=dev) & ~static
         em = self.cfg.get("effect_mask")
         if em and self.rig_bg is not None:   # R59: a moved object's halo / soft shadow on the table goes with it
@@ -409,6 +475,9 @@ class Renderer:
         tmask = (lt >= 0) & moved[lt.clamp(min=0)] & (dt < zb - 0.005)
         er = lambda m, k: cv2.erode(m.astype(np.uint8), np.ones((k, k), np.uint8)) > 0  # noqa: E731
         tmn = tmask.cpu().numpy(); objpx = (self.cat_of_t[lt.clamp(min=0)] >= len(self.rec.arms)).cpu().numpy() & tmn
+        if self.cfg.get("object_trim"):   # R65: drop proxy points the demo saw as table (fitted proxy larger than the object)
+            ov = self._overhang()[pt.clamp(min=0)].cpu().numpy() & (pt >= 0).cpu().numpy() & objpx
+            tmn &= ~ov; objpx &= ~ov; tmask = tmask & ~torch.tensor(ov, device=dev)
         oe = self.cfg["object_erode"]
         fillm = self.cfg.get("arm_hole_inpaint") in ("fill", "fill_keep")
         ph = _small_holes(tmn, 80) if fillm else np.zeros_like(tmn)   # R55d: pinholes before the erosion
@@ -483,7 +552,7 @@ class Renderer:
                     bl = cv2.GaussianBlur(img, (5, 5), 1.2); img[done] = bl[done]
         if rest.any():
             img = cv2.inpaint(img, rest.astype(np.uint8), 3, cv2.INPAINT_TELEA)
-        info["inpainted_px"] = int(rest.sum()); prov[rest] = 5; self.last_prov = prov; self.last_tm = (tmn, objpx)                  # 5 inpainted, 6 atlas
+        info["inpainted_px"] = int(rest.sum()); prov[rest] = 5; self.last_prov = prov; self.last_tm = (tmn, objpx); self.last_pt = pt   # last_pt: proxy point per target px (sfagen/objcheck.py)                  # 5 inpainted, 6 atlas
         # distortion diagnostics (sfagen/distortion.py): target silhouette not covered by real pixels, warped pixels outside it
         info["tmask_px"] = int(tmn.sum()); info["miss_px"] = int((tmn & ~np.isin(prov, (2, 3, 6))).sum())
         info["spill_px"] = int((hitn & ~(cv2.dilate(tmn.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0)).sum())

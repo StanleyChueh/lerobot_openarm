@@ -229,3 +229,43 @@ footprints of static objects, and the object's colour halo / soft shadow outside
   neither handles object side effects in RGB.
 Adopted (R59): the effect-mask idea without a generative model: a cross-demo empty-table background of the fixed rig camera
 (consistency-gated per demo) and an effect mask = table pixels near the moved object that differ from it.
+
+## 2026-12-10 — E2E-50 ghost failures: masks, neighbour disocclusion, splat holes (R60). ABSTRACT-ONLY check (ids verified via arXiv API; compute = estimates, not measured)
+Defect classes from E2E-50 by-eye review: (1) incomplete object masks leave a part at the start spot (hammer head, bottle neck);
+(2) vacated pixels of an object touching a neighbour filled with bare table ("bite"; R59-caused, see e2e50 CORRECTION);
+(3) holes in the forward-warped object texture.
+- (1) SAM 2 (2408.00714) video propagation from a fully visible frame; SAM + optical flow for moving objects (2404.12389);
+  CoTracker3 (2410.11831) rigid co-moving points; HQ-SAM (2306.01567) thin parts; Matte Anything (2306.04121) alpha for
+  near-transparent objects. All non-generative.
+- (2) Flow-edge guided video completion (2009.01835) and multi-reference hole filling (1802.03079): copy real pixels from
+  other frames where visible (non-generative part only). SAMEO (2503.06261) amodal masks; scene de-occlusion (2004.02788) mask
+  stage. Excluded (generative pixels, H2): ProPainter transformer stage (2309.03897), pix2gestalt (2401.14398), TABE
+  (2411.19210), open-world amodal appearance completion (2411.13019).
+- (3) Backward (inverse) mapping through the rasterised mesh avoids splat holes; EWA splatting (Zwicker 2001), push-pull
+  (Gortler 1996). Softmax splatting (2003.05534) resolves overlaps only.
+- Robotics augmentation: DemoGen (2502.16932) and R2RGen (2510.08547) edit point clouds (no RGB fill); Real2Render2Real
+  (2505.09601) and RoboSplat (2504.13175) reconstruct full 3D (scan / Gaussian splats); ROSIE (2302.11550), RoboEngine
+  (2503.18738), GenAug (2302.06671) use diffusion; MimicGen (2310.17596) uses a simulator.
+Adopted (R60): same-demo "after the object left" plate = the static-camera special case of flow-guided completion
+(copy real pixels from other frames of the same video), no generative pixels. Mask completion via plate difference
+against that plate (existing robust_masks path). Splat holes deferred.
+
+## 2026-12-10 Visual-defect standards for the ghost / by-eye check (search + abstract/HTML read, second-hand numbers)
+- Robot augmentation (ROSIE 2302.11550, RoboEngine 2503.18738, RoVi-Aug 2409.03403): no per-frame artifact metric or
+  threshold; quality judged by downstream policy success.
+- Video object removal: VOR-Bench 2609.16878 human rubric, 1-5 on 3 axes: ORC completeness (5=100 %, 4=90-100 %),
+  MBC mask-background blend (5 = blends perfectly), LP logic (1 = hallucinated objects); 5 raters/pair, no pass threshold;
+  VLM evaluator VOR-MDSM rho>0.9. PROVE 2605.14534 RC-S: no-reference DINOv2+MMD^2 masked vs background, Kendall tau
+  avg 0.59 vs humans, no code found; argues full-reference metrics under-penalise small residues. UnderEraser 2604.01693:
+  single 1-5 user score, 50 raters.
+- IQA/JND (2509.13150, JPEG AIC-3 2504.06301): JND measured by subjective tests; PSNR/SSIM/LPIPS map poorly to JND.
+- Consequence: no published pass threshold exists; our p95 <= 30/255 gate catches clear ghosts only. Candidate rubric:
+  VOR-Bench axes with a pre-registered pass bar (user decision).
+
+## 2026-12-10 Task difficulty = RoboTwin 2.0 published per-task success (arXiv 2506.18088, Table 5 / Appendix K Table 10)
+ACT Easy (50 clean demos, 100 rollouts) used as the difficulty level for the defect-vs-VLA study. Verified vs Table 5 page text:
+adjust_bottle 97, beat_block_hammer 56, click_alarmclock 32, click_bell 58, dump_bin_bigbin 68, grab_roller 94, handover_block 42,
+handover_mic 85, hanging_mug 7, lift_pot 88, move_pillbottle_pad 0 (Pi0 Easy: 90, 43, 63, 44, 83, 96, 45, 98, 11, 84, 21).
+Unverified (summary of Appendix K; column means match the paper's ACT 29.7 / Pi0 46.4): move_can_pot 22, place_empty_cup 61,
+pick_dual_bottles 31, stack_bowls_two 82, open_laptop 56, open_microwave 86, stack_blocks_two 25, press_stapler 31.
+Precedent for validating a quality metric with human labels in a top venue: VBench (CVPR 2024), LPIPS (CVPR 2018).

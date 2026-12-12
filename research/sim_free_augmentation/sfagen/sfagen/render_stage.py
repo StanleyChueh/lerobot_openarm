@@ -21,9 +21,32 @@ def render_fingerprint(ctx,rec,key):
     h.update(json.dumps({'render':ctx.cfg.get('render',{}),'calibration':ctx.calib,'lag':rec.lag},sort_keys=True).encode())
     rb=ctx.cfg.get('render',{}).get('rig_background')
     if rb:h.update(__import__('pathlib').Path(rb).read_bytes())   # R59: the background's content, not only its path
+    for pb in (render_cfg(ctx,rec).get('robot_atlas_pool') or []):h.update(__import__('pathlib').Path(pb).read_bytes())   # R63: pooled banks' content
     for name in ('render.py','render_stage.py','timing.py'):
         h.update((__import__('pathlib').Path(__file__).parent/name).read_bytes())
     return h.hexdigest()
+
+
+def save_robot_bank(ctx,rec,device='cuda:0'):
+    """R63: this source demo's robot colour bank (Renderer.robot_atlas), saved once in cache/robot_atlas/ep<e>.npy."""
+    d=ctx.cache_dir/'robot_atlas';d.mkdir(exist_ok=True);p=d/f'ep{rec.e}.npy'
+    if not p.exists():
+        cfg={k:v for k,v in ctx.cfg.get('render',{}).items() if k not in ('rig_background','effect_mask','robot_atlas_pool')}   # not built yet; the bank does not use them
+        R=Renderer(rec,device,cfg);np.save(p,R.robot_atlas().cpu().numpy())
+    return p
+
+
+def robot_banks(ctx,device='cuda:0'):
+    from .recon import Recon
+    return {e:(ctx.cache_dir/'robot_atlas'/f'ep{e}.npy' if (ctx.cache_dir/'robot_atlas'/f'ep{e}.npy').exists() else save_robot_bank(ctx,Recon(ctx,e,device),device)) for e in ctx.episodes()}
+
+
+def render_cfg(ctx,rec):
+    """render config of this episode: robot_atlas_pool: true -> the other source demos' saved colour banks."""
+    cfg=dict(ctx.cfg.get('render',{}))
+    if cfg.get('robot_atlas_pool') is True:
+        d=ctx.cache_dir/'robot_atlas';cfg['robot_atlas_pool']=[str(d/f'ep{e}.npy') for e in ctx.episodes() if e!=rec.e and (d/f'ep{e}.npy').exists()]
+    return cfg
 
 
 def run_episode(ctx,rec,device='cuda:0',log=print,keys=None):
@@ -35,7 +58,7 @@ def run_episode(ctx,rec,device='cuda:0',log=print,keys=None):
         if (out/f'{rec.e}_{key}.npy').exists() and fp.exists() and fp.read_text()==digest:continue
         todo.append((key,digest))
     if not todo:return 0
-    R=Renderer(rec,device,ctx.cfg.get('render',{}));n_rendered=0
+    R=Renderer(rec,device,render_cfg(ctx,rec));n_rendered=0
     for key,digest in todo:
         t0=time.time();c=load_candidate(ctx,rec,key);same=unchanged_rows(rec,c);frames=[];infos=[];N=len(same)
         for i,j,q,g,objs in candidate_frames_tw(rec,c):

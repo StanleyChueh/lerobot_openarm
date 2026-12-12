@@ -63,7 +63,10 @@ def _worker(wid, gpu, inbox, outbox):
                     if rb:                 # R59: this demo's free-table median while its reconstruction is loaded anyway
                         from .rig_background import demo_free_median
                         part = Path(rb).parent / "rigbg_parts" / f"{Path(cf).stem}_ep{e}.npy"; part.parent.mkdir(exist_ok=True)
-                        np.save(part, demo_free_median(rec).astype(np.float16))
+                        np.save(part, demo_free_median(rec, geo=bool(ctx.cfg["render"].get("rig_geo"))).astype(np.float16))
+                    if ctx.cfg.get("render", {}).get("robot_atlas_pool") is True:   # R63: this demo's robot colour bank, for the other demos
+                        from .render_stage import save_robot_bank
+                        save_robot_bank(ctx, rec)
                 outbox.put(("own", wid, {f"{cf}|{e}": [(k, fam, obj, np.asarray(d, float).tolist()) for k, fam, obj, d in gens[(cf, e)].variations()] for cf, e in payload}))
             elif kind == "eval":
                 out = []
@@ -74,6 +77,8 @@ def _worker(wid, gpu, inbox, outbox):
             elif kind == "finish":
                 for cf, e, extra, order in payload:
                     gens[(cf, e)].finish(extra, order)
+                import gc, torch      # R67: planning state stays on the GPU otherwise and render at W=6 runs out of memory
+                gens.clear(); checkers.clear(); gc.collect(); torch.cuda.empty_cache()
                 outbox.put(("finish", wid, len(payload)))
             elif kind == "render":
                 from .recon import Recon
@@ -130,6 +135,18 @@ class Pool:
             p.join(timeout=60)
 
 
+def _combine_rigbg(cfgs, eps):
+    """R59: combine the per-demo free-table medians of every group of the task (one rig camera) once all demos saved theirs."""
+    import numpy as np, yaml
+    for rb in sorted({yaml.safe_load(Path(cf).read_text()).get("render", {}).get("rig_background") for cf in cfgs} - {None}):
+        if not Path(rb).exists():
+            from .rig_background import combine
+            parts = sorted((Path(rb).parent / "rigbg_parts").glob("*.npy")); n_demos = sum(len(eps[cf]) for cf in cfgs)
+            assert len(parts) == n_demos, f"R59: {len(parts)} rig-background parts for {n_demos} demos; rerun the plan stage"
+            B, cons = combine([np.load(p).astype(np.float32) for p in parts], fill=any(yaml.safe_load(Path(cf).read_text()).get("render", {}).get("rig_geo") for cf in cfgs)); np.save(rb, B.astype(np.float32))
+            Path(rb).with_suffix(".json").write_text(json.dumps({"demos": {p.stem: c for p, c in zip(parts, cons)}, "defined_frac": float(np.isfinite(B[..., 0]).mean())}, indent=1))
+
+
 def main():
     import numpy as np, yaml
     from .lazy import select
@@ -178,6 +195,8 @@ def main():
         for _, d in res:
             for k, v in d.items():
                 cf, e = k.rsplit("|", 1); var[(cf, int(e))] = v
+        if any(yaml.safe_load(Path(cf).read_text()).get("render", {}).get("quality_gate") for cf in cfgs):
+            _combine_rigbg(cfgs, eps)   # R65c: the quality gate in plan+check needs the rig background now
         timing["plan_setup"] = round(time.time() - t0, 1)
         rows = []
         for cf in sorted(cfgs, key=lambda c: grp[c]):
@@ -221,13 +240,7 @@ def main():
         print("plan+check", timing["plan_check"], "s", {k: v for k, v in sel.items() if k != "selection"}, flush=True)
     if "render" in stages:
         t0 = time.time(); sel = json.loads((run / "lazy_selection.json").read_text())["selection"]
-        for rb in sorted({yaml.safe_load(Path(cf).read_text()).get("render", {}).get("rig_background") for cf in cfgs} - {None}):
-            if not Path(rb).exists():   # R59: combine the per-demo medians of every group of the task (one rig camera)
-                from .rig_background import combine
-                parts = sorted((Path(rb).parent / "rigbg_parts").glob("*.npy")); n_demos = sum(len(eps[cf]) for cf in cfgs)
-                assert len(parts) == n_demos, f"R59: {len(parts)} rig-background parts for {n_demos} demos; rerun the plan stage"
-                B, cons = combine([np.load(p).astype(np.float32) for p in parts]); np.save(rb, B.astype(np.float32))
-                Path(rb).with_suffix(".json").write_text(json.dumps({"demos": {p.stem: c for p, c in zip(parts, cons)}, "defined_frac": float(np.isfinite(B[..., 0]).mean())}, indent=1))
+        _combine_rigbg(cfgs, eps)
         timing["rig_background_combine"] = round(time.time() - t0, 1)
         cf_of = {grp[cf]: cf for cf in cfgs}; per = collections.defaultdict(list)
         for r in sel:

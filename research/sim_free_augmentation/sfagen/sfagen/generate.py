@@ -127,10 +127,23 @@ class EpisodeGenerator:
         np.savez_compressed(out / f"{key}.npz", state=c["state"].astype(np.float32), action=c["action"].astype(np.float32),
                             w=c["w"], edited=c["edited"], ik_err=c["ik_err"], objects=np.stack(c["objects"]) if c["objects"] else np.zeros((0,)),
                             **{f"q_{s}": c["q"][s] for s in rec.arms}, **({"tau": c["tau"], "ref_state": c["ref_state"].astype(np.float32), "ref_action": c["ref_action"].astype(np.float32)} if "tau" in c else {}),**({"native_offset":c["native_offset"],**{f"native_q_{s}":c["native_q"][s] for s in rec.arms}} if "native_q" in c else {}))
+        qg = ctx.cfg.get("render", {}).get("quality_gate")
+        if qg and ck["pass"]:   # R65c: render-time defect gate on the saved candidate, so the selector replaces a defective one
+            ck["quality"] = self.quality(candidate_dict(rec, ck, np.load(out / f"{key}.npz")), qg); ck["pass"] = ck["quality"]["pass"]
         log(rec.e, key, "PASS" if ck["pass"] else "FAIL", {k: (round(v, 3) if isinstance(v, float) else v) for k, v in ck.items()
             if k in ("speed_ratio_to_real_max", "accel_ratio_to_real_max", "min_mesh_distance_mm", "min_hand_distance_mm", "ik_pos_err_mm_max")},
             ck.get("placement", {}).get("ok", "-"))
         return checks[key]
+
+    def quality(self, c, qg):
+        """R65c: sfagen/quality.py on this candidate with the production renderer (cached per source demo)."""
+        from .quality import episode_quality
+        from .render import Renderer
+        from .render_stage import render_cfg
+        if getattr(self, "_qR", None) is None:
+            cfg = render_cfg(self.ctx, self.rec); rb = cfg.get("rig_background")
+            self._qB = np.load(rb) if rb else None; self._qR = Renderer(self.rec, "cuda:0", cfg)
+        return episode_quality(self._qR, self.rec, c, self._qB, qg if isinstance(qg, dict) else None)
 
     def finish(self, extra=None, order=None):
         """extra: records for candidates that were not evaluated (lazy); order: write checks.json in variation order."""
@@ -162,6 +175,11 @@ def load_candidate(ctx, rec, key):
         if hashlib.sha256((root/f'{key}.npz').read_bytes()).hexdigest()!=m['candidate_sha256'][key]:raise ValueError(f'Candidate hash mismatch: {key}')
     z = np.load(root/f'{key}.npz')
     meta=json.loads((ctx.work/f"candidates/ep{rec.e}/checks.json").read_text())[key]
+    return candidate_dict(rec, meta, z)
+
+
+def candidate_dict(rec, meta, z):
+    """A candidate as the renderer reads it, from its checks record and saved npz (load_candidate; R65c quality gate)."""
     return {**{k:meta[k] for k in ("family","object","shift_m","marks","lead","t_rejoin")},"moved_arms":(meta["marks"].get("arms") or [rec.objects[[o["name"] for o in rec.objects].index(meta["object"])]["arm"]] if meta["object"] else list(rec.arms)),"state": z["state"].astype(np.float64), "action": z["action"].astype(np.float64), "q": {s: z[f"q_{s}"] for s in rec.arms},
             "objects": list(z["objects"]) if z["objects"].size else [], "edited": z["edited"], "w": z["w"],"ik_err":z["ik_err"],
             **({"tau": z["tau"], "ref_state": z["ref_state"].astype(np.float64), "ref_action": z["ref_action"].astype(np.float64)} if "tau" in z.files else {})}

@@ -118,6 +118,8 @@ def main():
         from .recon import Recon
         from . import render_stage
         only = json.loads(Path(a.only).read_text()) if a.only else None   # R16: {"episode": [keys]} from balanced_select --prerender
+        if ctx.cfg.get("render", {}).get("robot_atlas_pool") is True:   # R63: every source demo's robot colour bank first
+            prof.stage("robot colour banks (all source episodes)", lambda: render_stage.robot_banks(ctx, a.device))
         for e in eps:
             if not (ctx.work / f"candidates/ep{e}/checks.json").exists() or (only is not None and not only.get(str(e))):
                 continue
