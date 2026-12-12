@@ -170,17 +170,24 @@ def _install_fork_config_compat() -> None:
         return
     draccus = policies.draccus
 
-    class _Draccus:  # policies.py's draccus, with parse() dropping a null `dtype` its config class lacks
+    # Fork-only config fields, droppable only at their "off" value (where the fork behaves like 3f2c29ef).
+    # rtc_training_max_delay > 0 stays and fails loudly: such checkpoints need .venv-v2.
+    fork_off_values = {"dtype": None, "rtc_training_max_delay": 0}
+
+    class _Draccus:  # policies.py's draccus, with parse() dropping fork-only fields left at their off value
         def __getattr__(self, name):
             return getattr(draccus, name)
 
         @staticmethod
         def parse(config_class, config_path=None, args=None, **kwargs):
-            if config_path is not None and "dtype" not in {f.name for f in dataclasses.fields(config_class)}:
+            if config_path is not None:
+                known = {f.name for f in dataclasses.fields(config_class)}
                 with open(config_path) as f:
                     config = json.load(f)
-                if "dtype" in config and config["dtype"] is None:
-                    del config["dtype"]
+                drop = [k for k, off in fork_off_values.items() if k not in known and k in config and config[k] == off]
+                if drop:
+                    for k in drop:
+                        del config[k]
                     with open(config_path, "w") as f:  # from_pretrained's own temporary copy
                         json.dump(config, f)
             return draccus.parse(config_class, config_path, args=args, **kwargs)
