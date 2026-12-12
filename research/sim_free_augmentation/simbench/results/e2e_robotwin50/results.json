@@ -1,0 +1,2267 @@
+{
+ "generated": "2026-12-12",
+ "code": "ce21a69 (tag sfagen-v1.3-rc)",
+ "summary": {
+  "tasks": 50,
+  "setup_pass": 50,
+  "setup_median_s": 249.89999999999998,
+  "setup_max_s": 766.8,
+  "gen_pass": 49,
+  "gen_median_s": 427.0,
+  "gen_max_s": 2679,
+  "eye_ok": 49,
+  "eye_graded": 49,
+  "episodes": 490,
+  "frames": 106374,
+  "quality_checked": 911,
+  "quality_rejected": 325
+ },
+ "rows": [
+  {
+   "task": "adjust_bottle",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 8.0,
+    "preflight_s": 37.7,
+    "recon_s": 170.9,
+    "rig_share_s": 56.9,
+    "total_s": 235.8,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 418,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 35,
+    "quality_rejected": 14,
+    "pass": true,
+    "frames": 1435,
+    "planned": 313,
+    "evaluated": 64,
+    "kinematic_pass": 21,
+    "stages_s": {
+     "plan_setup": 50.4,
+     "plan_check": 305.5,
+     "render": 58.4,
+     "build": 38.7,
+     "verify": 15.0
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "bottle image broken in the original image, but looks fine during the task, there're two bottle showing in the video in the first several frames",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "beat_block_hammer",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 7.9,
+    "preflight_s": 31.4,
+    "recon_s": 125.2,
+    "rig_share_s": 56.9,
+    "total_s": 190.0,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 329,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 42,
+    "quality_rejected": 23,
+    "pass": true,
+    "frames": 1152,
+    "planned": 338,
+    "evaluated": 53,
+    "kinematic_pass": 19,
+    "stages_s": {
+     "plan_setup": 42.3,
+     "plan_check": 233.4,
+     "render": 60.0,
+     "build": 23.9,
+     "verify": 10.6
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "blocks_ranking_rgb",
+   "setup": {
+    "demos": 10,
+    "objects": 30,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 16.8,
+    "preflight_s": 109.9,
+    "recon_s": 420.9,
+    "rig_share_s": 56.9,
+    "total_s": 494.5,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 411,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 4626,
+    "planned": 420,
+    "evaluated": 28,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 88.0,
+     "plan_check": 263.4,
+     "render": 67.2,
+     "build": 56.9,
+     "verify": 21.9
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "blocks_ranking_size",
+   "setup": {
+    "demos": 10,
+    "objects": 30,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 12.5,
+    "preflight_s": 105.4,
+    "recon_s": 440.6,
+    "rig_share_s": 56.9,
+    "total_s": 510.0,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 832,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 4681,
+    "planned": 419,
+    "evaluated": 43,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 116.0,
+     "plan_check": 332.0,
+     "render": 77.4,
+     "build": 60.1,
+     "verify": 20.3
+    },
+    "workers": 4
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "click_alarmclock",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 7.9,
+    "preflight_s": 29.9,
+    "recon_s": 125.1,
+    "rig_share_s": 56.9,
+    "total_s": 190.0,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 356,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 19,
+    "quality_rejected": 9,
+    "pass": true,
+    "frames": 841,
+    "planned": 420,
+    "evaluated": 167,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 36.8,
+     "plan_check": 282.5,
+     "render": 36.4,
+     "build": 24.4,
+     "verify": 11.9
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "click_bell",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 7.9,
+    "preflight_s": 24.8,
+    "recon_s": 112.1,
+    "rig_share_s": 56.9,
+    "total_s": 176.9,
+    "pass": true
+   },
+   "gen": {
+    "run": "r67oom",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 208,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 799,
+    "planned": 417,
+    "evaluated": 62,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 34.9,
+     "plan_check": 140.4,
+     "render": 35.6,
+     "build": 21.0,
+     "verify": 9.9
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "dump_bin_bigbin",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 8.0,
+    "preflight_s": 55.3,
+    "recon_s": 185.3,
+    "rig_share_s": 56.9,
+    "total_s": 250.2,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 364,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 12,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 2173,
+    "planned": 396,
+    "evaluated": 41,
+    "kinematic_pass": 12,
+    "stages_s": {
+     "plan_setup": 72.1,
+     "plan_check": 248.1,
+     "render": 65.4,
+     "build": 35.2,
+     "verify": 14.5
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "grab_roller",
+   "setup": {
+    "demos": 10,
+    "objects": 11,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 5.7,
+    "preflight_s": 32.2,
+    "recon_s": 137.8,
+    "rig_share_s": 56.9,
+    "total_s": 200.4,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 374,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 14,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 956,
+    "planned": 369,
+    "evaluated": 92,
+    "kinematic_pass": 14,
+    "stages_s": {
+     "plan_setup": 43.3,
+     "plan_check": 259.8,
+     "render": 61.5,
+     "build": 36.9,
+     "verify": 14.4
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "handover_block",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 5.7,
+    "preflight_s": 45.2,
+    "recon_s": 207.6,
+    "rig_share_s": 56.9,
+    "total_s": 270.2,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 464,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 13,
+    "quality_rejected": 2,
+    "pass": true,
+    "frames": 2852,
+    "planned": 385,
+    "evaluated": 78,
+    "kinematic_pass": 11,
+    "stages_s": {
+     "plan_setup": 72.1,
+     "plan_check": 274.5,
+     "render": 87.7,
+     "build": 73.8,
+     "verify": 26.4
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "handover_mic",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 7.9,
+    "preflight_s": 52.7,
+    "recon_s": 184.8,
+    "rig_share_s": 56.9,
+    "total_s": 249.6,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 576,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 2275,
+    "planned": 366,
+    "evaluated": 137,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 72.7,
+     "plan_check": 440.3,
+     "render": 67.8,
+     "build": 44.2,
+     "verify": 22.8
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "hanging_mug",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 5.8,
+    "preflight_s": 71.7,
+    "recon_s": 227.0,
+    "rig_share_s": 56.9,
+    "total_s": 289.7,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 380,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 18,
+    "quality_rejected": 2,
+    "pass": true,
+    "frames": 3356,
+    "planned": 268,
+    "evaluated": 39,
+    "kinematic_pass": 16,
+    "stages_s": {
+     "plan_setup": 106.0,
+     "plan_check": 220.9,
+     "render": 59.4,
+     "build": 68.7,
+     "verify": 30.3
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "lift_pot",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 5.7,
+    "preflight_s": 23.8,
+    "recon_s": 149.2,
+    "rig_share_s": 56.9,
+    "total_s": 211.8,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 317,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 11,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 1138,
+    "planned": 242,
+    "evaluated": 189,
+    "kinematic_pass": 11,
+    "stages_s": {
+     "plan_setup": 35.2,
+     "plan_check": 217.8,
+     "render": 50.3,
+     "build": 33.0,
+     "verify": 15.0
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "move_can_pot",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 8.0,
+    "preflight_s": 39.3,
+    "recon_s": 156.3,
+    "rig_share_s": 56.9,
+    "total_s": 221.2,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 708,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 1561,
+    "planned": 369,
+    "evaluated": 199,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 53.0,
+     "plan_check": 599.9,
+     "render": 66.1,
+     "build": 27.7,
+     "verify": 12.9
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "move_pillbottle_pad",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 7.9,
+    "preflight_s": 40.7,
+    "recon_s": 154.6,
+    "rig_share_s": 56.9,
+    "total_s": 219.4,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 485,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 1526,
+    "planned": 408,
+    "evaluated": 120,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 53.0,
+     "plan_check": 366.8,
+     "render": 64.4,
+     "build": 37.4,
+     "verify": 15.9
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "move_playingcard_away",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 8.0,
+    "preflight_s": 36.3,
+    "recon_s": 139.3,
+    "rig_share_s": 56.9,
+    "total_s": 204.2,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 414,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 14,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 1156,
+    "planned": 415,
+    "evaluated": 66,
+    "kinematic_pass": 14,
+    "stages_s": {
+     "plan_setup": 43.7,
+     "plan_check": 316.8,
+     "render": 56.7,
+     "build": 28.3,
+     "verify": 11.4
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "move_stapler_pad",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 7.9,
+    "preflight_s": 38.9,
+    "recon_s": 150.7,
+    "rig_share_s": 56.9,
+    "total_s": 215.5,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 433,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 1612,
+    "planned": 421,
+    "evaluated": 49,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 58.0,
+     "plan_check": 301.2,
+     "render": 76.7,
+     "build": 38.4,
+     "verify": 15.4
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "open_laptop",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 7.9,
+    "preflight_s": 52.4,
+    "recon_s": 237.8,
+    "rig_share_s": 56.9,
+    "total_s": 302.6,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 650,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 74,
+    "quality_rejected": 64,
+    "pass": true,
+    "frames": 2001,
+    "planned": 387,
+    "evaluated": 135,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 68.8,
+     "plan_check": 529.2,
+     "render": 73.7,
+     "build": 31.7,
+     "verify": 14.9
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "open_microwave",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 5.8,
+    "preflight_s": 119.6,
+    "recon_s": 513.1,
+    "rig_share_s": 56.9,
+    "total_s": 575.9,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 1,
+    "episodes": 4,
+    "wall_s": 2679,
+    "quality_pass": 4,
+    "ghost_fail": 0,
+    "quality_checked": 73,
+    "quality_rejected": 69,
+    "pass": false,
+    "frames": 0,
+    "planned": 246,
+    "evaluated": 246,
+    "kinematic_pass": 4,
+    "stages_s": {
+     "plan_setup": null,
+     "plan_check": null,
+     "render": null,
+     "build": null,
+     "verify": null
+    },
+    "workers": null
+   },
+   "eye": null
+  },
+  {
+   "task": "pick_diverse_bottles",
+   "setup": {
+    "demos": 10,
+    "objects": 18,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 5.7,
+    "preflight_s": 24.5,
+    "recon_s": 211.3,
+    "rig_share_s": 56.9,
+    "total_s": 273.9,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 296,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 14,
+    "quality_rejected": 2,
+    "pass": true,
+    "frames": 1233,
+    "planned": 367,
+    "evaluated": 38,
+    "kinematic_pass": 12,
+    "stages_s": {
+     "plan_setup": 38.8,
+     "plan_check": 168.7,
+     "render": 65.5,
+     "build": 43.8,
+     "verify": 16.8
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "pick_dual_bottles",
+   "setup": {
+    "demos": 10,
+    "objects": 20,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 5.7,
+    "preflight_s": 27.2,
+    "recon_s": 221.8,
+    "rig_share_s": 56.9,
+    "total_s": 284.4,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 356,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 12,
+    "quality_rejected": 2,
+    "pass": true,
+    "frames": 1266,
+    "planned": 378,
+    "evaluated": 41,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 40.4,
+     "plan_check": 223.5,
+     "render": 70.5,
+     "build": 44.0,
+     "verify": 16.7
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "place_a2b_left",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 7.9,
+    "preflight_s": 37.8,
+    "recon_s": 158.0,
+    "rig_share_s": 56.9,
+    "total_s": 222.8,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 306,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 12,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 1529,
+    "planned": 414,
+    "evaluated": 25,
+    "kinematic_pass": 12,
+    "stages_s": {
+     "plan_setup": 54.3,
+     "plan_check": 187.7,
+     "render": 59.1,
+     "build": 40.8,
+     "verify": 18.0
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "place_a2b_right",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 7.9,
+    "preflight_s": 37.5,
+    "recon_s": 154.7,
+    "rig_share_s": 56.9,
+    "total_s": 219.5,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 579,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 18,
+    "quality_rejected": 7,
+    "pass": true,
+    "frames": 1454,
+    "planned": 411,
+    "evaluated": 71,
+    "kinematic_pass": 11,
+    "stages_s": {
+     "plan_setup": 64.6,
+     "plan_check": 465.6,
+     "render": 64.1,
+     "build": 34.1,
+     "verify": 13.7
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "place_bread_basket",
+   "setup": {
+    "demos": 10,
+    "objects": 19,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 10.2,
+    "preflight_s": 62.1,
+    "recon_s": 265.2,
+    "rig_share_s": 56.9,
+    "total_s": 332.3,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 601,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 2520,
+    "planned": 386,
+    "evaluated": 79,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 95.8,
+     "plan_check": 457.1,
+     "render": 59.1,
+     "build": 54.8,
+     "verify": 28.4
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "place_bread_skillet",
+   "setup": {
+    "demos": 10,
+    "objects": 20,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 5.7,
+    "preflight_s": 42.8,
+    "recon_s": 258.9,
+    "rig_share_s": 56.9,
+    "total_s": 321.5,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 586,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 21,
+    "quality_rejected": 8,
+    "pass": true,
+    "frames": 1766,
+    "planned": 348,
+    "evaluated": 51,
+    "kinematic_pass": 13,
+    "stages_s": {
+     "plan_setup": 73.0,
+     "plan_check": 403.8,
+     "render": 86.9,
+     "build": 68.5,
+     "verify": 25.5
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "place_burger_fries",
+   "setup": {
+    "demos": 10,
+    "objects": 20,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 5.8,
+    "preflight_s": 52.1,
+    "recon_s": 254.8,
+    "rig_share_s": 56.9,
+    "total_s": 317.5,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 687,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 19,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 2405,
+    "planned": 220,
+    "evaluated": 60,
+    "kinematic_pass": 19,
+    "stages_s": {
+     "plan_setup": 96.5,
+     "plan_check": 467.5,
+     "render": 99.2,
+     "build": 90.7,
+     "verify": 28.2
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "place_can_basket",
+   "setup": {
+    "demos": 10,
+    "objects": 20,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 8.0,
+    "preflight_s": 57.3,
+    "recon_s": 288.3,
+    "rig_share_s": 56.9,
+    "total_s": 353.2,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 626,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 11,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 2461,
+    "planned": 372,
+    "evaluated": 100,
+    "kinematic_pass": 11,
+    "stages_s": {
+     "plan_setup": 88.9,
+     "plan_check": 483.5,
+     "render": 72.2,
+     "build": 49.5,
+     "verify": 20.0
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "place_cans_plasticbox",
+   "setup": {
+    "demos": 10,
+    "objects": 20,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 5.8,
+    "preflight_s": 68.4,
+    "recon_s": 285.0,
+    "rig_share_s": 56.9,
+    "total_s": 347.7,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 459,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 15,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 2866,
+    "planned": 231,
+    "evaluated": 29,
+    "kinematic_pass": 15,
+    "stages_s": {
+     "plan_setup": 106.9,
+     "plan_check": 245.0,
+     "render": 88.9,
+     "build": 90.8,
+     "verify": 32.9
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "place_container_plate",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 8.0,
+    "preflight_s": 39.2,
+    "recon_s": 151.9,
+    "rig_share_s": 56.9,
+    "total_s": 216.7,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 532,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 11,
+    "quality_rejected": 1,
+    "pass": true,
+    "frames": 1610,
+    "planned": 399,
+    "evaluated": 76,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 52.7,
+     "plan_check": 430.3,
+     "render": 60.0,
+     "build": 29.1,
+     "verify": 11.9
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "place_dual_shoes",
+   "setup": {
+    "demos": 10,
+    "objects": 20,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 5.7,
+    "preflight_s": 49.5,
+    "recon_s": 288.4,
+    "rig_share_s": 56.9,
+    "total_s": 351.1,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 422,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 14,
+    "quality_rejected": 1,
+    "pass": true,
+    "frames": 2261,
+    "planned": 264,
+    "evaluated": 30,
+    "kinematic_pass": 13,
+    "stages_s": {
+     "plan_setup": 72.7,
+     "plan_check": 264.6,
+     "render": 70.9,
+     "build": 61.2,
+     "verify": 24.7
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "place_empty_cup",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 7.9,
+    "preflight_s": 42.6,
+    "recon_s": 155.6,
+    "rig_share_s": 56.9,
+    "total_s": 220.4,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 338,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 1779,
+    "planned": 406,
+    "evaluated": 106,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 57.4,
+     "plan_check": 239.7,
+     "render": 52.8,
+     "build": 30.4,
+     "verify": 14.7
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "place_fan",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 7.9,
+    "preflight_s": 39.9,
+    "recon_s": 153.8,
+    "rig_share_s": 56.9,
+    "total_s": 218.6,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 344,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 17,
+    "quality_rejected": 4,
+    "pass": true,
+    "frames": 1440,
+    "planned": 387,
+    "evaluated": 82,
+    "kinematic_pass": 13,
+    "stages_s": {
+     "plan_setup": 52.9,
+     "plan_check": 257.8,
+     "render": 48.2,
+     "build": 25.7,
+     "verify": 11.6
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "place_mouse_pad",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 7.9,
+    "preflight_s": 38.7,
+    "recon_s": 157.4,
+    "rig_share_s": 56.9,
+    "total_s": 222.2,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 602,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 46,
+    "quality_rejected": 35,
+    "pass": true,
+    "frames": 1557,
+    "planned": 413,
+    "evaluated": 90,
+    "kinematic_pass": 11,
+    "stages_s": {
+     "plan_setup": 53.1,
+     "plan_check": 498.2,
+     "render": 60.1,
+     "build": 30.1,
+     "verify": 12.9
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "place_object_basket",
+   "setup": {
+    "demos": 10,
+    "objects": 20,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 8.0,
+    "preflight_s": 57.4,
+    "recon_s": 280.7,
+    "rig_share_s": 56.9,
+    "total_s": 345.6,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 485,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 2497,
+    "planned": 406,
+    "evaluated": 46,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 80.0,
+     "plan_check": 335.8,
+     "render": 80.1,
+     "build": 50.1,
+     "verify": 18.0
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "place_object_scale",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 8.0,
+    "preflight_s": 37.0,
+    "recon_s": 146.9,
+    "rig_share_s": 56.9,
+    "total_s": 211.7,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 415,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 12,
+    "quality_rejected": 1,
+    "pass": true,
+    "frames": 1485,
+    "planned": 419,
+    "evaluated": 51,
+    "kinematic_pass": 11,
+    "stages_s": {
+     "plan_setup": 53.9,
+     "plan_check": 304.6,
+     "render": 64.6,
+     "build": 32.0,
+     "verify": 12.6
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "place_object_stand",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 7.9,
+    "preflight_s": 37.8,
+    "recon_s": 140.2,
+    "rig_share_s": 56.9,
+    "total_s": 205.1,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 540,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 19,
+    "quality_rejected": 5,
+    "pass": true,
+    "frames": 1389,
+    "planned": 381,
+    "evaluated": 80,
+    "kinematic_pass": 14,
+    "stages_s": {
+     "plan_setup": 52.7,
+     "plan_check": 424.0,
+     "render": 66.6,
+     "build": 34.6,
+     "verify": 13.9
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "place_phone_stand",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 7.9,
+    "preflight_s": 32.2,
+    "recon_s": 143.2,
+    "rig_share_s": 56.9,
+    "total_s": 208.0,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 389,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 1295,
+    "planned": 412,
+    "evaluated": 48,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 48.1,
+     "plan_check": 270.7,
+     "render": 64.9,
+     "build": 38.0,
+     "verify": 14.7
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "place_shoe",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 7.9,
+    "preflight_s": 44.8,
+    "recon_s": 170.7,
+    "rig_share_s": 56.9,
+    "total_s": 235.5,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 433,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 15,
+    "quality_rejected": 4,
+    "pass": true,
+    "frames": 1853,
+    "planned": 376,
+    "evaluated": 38,
+    "kinematic_pass": 11,
+    "stages_s": {
+     "plan_setup": 66.7,
+     "plan_check": 301.7,
+     "render": 78.0,
+     "build": 36.9,
+     "verify": 15.0
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "press_stapler",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 7.9,
+    "preflight_s": 35.6,
+    "recon_s": 157.4,
+    "rig_share_s": 56.9,
+    "total_s": 222.2,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 300,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 1190,
+    "planned": 402,
+    "evaluated": 145,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 49.0,
+     "plan_check": 190.3,
+     "render": 64.1,
+     "build": 31.4,
+     "verify": 13.5
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "put_bottles_dustbin",
+   "setup": {
+    "demos": 10,
+    "objects": 30,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 8.3,
+    "preflight_s": 118.2,
+    "recon_s": 701.7,
+    "rig_share_s": 56.9,
+    "total_s": 766.8,
+    "pass": true
+   },
+   "gen": {
+    "run": "r67oom",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 618,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 23,
+    "quality_rejected": 12,
+    "pass": true,
+    "frames": 5999,
+    "planned": 392,
+    "evaluated": 90,
+    "kinematic_pass": 11,
+    "stages_s": {
+     "plan_setup": 178.7,
+     "plan_check": 428.1,
+     "render": 62.7,
+     "build": 87.8,
+     "verify": 38.2
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 10
+   }
+  },
+  {
+   "task": "put_object_cabinet",
+   "setup": {
+    "demos": 10,
+    "objects": 20,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 6.1,
+    "preflight_s": 48.8,
+    "recon_s": 263.0,
+    "rig_share_s": 56.9,
+    "total_s": 325.9,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 727,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 22,
+    "quality_rejected": 1,
+    "pass": true,
+    "frames": 3167,
+    "planned": 229,
+    "evaluated": 64,
+    "kinematic_pass": 21,
+    "stages_s": {
+     "plan_setup": 82.4,
+     "plan_check": 495.1,
+     "render": 101.4,
+     "build": 95.9,
+     "verify": 33.9
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "rotate_qrcode",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 7.9,
+    "preflight_s": 39.9,
+    "recon_s": 154.6,
+    "rig_share_s": 56.9,
+    "total_s": 219.4,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 433,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 18,
+    "quality_rejected": 8,
+    "pass": true,
+    "frames": 1622,
+    "planned": 415,
+    "evaluated": 61,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 56.6,
+     "plan_check": 314.2,
+     "render": 70.2,
+     "build": 33.7,
+     "verify": 13.7
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "scan_object",
+   "setup": {
+    "demos": 10,
+    "objects": 20,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 5.7,
+    "preflight_s": 38.1,
+    "recon_s": 254.1,
+    "rig_share_s": 56.9,
+    "total_s": 316.7,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 414,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 11,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 1832,
+    "planned": 330,
+    "evaluated": 29,
+    "kinematic_pass": 11,
+    "stages_s": {
+     "plan_setup": 61.1,
+     "plan_check": 264.0,
+     "render": 71.8,
+     "build": 54.8,
+     "verify": 22.5
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "shake_bottle",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 8.0,
+    "preflight_s": 49.1,
+    "recon_s": 223.2,
+    "rig_share_s": 56.9,
+    "total_s": 288.1,
+    "pass": true
+   },
+   "gen": {
+    "run": "r67oom",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 526,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 20,
+    "quality_rejected": 10,
+    "pass": true,
+    "frames": 2546,
+    "planned": 397,
+    "evaluated": 85,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 71.5,
+     "plan_check": 362.9,
+     "render": 102.9,
+     "build": 42.1,
+     "verify": 16.9
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "looks ok to me",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "shake_bottle_horizontally",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 8.0,
+    "preflight_s": 52.5,
+    "recon_s": 243.2,
+    "rig_share_s": 56.9,
+    "total_s": 308.1,
+    "pass": true
+   },
+   "gen": {
+    "run": "r67oom",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 730,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 36,
+    "quality_rejected": 25,
+    "pass": true,
+    "frames": 2958,
+    "planned": 399,
+    "evaluated": 119,
+    "kinematic_pass": 11,
+    "stages_s": {
+     "plan_setup": 78.5,
+     "plan_check": 567.5,
+     "render": 92.0,
+     "build": 49.1,
+     "verify": 21.0
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "looks ok to me",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "stack_blocks_three",
+   "setup": {
+    "demos": 10,
+    "objects": 30,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 12.5,
+    "preflight_s": 105.9,
+    "recon_s": 456.8,
+    "rig_share_s": 56.9,
+    "total_s": 526.2,
+    "pass": true
+   },
+   "gen": {
+    "run": "r67oom",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 392,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 11,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 4657,
+    "planned": 403,
+    "evaluated": 35,
+    "kinematic_pass": 11,
+    "stages_s": {
+     "plan_setup": 111.9,
+     "plan_check": 237.0,
+     "render": 73.2,
+     "build": 59.3,
+     "verify": 21.2
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "stack_blocks_two",
+   "setup": {
+    "demos": 10,
+    "objects": 20,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 12.4,
+    "preflight_s": 78.6,
+    "recon_s": 287.7,
+    "rig_share_s": 56.9,
+    "total_s": 357.0,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 348,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 11,
+    "quality_rejected": 0,
+    "pass": true,
+    "frames": 3114,
+    "planned": 405,
+    "evaluated": 44,
+    "kinematic_pass": 11,
+    "stages_s": {
+     "plan_setup": 83.0,
+     "plan_check": 211.2,
+     "render": 70.2,
+     "build": 46.7,
+     "verify": 18.9
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "stack_bowls_three",
+   "setup": {
+    "demos": 10,
+    "objects": 30,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 16.8,
+    "preflight_s": 109.4,
+    "recon_s": 507.7,
+    "rig_share_s": 56.9,
+    "total_s": 581.3,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 432,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 15,
+    "quality_rejected": 4,
+    "pass": true,
+    "frames": 4811,
+    "planned": 423,
+    "evaluated": 56,
+    "kinematic_pass": 11,
+    "stages_s": {
+     "plan_setup": 94.6,
+     "plan_check": 296.9,
+     "render": 56.9,
+     "build": 54.9,
+     "verify": 21.9
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "stack_bowls_two",
+   "setup": {
+    "demos": 10,
+    "objects": 20,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 12.4,
+    "preflight_s": 72.6,
+    "recon_s": 315.3,
+    "rig_share_s": 56.9,
+    "total_s": 384.7,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 421,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 13,
+    "quality_rejected": 3,
+    "pass": true,
+    "frames": 3203,
+    "planned": 418,
+    "evaluated": 50,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 74.1,
+     "plan_check": 297.2,
+     "render": 58.6,
+     "build": 44.2,
+     "verify": 20.4
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "stamp_seal",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 8.0,
+    "preflight_s": 38.8,
+    "recon_s": 143.8,
+    "rig_share_s": 56.9,
+    "total_s": 208.7,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 352,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 12,
+    "quality_rejected": 2,
+    "pass": true,
+    "frames": 1477,
+    "planned": 410,
+    "evaluated": 53,
+    "kinematic_pass": 10,
+    "stages_s": {
+     "plan_setup": 55.5,
+     "plan_check": 236.2,
+     "render": 64.0,
+     "build": 35.3,
+     "verify": 15.4
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  },
+  {
+   "task": "turn_switch",
+   "setup": {
+    "demos": 10,
+    "objects": 10,
+    "proxies": [
+     "box"
+    ],
+    "quality_fail": [],
+    "autoconfig_s": 8.0,
+    "preflight_s": 30.4,
+    "recon_s": 103.8,
+    "rig_share_s": 56.9,
+    "total_s": 168.6,
+    "pass": true
+   },
+   "gen": {
+    "run": "r65e2e",
+    "rc": 0,
+    "episodes": 10,
+    "wall_s": 267,
+    "quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 18,
+    "quality_rejected": 7,
+    "pass": true,
+    "frames": 992,
+    "planned": 426,
+    "evaluated": 67,
+    "kinematic_pass": 11,
+    "stages_s": {
+     "plan_setup": 41.4,
+     "plan_check": 187.9,
+     "render": 43.5,
+     "build": 22.8,
+     "verify": 11.6
+    },
+    "workers": 6
+   },
+   "eye": {
+    "verdict": "OK",
+    "note": "",
+    "episodes_viewed": 3
+   }
+  }
+ ]
+}

@@ -1,0 +1,63 @@
+{
+ "tasks": [
+  {
+   "task": "click_bell",
+   "rc": 0,
+   "eps": 10,
+   "wall_s": 208,
+   "selected_quality_pass": 10,
+   "ghost_fail": 0,
+   "quality_checked": 10,
+   "quality_rejected": 0,
+   "pass": true
+  },
+  {
+   "task": "put_bottles_dustbin",
+   "rc": 0,
+   "eps": 10,
+   "wall_s": 618,
+   "selected_quality_pass": 10,
+   "ghost_fail": 0,
+   "quality_checked": 23,
+   "quality_rejected": 12,
+   "pass": true
+  },
+  {
+   "task": "shake_bottle",
+   "rc": 0,
+   "eps": 10,
+   "wall_s": 526,
+   "selected_quality_pass": 10,
+   "ghost_fail": 0,
+   "quality_checked": 20,
+   "quality_rejected": 10,
+   "pass": true
+  },
+  {
+   "task": "shake_bottle_horizontally",
+   "rc": 0,
+   "eps": 10,
+   "wall_s": 730,
+   "selected_quality_pass": 10,
+   "ghost_fail": 0,
+   "quality_checked": 36,
+   "quality_rejected": 25,
+   "pass": true
+  },
+  {
+   "task": "stack_blocks_three",
+   "rc": 0,
+   "eps": 10,
+   "wall_s": 392,
+   "selected_quality_pass": 10,
+   "ghost_fail": 0,
+   "quality_checked": 11,
+   "quality_rejected": 0,
+   "pass": true
+  }
+ ],
+ "n_pass": 5,
+ "n": 5,
+ "median_wall_s": 526,
+ "median_ok": true
+}

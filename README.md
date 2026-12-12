@@ -7,7 +7,27 @@
 sfagen turns ~10 real demos into many synthetic demos **without a physics simulator**: it reconstructs the scene from the
 demo videos, moves the object (or the hand-over), re-plans the arm with IK from the robot URDF, re-renders the camera,
 and keeps only candidates that pass kinematic/visual gates. Every synthetic episode keeps its source demo's length and
-speed. Adapting to a new robot/task needs the URDF + the source demos (plus the task's object list).
+speed. Adapting to a new robot/task needs the URDF + the source demos (with `autoconfig --strict-inputs` nothing else:
+objects are found from the recorded gripper events).
+
+## Update 2026-12-12: RoboTwin-50 end to end — setup 50/50, generation 49/50 (`sfagen-v1.3-rc`)
+From the robot URDF and 10 source demos per task only, fully automatic, no simulator and no generative pixels, on 2x RTX 4090:
+
+| measure | result |
+|---|---|
+| task setup (G1-G4, G6 + time <= 900 s per task) | **50/50**, median 250 s, max 767 s |
+| generation (10 episodes, in-pipeline quality gate, ghost check, <= 900 s) | **49/50**, median 427 s per task |
+| by-eye review (author) | **49/49** tasks with episodes OK |
+| delivered | 490 episodes, 106,374 frames; 46 s wall per episode |
+
+The one failure, `open_microwave`, is the limitation declared before the run (one rigid box per object cannot open a hinged
+door); open_laptop and put_object_cabinet pass, but their lid/door does not move. **Scope:** this is the development set (rules
+developed on these tasks and on demos 0-9). Not shown yet: unseen demos (10-19), a held-out benchmark (LIBERO), policy benefit,
+physical validity, N > 10. Generation speed (46 s per episode) is slower than published 3DGS/IsaacLab generators (0.6-1.3 s).
+The in-pipeline quality gate and the generation verdict use the same check, so the by-eye review is the independent quality evidence.
+Full per-task results, time, run history with negative results (E2E-50 fail, E2E-64, R66/RC6 rejected, detector work negative),
+limitations, drivers and protocols: [`simbench/results/e2e_robotwin50/`](research/sim_free_augmentation/simbench/results/e2e_robotwin50/README.md)
+(charts: `index.html` there, open locally). Tests: 185 (`python -m unittest discover -s tests -p 'test_*.py'` in `sfagen/`).
 
 ## Update 2026-12-05: camera calibration from the demos (R13-R17)
 The body camera is calibrated **once per rig** from the demo videos of all tasks recorded on it (`sfagen.rig_calib`):

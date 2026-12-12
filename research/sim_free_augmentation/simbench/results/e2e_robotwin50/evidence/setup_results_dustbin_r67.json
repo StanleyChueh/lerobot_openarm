@@ -1,0 +1,894 @@
+{
+ "put_bottles_dustbin": {
+  "task": "put_bottles_dustbin",
+  "demos": [
+   {
+    "config": "cfg_LLR",
+    "episode": 6,
+    "objects": [
+     {
+      "name": "obj0",
+      "proxy": "box",
+      "dims_cm": [
+       5.7,
+       4.5,
+       18.2
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       -0.7,
+       0.8,
+       12.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       1.57,
+       0.0,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     },
+     {
+      "name": "obj1",
+      "proxy": "box",
+      "dims_cm": [
+       4.5,
+       5.0,
+       21.7
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       -1.3,
+       1.4,
+       8.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       1.45,
+       0.0,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     },
+     {
+      "name": "obj2",
+      "proxy": "box",
+      "dims_cm": [
+       6.4,
+       4.9,
+       18.9
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       0.2,
+       -0.3,
+       13.9
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       0.31,
+       0.38,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     }
+    ],
+    "lag": 0.0
+   },
+   {
+    "config": "cfg_LLR",
+    "episode": 7,
+    "objects": [
+     {
+      "name": "obj0",
+      "proxy": "box",
+      "dims_cm": [
+       5.1,
+       6.0,
+       18.9
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       -1.0,
+       1.1,
+       7.9
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       1.42,
+       0.0,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     },
+     {
+      "name": "obj1",
+      "proxy": "box",
+      "dims_cm": [
+       4.3,
+       4.3,
+       21.6
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       0.9,
+       1.4,
+       8.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       0.0,
+       0.45,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     },
+     {
+      "name": "obj2",
+      "proxy": "box",
+      "dims_cm": [
+       6.1,
+       4.2,
+       19.0
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       -0.3,
+       0.3,
+       18.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       0.93,
+       0.0,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     }
+    ],
+    "lag": 0.0
+   },
+   {
+    "config": "cfg_LLR",
+    "episode": 8,
+    "objects": [
+     {
+      "name": "obj0",
+      "proxy": "box",
+      "dims_cm": [
+       5.3,
+       4.1,
+       20.5
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       -0.8,
+       1.3,
+       8.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       1.45,
+       0.0,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     },
+     {
+      "name": "obj1",
+      "proxy": "box",
+      "dims_cm": [
+       4.3,
+       5.0,
+       17.7
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       -1.1,
+       1.5,
+       12.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       0.83,
+       0.0,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     },
+     {
+      "name": "obj2",
+      "proxy": "box",
+      "dims_cm": [
+       6.1,
+       5.6,
+       17.5
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       0.3,
+       -0.2,
+       13.9
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       0.0,
+       0.1,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     }
+    ],
+    "lag": 0.0
+   },
+   {
+    "config": "cfg_LRR",
+    "episode": 0,
+    "objects": [
+     {
+      "name": "obj0",
+      "proxy": "box",
+      "dims_cm": [
+       4.6,
+       4.6,
+       22.1
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       -0.6,
+       0.9,
+       8.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       1.39,
+       0.0,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     },
+     {
+      "name": "obj1",
+      "proxy": "box",
+      "dims_cm": [
+       2.9,
+       5.5,
+       17.9
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       -0.0,
+       -0.6,
+       18.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true
+     },
+     {
+      "name": "obj2",
+      "proxy": "box",
+      "dims_cm": [
+       6.9,
+       5.3,
+       16.5
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       0.2,
+       -0.2,
+       13.9
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       1.24,
+       0.0,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     }
+    ],
+    "lag": 0.0
+   },
+   {
+    "config": "cfg_LRR",
+    "episode": 1,
+    "objects": [
+     {
+      "name": "obj0",
+      "proxy": "box",
+      "dims_cm": [
+       5.2,
+       5.4,
+       18.0
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       -1.0,
+       1.2,
+       7.9
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       1.09,
+       0.0,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     },
+     {
+      "name": "obj1",
+      "proxy": "box",
+      "dims_cm": [
+       3.5,
+       5.3,
+       23.7
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       0.1,
+       -0.6,
+       18.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true
+     },
+     {
+      "name": "obj2",
+      "proxy": "box",
+      "dims_cm": [
+       4.2,
+       6.6,
+       22.9
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       -0.1,
+       0.3,
+       14.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       0.0,
+       2.08,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     }
+    ],
+    "lag": 0.0
+   },
+   {
+    "config": "cfg_LRR",
+    "episode": 2,
+    "objects": [
+     {
+      "name": "obj0",
+      "proxy": "box",
+      "dims_cm": [
+       5.4,
+       4.7,
+       17.7
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       -0.9,
+       0.6,
+       7.9
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       0.81,
+       0.0,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     },
+     {
+      "name": "obj1",
+      "proxy": "box",
+      "dims_cm": [
+       5.0,
+       4.9,
+       17.7
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       0.5,
+       0.4,
+       18.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true
+     },
+     {
+      "name": "obj2",
+      "proxy": "box",
+      "dims_cm": [
+       6.1,
+       4.1,
+       19.6
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       0.1,
+       0.3,
+       14.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       0.81,
+       0.13,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     }
+    ],
+    "lag": 0.0
+   },
+   {
+    "config": "cfg_LRR",
+    "episode": 3,
+    "objects": [
+     {
+      "name": "obj0",
+      "proxy": "box",
+      "dims_cm": [
+       4.8,
+       5.3,
+       18.6
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       0.4,
+       1.3,
+       8.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       0.6,
+       0.0,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     },
+     {
+      "name": "obj1",
+      "proxy": "box",
+      "dims_cm": [
+       6.1,
+       3.9,
+       18.2
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       -0.3,
+       0.1,
+       18.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       0.79,
+       0.0,
+       0.75
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     },
+     {
+      "name": "obj2",
+      "proxy": "box",
+      "dims_cm": [
+       5.7,
+       4.7,
+       19.3
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       0.4,
+       -0.6,
+       13.9
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true
+     }
+    ],
+    "lag": 0.0
+   },
+   {
+    "config": "cfg_LRR",
+    "episode": 4,
+    "objects": [
+     {
+      "name": "obj0",
+      "proxy": "box",
+      "dims_cm": [
+       4.7,
+       5.0,
+       17.6
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       -0.5,
+       0.9,
+       12.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       1.15,
+       0.0,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     },
+     {
+      "name": "obj1",
+      "proxy": "box",
+      "dims_cm": [
+       5.6,
+       7.4,
+       18.1
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       0.7,
+       0.7,
+       13.9
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true
+     },
+     {
+      "name": "obj2",
+      "proxy": "box",
+      "dims_cm": [
+       6.2,
+       4.3,
+       19.0
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       0.1,
+       0.1,
+       14.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       0.87,
+       0.43,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     }
+    ],
+    "lag": 0.0
+   },
+   {
+    "config": "cfg_LRR",
+    "episode": 5,
+    "objects": [
+     {
+      "name": "obj0",
+      "proxy": "box",
+      "dims_cm": [
+       5.0,
+       4.8,
+       17.9
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       1.0,
+       0.4,
+       12.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       0.0,
+       1.2,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     },
+     {
+      "name": "obj1",
+      "proxy": "box",
+      "dims_cm": [
+       6.5,
+       6.0,
+       20.1
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       0.1,
+       -0.2,
+       13.9
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       0.78,
+       0.0,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     },
+     {
+      "name": "obj2",
+      "proxy": "box",
+      "dims_cm": [
+       6.0,
+       4.2,
+       19.5
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       0.1,
+       0.2,
+       14.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       0.86,
+       0.38,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     }
+    ],
+    "lag": 0.0
+   },
+   {
+    "config": "cfg_LRR",
+    "episode": 9,
+    "objects": [
+     {
+      "name": "obj0",
+      "proxy": "box",
+      "dims_cm": [
+       4.9,
+       4.7,
+       22.1
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       -0.5,
+       1.0,
+       8.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       1.69,
+       0.0,
+       0.0
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     },
+     {
+      "name": "obj1",
+      "proxy": "box",
+      "dims_cm": [
+       5.2,
+       5.5,
+       19.1
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       0.5,
+       0.0,
+       13.9
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true
+     },
+     {
+      "name": "obj2",
+      "proxy": "box",
+      "dims_cm": [
+       6.6,
+       5.1,
+       18.6
+      ],
+      "segmentation": "fit (R17)",
+      "fit_status": "ok",
+      "tcp_in_box_frame_cm": [
+       -0.1,
+       0.7,
+       18.1
+      ],
+      "g2": true,
+      "frame0": true,
+      "g3_v1_tcp": true,
+      "finger_gap_cm": 0.0,
+      "g3": true,
+      "g4": true,
+      "r28_grow_cm": [
+       1.43,
+       0.0,
+       0.62
+      ],
+      "finger_gap_before_growth_cm": 0.0
+     }
+    ],
+    "lag": 0.0
+   }
+  ],
+  "fail": [
+   "G5 setup 767 s > 600 s"
+  ],
+  "seconds": {
+   "autoconfig_s": 8.3,
+   "table_s": 0.0,
+   "preflight_s": 118.2,
+   "recon_s": 701.7,
+   "preflight_recon_wall_s": 701.7,
+   "rig_calibration_share_s": 56.9,
+   "total_s": 766.8
+  },
+  "pass": false
+ }
+}

@@ -1,0 +1,30 @@
+{
+ "tasks": [
+  {
+   "task": "shake_bottle",
+   "rc": 0,
+   "eps": 10,
+   "wall_s": 1398,
+   "selected_quality_pass": 10,
+   "ghost_fail": 0,
+   "quality_checked": 20,
+   "quality_rejected": 10,
+   "pass": false
+  },
+  {
+   "task": "shake_bottle_horizontally",
+   "rc": 0,
+   "eps": 10,
+   "wall_s": 1333,
+   "selected_quality_pass": 10,
+   "ghost_fail": 0,
+   "quality_checked": 36,
+   "quality_rejected": 25,
+   "pass": false
+  }
+ ],
+ "n_pass": 0,
+ "n": 2,
+ "median_wall_s": 1365.5,
+ "median_ok": false
+}
