@@ -1,0 +1,1129 @@
+{
+ "n_tasks": 50,
+ "rows_scored": 50,
+ "setup_pass": 46,
+ "gen_pass": 49,
+ "e2e_pass": 45,
+ "gen_median_s": 404.0,
+ "registered_verdict": "most",
+ "failures": [
+  {
+   "task": "click_alarmclock",
+   "setup": {
+    "pass": false,
+    "total_s": 195.2,
+    "quality_fail": [
+     "G2 cfg_R ep8 obj0: dims [5.0, 4.0, 8.0] seg tcp_fallback fit too few views tcp [0.0, -0.0, 4.1] "
+    ]
+   },
+   "gen": {
+    "task": "click_alarmclock",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 238,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 12,
+    "quality_rejected": 2,
+    "pass": true
+   },
+   "e2e_pass": false
+  },
+  {
+   "task": "grab_roller",
+   "setup": {
+    "pass": false,
+    "total_s": 201.9,
+    "quality_fail": [
+     "G2 cfg_LR ep4 obj0: dims [5.0, 4.0, 8.0] seg tcp_fallback fit too few views tcp [0.0, -0.0, 4.7] "
+    ]
+   },
+   "gen": {
+    "task": "grab_roller",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 533,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 18,
+    "quality_rejected": 7,
+    "pass": true
+   },
+   "e2e_pass": false
+  },
+  {
+   "task": "open_microwave",
+   "setup": {
+    "pass": true,
+    "total_s": 539.6,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "open_microwave",
+    "rc": 0,
+    "eps": 3,
+    "wall_s": 1236,
+    "selected_quality_pass": 3,
+    "ghost_fail": 0,
+    "quality_checked": 74,
+    "quality_rejected": 71,
+    "pass": false
+   },
+   "e2e_pass": false
+  },
+  {
+   "task": "place_can_basket",
+   "setup": {
+    "pass": false,
+    "total_s": 366.8,
+    "quality_fail": [
+     "G3 cfg_LR ep9 obj1: dims [12.8, 21.0, 12.4] seg fit (R17+R47) fit ok tcp [0.2, 4.8, 18.8] "
+    ]
+   },
+   "gen": {
+    "task": "place_can_basket",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 414,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": false
+  },
+  {
+   "task": "place_object_basket",
+   "setup": {
+    "pass": false,
+    "total_s": 361.6,
+    "quality_fail": [
+     "G3 cfg_LR ep7 obj1: dims [23.2, 14.1, 13.1] seg fit (R17+R47) fit ok tcp [-3.8, -1.7, 19.5] "
+    ]
+   },
+   "gen": {
+    "task": "place_object_basket",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 401,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": false
+  }
+ ],
+ "rows": [
+  {
+   "task": "adjust_bottle",
+   "setup": {
+    "pass": true,
+    "total_s": 236.8,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "adjust_bottle",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 338,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 22,
+    "quality_rejected": 6,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "beat_block_hammer",
+   "setup": {
+    "pass": true,
+    "total_s": 189.5,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "beat_block_hammer",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 262,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 18,
+    "quality_rejected": 5,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "blocks_ranking_rgb",
+   "setup": {
+    "pass": true,
+    "total_s": 535.0,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "blocks_ranking_rgb",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 393,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 11,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "blocks_ranking_size",
+   "setup": {
+    "pass": true,
+    "total_s": 531.9,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "blocks_ranking_size",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 398,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "click_alarmclock",
+   "setup": {
+    "pass": false,
+    "total_s": 195.2,
+    "quality_fail": [
+     "G2 cfg_R ep8 obj0: dims [5.0, 4.0, 8.0] seg tcp_fallback fit too few views tcp [0.0, -0.0, 4.1] "
+    ]
+   },
+   "gen": {
+    "task": "click_alarmclock",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 238,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 12,
+    "quality_rejected": 2,
+    "pass": true
+   },
+   "e2e_pass": false
+  },
+  {
+   "task": "click_bell",
+   "setup": {
+    "pass": true,
+    "total_s": 171.4,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "click_bell",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 262,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "dump_bin_bigbin",
+   "setup": {
+    "pass": true,
+    "total_s": 270.7,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "dump_bin_bigbin",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 423,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 19,
+    "quality_rejected": 6,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "grab_roller",
+   "setup": {
+    "pass": false,
+    "total_s": 201.9,
+    "quality_fail": [
+     "G2 cfg_LR ep4 obj0: dims [5.0, 4.0, 8.0] seg tcp_fallback fit too few views tcp [0.0, -0.0, 4.7] "
+    ]
+   },
+   "gen": {
+    "task": "grab_roller",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 533,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 18,
+    "quality_rejected": 7,
+    "pass": true
+   },
+   "e2e_pass": false
+  },
+  {
+   "task": "handover_block",
+   "setup": {
+    "pass": true,
+    "total_s": 269.6,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "handover_block",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 432,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 11,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "handover_mic",
+   "setup": {
+    "pass": true,
+    "total_s": 252.4,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "handover_mic",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 850,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 11,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "hanging_mug",
+   "setup": {
+    "pass": true,
+    "total_s": 293.5,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "hanging_mug",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 506,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 24,
+    "quality_rejected": 7,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "lift_pot",
+   "setup": {
+    "pass": true,
+    "total_s": 203.8,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "lift_pot",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 353,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 15,
+    "quality_rejected": 2,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "move_can_pot",
+   "setup": {
+    "pass": true,
+    "total_s": 223.2,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "move_can_pot",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 604,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 11,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "move_pillbottle_pad",
+   "setup": {
+    "pass": true,
+    "total_s": 222.8,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "move_pillbottle_pad",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 450,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "move_playingcard_away",
+   "setup": {
+    "pass": true,
+    "total_s": 208.0,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "move_playingcard_away",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 355,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 12,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "move_stapler_pad",
+   "setup": {
+    "pass": true,
+    "total_s": 221.8,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "move_stapler_pad",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 337,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "open_laptop",
+   "setup": {
+    "pass": true,
+    "total_s": 295.0,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "open_laptop",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 653,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 44,
+    "quality_rejected": 32,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "open_microwave",
+   "setup": {
+    "pass": true,
+    "total_s": 539.6,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "open_microwave",
+    "rc": 0,
+    "eps": 3,
+    "wall_s": 1236,
+    "selected_quality_pass": 3,
+    "ghost_fail": 0,
+    "quality_checked": 74,
+    "quality_rejected": 71,
+    "pass": false
+   },
+   "e2e_pass": false
+  },
+  {
+   "task": "pick_diverse_bottles",
+   "setup": {
+    "pass": true,
+    "total_s": 279.6,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "pick_diverse_bottles",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 240,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 13,
+    "quality_rejected": 2,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "pick_dual_bottles",
+   "setup": {
+    "pass": true,
+    "total_s": 282.1,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "pick_dual_bottles",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 338,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 13,
+    "quality_rejected": 2,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "place_a2b_left",
+   "setup": {
+    "pass": true,
+    "total_s": 224.5,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "place_a2b_left",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 309,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 12,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "place_a2b_right",
+   "setup": {
+    "pass": true,
+    "total_s": 234.7,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "place_a2b_right",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 407,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 13,
+    "quality_rejected": 1,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "place_bread_basket",
+   "setup": {
+    "pass": true,
+    "total_s": 317.9,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "place_bread_basket",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 332,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "place_bread_skillet",
+   "setup": {
+    "pass": true,
+    "total_s": 302.6,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "place_bread_skillet",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 663,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 43,
+    "quality_rejected": 32,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "place_burger_fries",
+   "setup": {
+    "pass": true,
+    "total_s": 317.2,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "place_burger_fries",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 476,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 16,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "place_can_basket",
+   "setup": {
+    "pass": false,
+    "total_s": 366.8,
+    "quality_fail": [
+     "G3 cfg_LR ep9 obj1: dims [12.8, 21.0, 12.4] seg fit (R17+R47) fit ok tcp [0.2, 4.8, 18.8] "
+    ]
+   },
+   "gen": {
+    "task": "place_can_basket",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 414,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": false
+  },
+  {
+   "task": "place_cans_plasticbox",
+   "setup": {
+    "pass": true,
+    "total_s": 347.8,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "place_cans_plasticbox",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 435,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 14,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "place_container_plate",
+   "setup": {
+    "pass": true,
+    "total_s": 220.6,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "place_container_plate",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 481,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 12,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "place_dual_shoes",
+   "setup": {
+    "pass": true,
+    "total_s": 350.4,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "place_dual_shoes",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 381,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 14,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "place_empty_cup",
+   "setup": {
+    "pass": true,
+    "total_s": 229.6,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "place_empty_cup",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 442,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 30,
+    "quality_rejected": 20,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "place_fan",
+   "setup": {
+    "pass": true,
+    "total_s": 229.9,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "place_fan",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 353,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 17,
+    "quality_rejected": 6,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "place_mouse_pad",
+   "setup": {
+    "pass": true,
+    "total_s": 223.3,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "place_mouse_pad",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 449,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 12,
+    "quality_rejected": 2,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "place_object_basket",
+   "setup": {
+    "pass": false,
+    "total_s": 361.6,
+    "quality_fail": [
+     "G3 cfg_LR ep7 obj1: dims [23.2, 14.1, 13.1] seg fit (R17+R47) fit ok tcp [-3.8, -1.7, 19.5] "
+    ]
+   },
+   "gen": {
+    "task": "place_object_basket",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 401,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": false
+  },
+  {
+   "task": "place_object_scale",
+   "setup": {
+    "pass": true,
+    "total_s": 220.2,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "place_object_scale",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 419,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 11,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "place_object_stand",
+   "setup": {
+    "pass": true,
+    "total_s": 217.1,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "place_object_stand",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 396,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 11,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "place_phone_stand",
+   "setup": {
+    "pass": true,
+    "total_s": 212.0,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "place_phone_stand",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 298,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "place_shoe",
+   "setup": {
+    "pass": true,
+    "total_s": 233.7,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "place_shoe",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 376,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 21,
+    "quality_rejected": 9,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "press_stapler",
+   "setup": {
+    "pass": true,
+    "total_s": 232.2,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "press_stapler",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 259,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 11,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "put_bottles_dustbin",
+   "setup": {
+    "pass": true,
+    "total_s": 655.0,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "put_bottles_dustbin",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 678,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 13,
+    "quality_rejected": 1,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "put_object_cabinet",
+   "setup": {
+    "pass": true,
+    "total_s": 326.4,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "put_object_cabinet",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 668,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 17,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "rotate_qrcode",
+   "setup": {
+    "pass": true,
+    "total_s": 232.1,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "rotate_qrcode",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 336,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "scan_object",
+   "setup": {
+    "pass": true,
+    "total_s": 322.2,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "scan_object",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 374,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "shake_bottle",
+   "setup": {
+    "pass": true,
+    "total_s": 280.3,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "shake_bottle",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 462,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 19,
+    "quality_rejected": 9,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "shake_bottle_horizontally",
+   "setup": {
+    "pass": true,
+    "total_s": 303.7,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "shake_bottle_horizontally",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 609,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 32,
+    "quality_rejected": 22,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "stack_blocks_three",
+   "setup": {
+    "pass": true,
+    "total_s": 559.0,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "stack_blocks_three",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 416,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "stack_blocks_two",
+   "setup": {
+    "pass": true,
+    "total_s": 366.7,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "stack_blocks_two",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 388,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 11,
+    "quality_rejected": 1,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "stack_bowls_three",
+   "setup": {
+    "pass": true,
+    "total_s": 531.7,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "stack_bowls_three",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 554,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 23,
+    "quality_rejected": 13,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "stack_bowls_two",
+   "setup": {
+    "pass": true,
+    "total_s": 380.5,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "stack_bowls_two",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 545,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 22,
+    "quality_rejected": 11,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "stamp_seal",
+   "setup": {
+    "pass": true,
+    "total_s": 211.7,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "stamp_seal",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 227,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 10,
+    "quality_rejected": 0,
+    "pass": true
+   },
+   "e2e_pass": true
+  },
+  {
+   "task": "turn_switch",
+   "setup": {
+    "pass": true,
+    "total_s": 185.2,
+    "quality_fail": []
+   },
+   "gen": {
+    "task": "turn_switch",
+    "rc": 0,
+    "eps": 10,
+    "wall_s": 233,
+    "selected_quality_pass": 10,
+    "ghost_fail": 0,
+    "quality_checked": 15,
+    "quality_rejected": 5,
+    "pass": true
+   },
+   "e2e_pass": true
+  }
+ ]
+}
