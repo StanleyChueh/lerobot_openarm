@@ -1,0 +1,88 @@
+{
+ "adjust_bottle": {
+  "selected": 100,
+  "selected_quality_pass": 100,
+  "old_speed_rejects": {
+   "fail: collision": 1,
+   "fail: image quality": 1
+  }
+ },
+ "beat_block_hammer": {
+  "selected": 100,
+  "selected_quality_pass": 100,
+  "old_speed_rejects": {}
+ },
+ "dump_bin_bigbin": {
+  "selected": 100,
+  "selected_quality_pass": 100,
+  "old_speed_rejects": {
+   "fail: speed/timing": 20,
+   "fail: other check": 5,
+   "fail: collision": 9,
+   "now pass": 1
+  }
+ },
+ "handover_block": {
+  "selected": 100,
+  "selected_quality_pass": 100,
+  "old_speed_rejects": {
+   "fail: speed/timing": 21,
+   "fail: collision": 3,
+   "now pass": 2,
+   "not checked (100 reached first)": 4
+  }
+ },
+ "lift_pot": {
+  "selected": 100,
+  "selected_quality_pass": 100,
+  "old_speed_rejects": {
+   "fail: speed/timing": 11,
+   "fail: collision": 48,
+   "now pass": 3
+  }
+ },
+ "open_laptop": {
+  "selected": 100,
+  "selected_quality_pass": 100,
+  "old_speed_rejects": {
+   "fail: collision": 8,
+   "fail: speed/timing": 51,
+   "now pass": 7,
+   "fail: other check": 16,
+   "not checked (100 reached first)": 1,
+   "fail: image quality": 10
+  }
+ },
+ "pick_dual_bottles": {
+  "selected": 100,
+  "selected_quality_pass": 100,
+  "old_speed_rejects": {
+   "fail: speed/timing": 24,
+   "fail: collision": 1,
+   "fail: other check": 2,
+   "fail: image quality": 2,
+   "now pass": 5
+  }
+ },
+ "place_empty_cup": {
+  "selected": 100,
+  "selected_quality_pass": 100,
+  "old_speed_rejects": {
+   "fail: collision": 113,
+   "fail: speed/timing": 27,
+   "now pass": 7,
+   "fail: other check": 6
+  }
+ },
+ "press_stapler": {
+  "selected": 100,
+  "selected_quality_pass": 100,
+  "old_speed_rejects": {
+   "fail: collision": 8,
+   "fail: speed/timing": 5,
+   "now pass": 12,
+   "fail: other check": 10,
+   "not checked (100 reached first)": 2
+  }
+ }
+}

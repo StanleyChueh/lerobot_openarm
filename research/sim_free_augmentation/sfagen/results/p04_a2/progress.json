@@ -1,0 +1,209 @@
+[
+ {
+  "task": "adjust_bottle",
+  "old": {
+   "rc": 0,
+   "episodes": 100,
+   "wall_min": 22.4,
+   "planned": 384,
+   "evaluated": 307,
+   "passed": 137,
+   "topup": "-",
+   "ghost_fail": 0
+  },
+  "new": {
+   "rc": 0,
+   "episodes": 100,
+   "wall_min": 18.5,
+   "planned": 384,
+   "evaluated": 293,
+   "passed": 138,
+   "topup": "-",
+   "ghost_fail": 0
+  }
+ },
+ {
+  "task": "lift_pot",
+  "old": {
+   "rc": 0,
+   "episodes": 51,
+   "wall_min": 10.5,
+   "planned": 246,
+   "evaluated": 246,
+   "passed": 51,
+   "topup": "-",
+   "ghost_fail": 0
+  },
+  "new": {
+   "rc": 0,
+   "episodes": 100,
+   "wall_min": 16.7,
+   "planned": 423,
+   "evaluated": 422,
+   "passed": 105,
+   "topup": "T1:+177",
+   "ghost_fail": null
+  }
+ },
+ {
+  "task": "dump_bin_bigbin",
+  "old": {
+   "rc": 0,
+   "episodes": 100,
+   "wall_min": 21.9,
+   "planned": 414,
+   "evaluated": 251,
+   "passed": 159,
+   "topup": "-",
+   "ghost_fail": 0
+  },
+  "new": {
+   "rc": 0,
+   "episodes": 100,
+   "wall_min": 24.7,
+   "planned": 414,
+   "evaluated": 249,
+   "passed": 161,
+   "topup": "-",
+   "ghost_fail": null
+  }
+ },
+ {
+  "task": "beat_block_hammer",
+  "old": {
+   "rc": 0,
+   "episodes": 100,
+   "wall_min": 20.8,
+   "planned": 344,
+   "evaluated": 289,
+   "passed": 143,
+   "topup": "-",
+   "ghost_fail": 0
+  },
+  "new": {
+   "rc": 0,
+   "episodes": 100,
+   "wall_min": 15.9,
+   "planned": 344,
+   "evaluated": 289,
+   "passed": 144,
+   "topup": "-",
+   "ghost_fail": null
+  }
+ },
+ {
+  "task": "handover_block",
+  "old": {
+   "rc": 0,
+   "episodes": 100,
+   "wall_min": 25.4,
+   "planned": 341,
+   "evaluated": 255,
+   "passed": 148,
+   "topup": "-",
+   "ghost_fail": 0
+  },
+  "new": {
+   "rc": 0,
+   "episodes": 100,
+   "wall_min": 24.5,
+   "planned": 341,
+   "evaluated": 241,
+   "passed": 145,
+   "topup": "-",
+   "ghost_fail": null
+  }
+ },
+ {
+  "task": "pick_dual_bottles",
+  "old": {
+   "rc": 0,
+   "episodes": 100,
+   "wall_min": 18.9,
+   "planned": 373,
+   "evaluated": 225,
+   "passed": 148,
+   "topup": "-",
+   "ghost_fail": 0
+  },
+  "new": {
+   "rc": 0,
+   "episodes": 100,
+   "wall_min": 19.1,
+   "planned": 373,
+   "evaluated": 217,
+   "passed": 147,
+   "topup": "-",
+   "ghost_fail": null
+  }
+ },
+ {
+  "task": "open_laptop",
+  "old": {
+   "rc": 0,
+   "episodes": 100,
+   "wall_min": 33.0,
+   "planned": 412,
+   "evaluated": 372,
+   "passed": 128,
+   "topup": "-",
+   "ghost_fail": 0
+  },
+  "new": {
+   "rc": 0,
+   "episodes": 100,
+   "wall_min": 31.0,
+   "planned": 412,
+   "evaluated": 366,
+   "passed": 135,
+   "topup": "-",
+   "ghost_fail": null
+  }
+ },
+ {
+  "task": "place_empty_cup",
+  "old": {
+   "rc": 0,
+   "episodes": 100,
+   "wall_min": 16.7,
+   "planned": 414,
+   "evaluated": 408,
+   "passed": 102,
+   "topup": "-",
+   "ghost_fail": 0
+  },
+  "new": {
+   "rc": 0,
+   "episodes": 100,
+   "wall_min": 18.4,
+   "planned": 414,
+   "evaluated": 401,
+   "passed": 103,
+   "topup": "-",
+   "ghost_fail": null
+  }
+ },
+ {
+  "task": "press_stapler",
+  "old": {
+   "rc": 0,
+   "episodes": 100,
+   "wall_min": 14.1,
+   "planned": 392,
+   "evaluated": 253,
+   "passed": 140,
+   "topup": "-",
+   "ghost_fail": 0
+  },
+  "new": {
+   "rc": 0,
+   "episodes": 100,
+   "wall_min": 13.6,
+   "planned": 392,
+   "evaluated": 245,
+   "passed": 145,
+   "topup": "-",
+   "ghost_fail": null
+  }
+ }
+]

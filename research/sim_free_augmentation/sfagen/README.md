@@ -1,3 +1,21 @@
+# sfagen-v1.4-rc: P0-4 Amendment 2 speed rule (2026-12-14)
+
+All new behaviour is off unless configured; the v1.3-rc defaults are unchanged (switch-off guard: press_stapler re-planned with
+the old rule gives an identical `lazy_selection.json`, 392 planned / 253 evaluated / 140 passed / 100 selected).
+
+| change | config key | P0-4 value |
+|---|---|---|
+| matched clock, only when no local-ladder scale passes; slows only frames over the joint limits, inside the local clock's stretchable spans; each span gains whole frames so unedited frames stay bit-identical | `variations.object_targets.clocks: [local, matched]` | on |
+| idle-joint floor: joint envelope >= f x the largest envelope of its own arm | `checks.envelope_floor_frac` | 0.5 |
+| joint speed / accel limits vs the source-demo envelope | `checks.speed_ratio`, `checks.accel_ratio` | 1.3 / 1.6 |
+| hand (TCP) speed band vs the source | `checks.speed_similarity` | [0.6, 1.25] |
+| top-up when the pool is exhausted before N: same 3 cm targets for all eligible source demos, then a 2 cm grid (same 11 cm area); same selector, outcomes reused | `variations.object_targets.topup` | `[{nearest_sources: 99}, {nearest_sources: 99, grid_step_m: 0.02, id_suffix: _g2}]` |
+
+Checks: `tests/test_amendment2_speed_rule.py` (6 tests). RoboTwin regression (18 R-list tasks, REP-1019 gate, N=10): **18/18 PASS**,
+median wall 392.5 s. Offline: 276/446 previously speed-rejected P0-4 candidates now meet the limits (ladder 189, matched 87).
+Unchanged: image-quality gate, swept-clearance margins, 3 cm grid, selector.
+P0-4 regeneration with this rule (9 RoboTwin tasks x 100 episodes, datasets, negative finding): [results/p04_a2](results/p04_a2/README.md).
+
 # Current branch: v03 (latest), v02b, v02
 
 v03 rev 2 (even arena coverage with strict/loose distortion caps; episodes as long and fast as the source demo): [RESULTS.md](results/v03/RESULTS.md),

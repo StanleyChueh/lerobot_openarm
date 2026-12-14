@@ -1,0 +1,200 @@
+{
+ "adjust_bottle": {
+  "pass": true,
+  "source_eps": true,
+  "synthetic_eps": true,
+  "mixed_eps": true,
+  "source_rule_10_19": true,
+  "synthetic_has_no_real": true,
+  "mixed_flag": true,
+  "same_cameras": true,
+  "same_state_action": true,
+  "fps_30": true,
+  "cameras": [
+   "observation.images.cam_high",
+   "observation.images.cam_left_wrist",
+   "observation.images.cam_right_wrist"
+  ],
+  "frames": {
+   "source": 1433,
+   "synthetic": 14642,
+   "mixed": 16075
+  }
+ },
+ "beat_block_hammer": {
+  "pass": true,
+  "source_eps": true,
+  "synthetic_eps": true,
+  "mixed_eps": true,
+  "source_rule_10_19": true,
+  "synthetic_has_no_real": true,
+  "mixed_flag": true,
+  "same_cameras": true,
+  "same_state_action": true,
+  "fps_30": true,
+  "cameras": [
+   "observation.images.cam_high",
+   "observation.images.cam_left_wrist",
+   "observation.images.cam_right_wrist"
+  ],
+  "frames": {
+   "source": 1127,
+   "synthetic": 11372,
+   "mixed": 12499
+  }
+ },
+ "dump_bin_bigbin": {
+  "pass": true,
+  "source_eps": true,
+  "synthetic_eps": true,
+  "mixed_eps": true,
+  "source_rule_10_19": true,
+  "synthetic_has_no_real": true,
+  "mixed_flag": true,
+  "same_cameras": true,
+  "same_state_action": true,
+  "fps_30": true,
+  "cameras": [
+   "observation.images.cam_high",
+   "observation.images.cam_left_wrist",
+   "observation.images.cam_right_wrist"
+  ],
+  "frames": {
+   "source": 2530,
+   "synthetic": 25400,
+   "mixed": 27930
+  }
+ },
+ "handover_block": {
+  "pass": true,
+  "source_eps": true,
+  "synthetic_eps": true,
+  "mixed_eps": true,
+  "source_rule_10_19": true,
+  "synthetic_has_no_real": true,
+  "mixed_flag": true,
+  "same_cameras": true,
+  "same_state_action": true,
+  "fps_30": true,
+  "cameras": [
+   "observation.images.cam_high",
+   "observation.images.cam_left_wrist",
+   "observation.images.cam_right_wrist"
+  ],
+  "frames": {
+   "source": 2795,
+   "synthetic": 28508,
+   "mixed": 31303
+  }
+ },
+ "lift_pot": {
+  "pass": true,
+  "source_eps": true,
+  "synthetic_eps": true,
+  "mixed_eps": true,
+  "source_rule_10_19": true,
+  "synthetic_has_no_real": true,
+  "mixed_flag": true,
+  "same_cameras": true,
+  "same_state_action": true,
+  "fps_30": true,
+  "cameras": [
+   "observation.images.cam_high",
+   "observation.images.cam_left_wrist",
+   "observation.images.cam_right_wrist"
+  ],
+  "frames": {
+   "source": 1102,
+   "synthetic": 11738,
+   "mixed": 12840
+  }
+ },
+ "pick_dual_bottles": {
+  "pass": true,
+  "source_eps": true,
+  "synthetic_eps": true,
+  "mixed_eps": true,
+  "source_rule_10_19": true,
+  "synthetic_has_no_real": true,
+  "mixed_flag": true,
+  "same_cameras": true,
+  "same_state_action": true,
+  "fps_30": true,
+  "cameras": [
+   "observation.images.cam_high",
+   "observation.images.cam_left_wrist",
+   "observation.images.cam_right_wrist"
+  ],
+  "frames": {
+   "source": 1233,
+   "synthetic": 12397,
+   "mixed": 13630
+  }
+ },
+ "open_laptop": {
+  "pass": true,
+  "source_eps": true,
+  "synthetic_eps": true,
+  "mixed_eps": true,
+  "source_rule_10_19": true,
+  "synthetic_has_no_real": true,
+  "mixed_flag": true,
+  "same_cameras": true,
+  "same_state_action": true,
+  "fps_30": true,
+  "cameras": [
+   "observation.images.cam_high",
+   "observation.images.cam_left_wrist",
+   "observation.images.cam_right_wrist"
+  ],
+  "frames": {
+   "source": 2044,
+   "synthetic": 21274,
+   "mixed": 23318
+  }
+ },
+ "place_empty_cup": {
+  "pass": true,
+  "source_eps": true,
+  "synthetic_eps": true,
+  "mixed_eps": true,
+  "source_rule_10_19": true,
+  "synthetic_has_no_real": true,
+  "mixed_flag": true,
+  "same_cameras": true,
+  "same_state_action": true,
+  "fps_30": true,
+  "cameras": [
+   "observation.images.cam_high",
+   "observation.images.cam_left_wrist",
+   "observation.images.cam_right_wrist"
+  ],
+  "frames": {
+   "source": 1723,
+   "synthetic": 18263,
+   "mixed": 19986
+  }
+ },
+ "press_stapler": {
+  "pass": true,
+  "source_eps": true,
+  "synthetic_eps": true,
+  "mixed_eps": true,
+  "source_rule_10_19": true,
+  "synthetic_has_no_real": true,
+  "mixed_flag": true,
+  "same_cameras": true,
+  "same_state_action": true,
+  "fps_30": true,
+  "cameras": [
+   "observation.images.cam_high",
+   "observation.images.cam_left_wrist",
+   "observation.images.cam_right_wrist"
+  ],
+  "frames": {
+   "source": 1185,
+   "synthetic": 11880,
+   "mixed": 13065
+  }
+ }
+}

@@ -201,6 +201,60 @@ def time_map(m, T, s):
     return tau,{'src_knots':knots,'out_knots':output}
 
 
+def _stretch_segments(m, T):
+    """time_map's knots and, per knot segment, whether it is stretchable (inside a moved span, outside gripper windows)."""
+    spans=[(m['t_motion'],m['t_approach'])]+([] if m.get('persist') else [(m['t_grasp']+10,m['t_rejoin'])])
+    protected=m.get('protected_windows',[])
+    knots=sorted({0,T-1,*[x for ab in spans for x in ab],*[x for ab in protected for x in ab]})
+    knots=[int(x) for x in knots if 0<=x<T]
+    return knots,[(a,b,any(x<=(a+b)/2<=y for x,y in spans) and not any(x<=(a+b)/2<=y for x,y in protected)) for a,b in zip(knots[:-1],knots[1:])]
+
+
+def matched_time_map(m, T, r):
+    """P0-4 Amendment 2 matched clock: same segments as time_map, but inside each stretchable segment the slow-down follows
+    r (per source frame, >= 1; 1 = source pace) instead of a fixed ease. Segment end frames keep source pace and every
+    stretched segment adds an integer number of frames, so all frames outside the stretched segments stay integer source
+    frames (bit-identical copies), exactly as with time_map."""
+    knots,segs=_stretch_segments(m,T);r=np.asarray(r,float);output=[0];tau_parts=[]
+    for a,b,stretch in segs:
+        L=b-a;values=a+np.arange(L,dtype=float)
+        if stretch and L>1:
+            rr=np.maximum(r[a:b+1],1.0);rr[0]=rr[-1]=1.0
+            add=float(np.sum(0.5*(rr[1:]+rr[:-1])))-L;extra=int(round(add))
+            if extra>0:
+                rr=1+(rr-1)*(extra/add)                          # rescale so the segment gains exactly `extra` frames
+                y=np.r_[0.,np.cumsum(0.5*(rr[1:]+rr[:-1]))];y[-1]=L+extra
+                values=np.interp(np.arange(L+extra,dtype=float),y,a+np.arange(L+1,dtype=float));values[0]=a
+        tau_parts.append(values);output.append(output[-1]+len(values))
+    tau=np.r_[np.concatenate(tau_parts),T-1.]
+    return tau,{'src_knots':knots,'out_knots':output}
+
+
+def matched_clock(rec, m, spatial, checker, lead, arms, iters=12, cap=6.0):
+    """Amendment 2: slow down only the source frames of stretchable segments whose commanded joint speed/accel exceed the
+    limits, by the factor the limits require (x1.05, Gaussian-smoothed), until the limits hold or the episode would exceed
+    cap x the source length. Returns (tau, knots) meeting the joint limits, or None. The hand-speed band is checked by the caller."""
+    T=rec.T;fps=rec.ctx.src.fps;cfg,env=checker.cfg,checker.env;robot=rec.robot
+    idx=[j for s in robot.arms for j in robot.sidx[s]];vlim=np.maximum(env['speed'],1e-9)*cfg['speed_ratio'];alim=np.maximum(env['accel'],1e-9)*cfg['accel_ratio']
+    _,segs=_stretch_segments(m,T);allow=np.zeros(T,bool)
+    for a,b,stretch in segs:
+        if stretch:allow[a+1:b]=True
+    if not allow.any():return None
+    k_=np.exp(-.5*(np.arange(-6,7)/2.5)**2);k_/=k_.sum();r=np.ones(T)
+    for _ in range(iters+1):
+        tau,kn=matched_time_map(m,T,r)
+        Sw,Aref=replay_reference(rec,tau,lead);future=np.minimum(np.arange(len(tau))+lead,len(tau)-1);A=Aref.copy()
+        for a_ in arms:A[:,robot.sidx[a_]]+=(interp_rows(spatial[1][a_],tau)-robot.split(Sw)[a_])[future]
+        v=np.abs(np.diff(A[:,idx],axis=0))*fps/vlim;acc=np.abs(np.diff(A[:,idx],2,axis=0))*fps**2/alim
+        if v.max()<=1 and acc.max()<=1:return tau,kn
+        if len(tau)>cap*T:return None
+        need=np.ones(len(tau));need[1:]=np.maximum(need[1:],v.max(1));need[1:-1]=np.maximum(need[1:-1],np.sqrt(acc.max(1)))
+        src=np.ones(T);np.maximum.at(src,np.clip(np.round(tau).astype(int),0,T-1),need)
+        src=np.maximum(src,np.convolve(np.pad(src,6,mode='edge'),k_,'valid'))
+        r=np.where(allow&(src>1+1e-9),r*1.05*src,r)
+    return None
+
+
 def window_time_map(m,T,s,fps):
     """Constant slowed pickup/transit with C2 speed ramps in adjacent source context; later interaction retains pace."""
     a=float(m['t_motion']);b=float(m['t_rejoin']);left=max(0.,a-fps);right=min(T-1.,b+fps,float(m['next_event']-8))
@@ -258,13 +312,13 @@ def _native_spatial(rec,k,d,m,action_bounds=False,margin=0.0,blend_space='cartes
     return {**m,'transit_lift_m':lift},q,fields
 
 
-def f1w_plan(rec, k, d, s=1.0, approach_margin=0.10, spatial=None, clock='local'):
+def f1w_plan(rec, k, d, s=1.0, approach_margin=0.10, spatial=None, clock='local', tau=None):
 
     m = f1w_schedule(rec, k, approach_margin) if spatial is None else spatial[0]
     if m is None:
         return None
     robot, S, A = rec.robot, rec.state, rec.action; o = rec.objects[k]; arm = o["arm"]; d = np.asarray(d, float)
-    tau,kn=_clock(m,rec.T,s,clock,rec.ctx.src.fps)
+    tau,kn=_clock(m,rec.T,s,clock,rec.ctx.src.fps) if tau is None else tau   # tau: (tau, knots) from matched_clock
     Tn = len(tau); w = _w_src(m, tau)
     kl=action_lead(S,A);Sw,Aref=replay_reference(rec,tau,kl);sp=robot.split(Sw)
     q = {a: sp[a].copy() for a in robot.arms}; qn = {a: sp[a].copy() for a in robot.arms}
@@ -327,7 +381,7 @@ def plan_with_time_scale(rec, k, d, checker, scales=(1.0, 1.25, 1.5, 1.75, 2.0, 
     trials=[(s,'local') for s in scales if s<=3]+[(s,'window') for s in scales if s>1]+[(s,'uniform') for s in scales if s>1]
     trials=[t for t in trials if t[1] in clocks]
     trials.sort(key=lambda trial:len(_clock(m,rec.T,*trial,rec.ctx.src.fps)[0]))
-    chosen=trials[-1]
+    chosen=trials[-1] if trials else None;ok=False
     arm=rec.objects[k]['arm'];lead=action_lead(rec.state,rec.action)
     for scale,clock in trials:
         tau,_=_clock(m,rec.T,scale,clock,rec.ctx.src.fps)
@@ -343,4 +397,15 @@ def plan_with_time_scale(rec, k, d, checker, scales=(1.0, 1.25, 1.5, 1.75, 2.0, 
             pk,mn=speed_ratios(rec.robot,rec.ctx.src.fps,S,rec.state,np.any([np.linalg.norm(x,axis=1)>1e-9 for x in dqs.values()],0),arms,tau)
             ok=all(speed_band[0]<=x<=speed_band[1] for x in pk+mn)
         if ok:break
+    if not ok and 'matched' in clocks:   # P0-4 Amendment 2: matched clock only when no ladder scale passes
+        arms=m.get('arms',[arm]);got=matched_clock(rec,m,spatial,checker,lead,arms)
+        if got is not None:
+            tau,kn=got;ok=True
+            if speed_band is not None:
+                Sw,_=replay_reference(rec,tau,lead);dqs={a_:interp_rows(spatial[1][a_],tau)-rec.robot.split(Sw)[a_] for a_ in arms};S=Sw.copy()
+                for a_ in arms:S[:,rec.robot.sidx[a_]]+=dqs[a_]
+                pk,mn=speed_ratios(rec.robot,rec.ctx.src.fps,S,rec.state,np.any([np.linalg.norm(x,axis=1)>1e-9 for x in dqs.values()],0),arms,tau)
+                ok=all(speed_band[0]<=x<=speed_band[1] for x in pk+mn)
+            if ok:return f1w_plan(rec,k,d,(len(tau)-1)/(rec.T-1),approach_margin,spatial=spatial,clock='matched',tau=got)
+    if chosen is None:return None
     return f1w_plan(rec,k,d,chosen[0],approach_margin,spatial=spatial,clock=chosen[1])
