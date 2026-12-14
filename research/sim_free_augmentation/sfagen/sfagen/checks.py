@@ -152,7 +152,16 @@ class Checker:
         V, Acc, Z = [], [], []
         for e in episodes:
             S, A = self.ctx.src.arrays(e); v, a = self.kin(A); V.append(v); Acc.append(a); Z.append(float(self.lowest(S).min()))
-        self.env = {"speed": np.max(V, 0).tolist(), "accel": np.max(Acc, 0).tolist(), "min_z_m": float(min(Z)), "episodes": list(episodes)}
+        sp, ac = np.max(V, 0), np.max(Acc, 0)
+        f = float(self.cfg.get("envelope_floor_frac", 0.0))   # P0-4 Amendment 2: a joint nearly idle in the demos gets at least
+        if f > 0:                                              # f x the largest envelope of its own arm (a per-demo max is a poor limit there)
+            off = 0
+            for arm in self.robot.arms:
+                n = len(self.robot.sidx[arm])
+                for x in (sp, ac):
+                    x[off:off + n] = np.maximum(x[off:off + n], f * x[off:off + n].max())
+                off += n
+        self.env = {"speed": sp.tolist(), "accel": ac.tolist(), "min_z_m": float(min(Z)), "episodes": list(episodes), **({"floor_frac": f} if f > 0 else {})}
         return self.env
 
     def quick_failure(self,rec,c):

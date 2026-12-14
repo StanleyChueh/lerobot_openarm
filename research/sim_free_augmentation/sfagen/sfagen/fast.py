@@ -74,6 +74,13 @@ def _worker(wid, gpu, inbox, outbox):
                     ck = gens[(cf, e)].evaluate(key, fam, obj, np.asarray(d, float))
                     out.append(((cf, e, key), bool(ck["pass"]), "swept_clearance" in ck))
                 outbox.put(("eval", wid, out))
+            elif kind == "vars":           # P0-4 Amendment 2 top-up: this worker's candidates under an object_targets override
+                from .generate import variation_list
+                res = {}
+                for cf, e, over in payload:
+                    c = {**ctx_of(cf).cfg}; v = dict(c["variations"]); v["object_targets"] = {**v["object_targets"], **over}; c["variations"] = v
+                    res[f"{cf}|{e}"] = [(k, fam, obj, np.asarray(d, float).tolist()) for k, fam, obj, d in variation_list(c, gens[(cf, e)].rec)]
+                outbox.put(("vars", wid, res))
             elif kind == "finish":
                 for cf, e, extra, order in payload:
                     gens[(cf, e)].finish(extra, order)
@@ -207,6 +214,8 @@ def main():
                     rows.append({"group": grp[cf], "cfg": cf, "source": e, "key": key, "family": fam, "obj": obj, "d": d, "score": 0.0,
                                  "shift_cm": 100 * float(np.hypot(*shift[:2])), "pos": [float(x) for x in p], "cell": cell(p)})
         known = {}; stats = collections.Counter(); rounds = 0
+        topup = yaml.safe_load(Path(cfgs[0]).read_text())["variations"]["object_targets"].get("topup") or []
+        tier = 0; topped = []
         while True:
             need = []
 
@@ -216,6 +225,26 @@ def main():
                     return known[k]
                 need.append(r); return True          # speculative: assume it passes, to see what the selector asks next
             keep = select([dict(r) for r in rows], src, N, step, ev)
+            if not need and len(keep) < N and tier < len(topup):
+                # Amendment 2 top-up: the pool is exhausted before N -> enlarge it with the next fixed override (more source
+                # demos per target, then a finer grid over the same area) and rerun the same selector on the larger pool,
+                # reusing every known outcome. Tasks that reach N never get here, so their selection is unchanged.
+                over = topup[tier]; tier += 1; have = {(r["cfg"], r["source"], r["key"]) for r in rows}
+                seen = {(r["cfg"], r["source"], tuple(np.round(r["pos"], 6))) for r in rows}; added = 0
+                for _, d in pool.map([(w, "vars", [(it[0], it[1], over) for it in items if owner[it] == w]) for w in range(W) if any(owner[it] == w for it in items)]):
+                    for kk, v in d.items():
+                        cf, e = kk.rsplit("|", 1); e = int(e)
+                        for key, fam, obj, dd in v:
+                            sh = np.asarray(dd, float); p = src[e] + sh[:2] if fam in ("object_workspace", "object_position") else src[e]
+                            if (cf, e, key) in have or (cf, e, tuple(np.round(p, 6))) in seen:
+                                continue
+                            have.add((cf, e, key)); seen.add((cf, e, tuple(np.round(p, 6)))); var[(cf, e)].append((key, fam, obj, dd)); added += 1
+                            rows.append({"group": grp[cf], "cfg": cf, "source": e, "key": key, "family": fam, "obj": obj, "d": dd, "score": 0.0,
+                                         "shift_cm": 100 * float(np.hypot(*sh[:2])), "pos": [float(x) for x in p], "cell": cell(p)})
+                rows.sort(key=lambda r: (grp[r["cfg"]], f"ep{r['source']}"))   # stable: groups by name, episodes in 'ep*' order, keys in variation order
+                topped.append({"tier": tier, "override": over, "added": added, "selected_before": len(keep)})
+                print("top-up", tier, over, "added", added, "candidates; selected before", len(keep), flush=True)
+                continue
             if not need:
                 break
             rounds += 1; batches = collections.defaultdict(list)
@@ -235,6 +264,7 @@ def main():
         pool.map([(w, "finish", f) for w, f in fin.items()])
         timing["plan_check"] = round(time.time() - t0, 1)
         sel = {"rule": f"N={N} speculative lazy (sfagen.fast)", "planned_candidates": len(rows), **stats, "rounds": rounds, "selected": len(keep),
+               **({"topup": topped} if topped else {}),
                "selection": [{k: v for k, v in r.items() if k not in ("cell", "obj", "d", "cfg")} for r in keep]}
         (run / "lazy_selection.json").write_text(json.dumps(sel, indent=1, default=float))
         print("plan+check", timing["plan_check"], "s", {k: v for k, v in sel.items() if k != "selection"}, flush=True)
