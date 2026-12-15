@@ -7,7 +7,8 @@ per GPU, same outputs as the stage-by-stage pipeline.
                results, so the kept set equals the eager / lazy one; evaluated candidates write the same npz and checks records.
   render       selected episodes, grouped per source episode (one Renderer per source), sharded over the workers
   build        one LeRobot export per episode group (streaming encoding), then verify
-Usage: python -m sfagen.fast RUN_DIR SELECT_CFG N CFG [CFG ...] [--workers 8] [--gpus 0,1] [--stages recon,plan,render,build]
+Usage: python -m sfagen.fast RUN_DIR SELECT_CFG N CFG [CFG ...] [--workers 8] [--plan-workers W] [--gpus 0,1] [--stages recon,plan,render,build]
+  --plan-workers: workers for plan+check only (default --workers); the extra ones exit before render, whose memory sets --workers.
 Writes RUN_DIR/fast_timing.json (wall seconds per stage) and RUN_DIR/lazy_selection.json."""
 from __future__ import annotations
 import collections, json, multiprocessing as mp, os, sys, time, traceback
@@ -124,8 +125,9 @@ class Pool:
             self._abort(f"worker {payload[0]} failed in {payload[1]}:\n{payload[2]}")
         return kind, wid, payload
 
-    def map(self, jobs):                   # jobs: list of (worker index or None, kind, payload); returns results in finish order
-        free = list(range(len(self.ins))); pending = list(jobs); res = []; busy = {}
+    def map(self, jobs, limit=None):       # jobs: list of (worker index or None, kind, payload); returns results in finish order
+        free = list(range(limit or len(self.ins))); pending = list(jobs); res = []; busy = {}   # limit: only workers 0..limit-1
+        assert all(j[0] is None or j[0] in free for j in jobs), "job pinned to a worker outside the limit"
         while pending or busy:
             while pending and free:
                 job = next((j for j in pending if j[0] is None or j[0] in free), None)
@@ -134,6 +136,13 @@ class Pool:
                 pending.remove(job); w = job[0] if job[0] is not None else free[0]; free.remove(w); self.ins[w].put((job[1], job[2])); busy[w] = job
             kind, w, payload = self.get(); res.append((kind, payload)); busy.pop(w); free.append(w)
         return res
+
+    def shrink(self, n):                   # speed W: the plan-only workers exit before render (they hold no state after "finish")
+        for q in self.ins[n:]:
+            q.put(None)
+        for p in self.procs[n:]:
+            p.join(timeout=60)
+        self.ins, self.procs = self.ins[:n], self.procs[:n]
 
     def close(self):
         for q in self.ins:
@@ -158,7 +167,7 @@ def main():
     import numpy as np, yaml
     from .lazy import select
     a = sys.argv[1:]; opt = lambda k, d: a[a.index(k) + 1] if k in a else d  # noqa: E731
-    W = int(opt("--workers", 8)); gpus = [int(g) for g in opt("--gpus", "0,1").split(",")]
+    W = int(opt("--workers", 8)); WP = int(opt("--plan-workers", W)); gpus = [int(g) for g in opt("--gpus", "0,1").split(",")]
     stages = opt("--stages", "recon,plan,render,build").split(",")
     pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or not a[i - 1].startswith("--"))]
     run, sel_cfg, N, cfgs = Path(pos[0]).resolve(), pos[1], int(pos[2].split("=")[-1]), [str(Path(c).resolve()) for c in pos[3:]]
@@ -172,11 +181,11 @@ def main():
             return [int(x) for x in e]
         return list(range(json.loads((Path(c["source"]["root"]) / "meta/info.json").read_text())["total_episodes"]))
     eps = {cf: episodes(cf) for cf in cfgs}
-    timing = {}; pool = Pool(W, gpus); T0 = time.time()
+    timing = {}; pool = Pool(max(W, WP), gpus); T0 = time.time()
     items = [(cf, int(e)) for cf in cfgs for e in eps[cf]]
     # longest jobs first is not knowable; keep source order
     if "recon" in stages:
-        t0 = time.time(); r = pool.map([(None, "recon", it) for it in items]); timing["reconstruct"] = round(time.time() - t0, 1)
+        t0 = time.time(); r = pool.map([(None, "recon", it) for it in items], limit=W); timing["reconstruct"] = round(time.time() - t0, 1)
         timing["reconstruct_per_episode_s"] = {f"{grp[cf]}:{e}": round(s, 1) for _, (cf, e, s) in r}
         print("reconstruct", timing["reconstruct"], "s", flush=True)
 
@@ -196,8 +205,8 @@ def main():
             Path(f).write_text(yaml.safe_dump(c, sort_keys=False))
         src = {int(k): np.asarray(v, float) for k, v in yaml.safe_load(Path(sel_cfg).read_text())["variations"]["object_targets"]["source_positions_xy_m"].items()}
         timing["source_position_shift_cm_max"] = max(shift.values()) if shift else None
-        t0 = time.time(); owner = {it: i % W for i, it in enumerate(items)}
-        res = pool.map([(w, "own", [it for it in items if owner[it] == w]) for w in range(W) if any(owner[it] == w for it in items)])
+        t0 = time.time(); owner = {it: i % WP for i, it in enumerate(items)}
+        res = pool.map([(w, "own", [it for it in items if owner[it] == w]) for w in range(WP) if any(owner[it] == w for it in items)])
         var = {}
         for _, d in res:
             for k, v in d.items():
@@ -231,7 +240,7 @@ def main():
                 # reusing every known outcome. Tasks that reach N never get here, so their selection is unchanged.
                 over = topup[tier]; tier += 1; have = {(r["cfg"], r["source"], r["key"]) for r in rows}
                 seen = {(r["cfg"], r["source"], tuple(np.round(r["pos"], 6))) for r in rows}; added = 0
-                for _, d in pool.map([(w, "vars", [(it[0], it[1], over) for it in items if owner[it] == w]) for w in range(W) if any(owner[it] == w for it in items)]):
+                for _, d in pool.map([(w, "vars", [(it[0], it[1], over) for it in items if owner[it] == w]) for w in range(WP) if any(owner[it] == w for it in items)]):
                     for kk, v in d.items():
                         cf, e = kk.rsplit("|", 1); e = int(e)
                         for key, fam, obj, dd in v:
@@ -268,6 +277,7 @@ def main():
                "selection": [{k: v for k, v in r.items() if k not in ("cell", "obj", "d", "cfg")} for r in keep]}
         (run / "lazy_selection.json").write_text(json.dumps(sel, indent=1, default=float))
         print("plan+check", timing["plan_check"], "s", {k: v for k, v in sel.items() if k != "selection"}, flush=True)
+    pool.shrink(W)
     if "render" in stages:
         t0 = time.time(); sel = json.loads((run / "lazy_selection.json").read_text())["selection"]
         _combine_rigbg(cfgs, eps)
@@ -299,7 +309,7 @@ def main():
         for p in procs:
             assert p.wait() == 0, "verify failed"
         timing["verify"] = round(time.time() - t1, 1)
-    timing["total"] = round(time.time() - T0, 1); timing["workers"] = W; timing["gpus"] = gpus
+    timing["total"] = round(time.time() - T0, 1); timing["workers"] = W; timing["plan_workers"] = WP; timing["gpus"] = gpus
     (run / "fast_timing.json").write_text(json.dumps(timing, indent=1)); print(json.dumps({k: v for k, v in timing.items() if not k.endswith("per_episode_s")}), flush=True)
 
 
