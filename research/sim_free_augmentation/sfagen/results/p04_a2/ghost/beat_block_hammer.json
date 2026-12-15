@@ -1,0 +1,706 @@
+{
+ "threshold": 30.0,
+ "episodes": [
+  {
+   "group": "L",
+   "ep": 2,
+   "key": "obj0_target_046",
+   "p95": 11.25,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 8,
+   "key": "obj0_target_002",
+   "p95": 12.75,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 0,
+   "key": "obj0_target_008",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 6,
+   "key": "obj0_target_036",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 9,
+   "key": "obj0_target_018",
+   "p95": 15.0,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 2,
+   "key": "obj0_target_049",
+   "p95": 15.0,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 5,
+   "key": "obj0_target_001",
+   "p95": 12.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 7,
+   "key": "obj0_target_022",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 5,
+   "key": "obj0_target_032",
+   "p95": 12.0,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 1,
+   "key": "obj0_target_012",
+   "p95": 14.787353515625,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 6,
+   "key": "obj0_target_030",
+   "p95": 11.25,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 5,
+   "key": "obj0_target_038",
+   "p95": 12.0,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 3,
+   "key": "obj0_target_044",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 3,
+   "key": "obj0_target_007",
+   "p95": 11.0,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 8,
+   "key": "obj0_target_016",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 1,
+   "key": "obj0_target_027",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 4,
+   "key": "obj0_target_044",
+   "p95": 11.0,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 2,
+   "key": "obj0_target_051",
+   "p95": 11.25,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 0,
+   "key": "obj0_target_010",
+   "p95": 12.75,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 9,
+   "key": "obj0_target_011",
+   "p95": 13.0,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 1,
+   "key": "obj0_target_019",
+   "p95": 25.35009765625,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 7,
+   "key": "obj0_target_038",
+   "p95": 12.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 8,
+   "key": "obj0_target_003",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 5,
+   "key": "obj0_target_002",
+   "p95": 15.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 0,
+   "key": "obj0_target_009",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 2,
+   "key": "obj0_target_008",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 9,
+   "key": "obj0_target_010",
+   "p95": 22.75,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 6,
+   "key": "obj0_target_029",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 3,
+   "key": "obj0_target_031",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 7,
+   "key": "obj0_target_034",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 3,
+   "key": "obj0_target_037",
+   "p95": 11.0,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 4,
+   "key": "obj0_target_037",
+   "p95": 11.0,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 9,
+   "key": "obj0_target_039",
+   "p95": 22.0,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 7,
+   "key": "obj0_target_045",
+   "p95": 12.0,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 1,
+   "key": "obj0_target_006",
+   "p95": 13.0,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 6,
+   "key": "obj0_target_015",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 8,
+   "key": "obj0_target_020",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 6,
+   "key": "obj0_target_023",
+   "p95": 11.25,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 0,
+   "key": "obj0_target_028",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 7,
+   "key": "obj0_target_043",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 5,
+   "key": "obj0_target_045",
+   "p95": 12.0,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 2,
+   "key": "obj0_target_050",
+   "p95": 11.25,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 4,
+   "key": "obj0_target_030",
+   "p95": 15.0,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 1,
+   "key": "obj0_target_026",
+   "p95": 19.44970703125,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 3,
+   "key": "obj0_target_017",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 5,
+   "key": "obj0_target_036",
+   "p95": 12.25,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 3,
+   "key": "obj0_target_024",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 2,
+   "key": "obj0_target_015",
+   "p95": 11.75,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 5,
+   "key": "obj0_target_029",
+   "p95": 15.75,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 6,
+   "key": "obj0_target_043",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 7,
+   "key": "obj0_target_044",
+   "p95": 11.25,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 1,
+   "key": "obj0_target_045",
+   "p95": 11.75,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 2,
+   "key": "obj0_target_044",
+   "p95": 11.0,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 2,
+   "key": "obj0_target_045",
+   "p95": 11.25,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 0,
+   "key": "obj0_target_003",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 0,
+   "key": "obj0_target_004",
+   "p95": 12.25,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 8,
+   "key": "obj0_target_006",
+   "p95": 14.25,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 9,
+   "key": "obj0_target_004",
+   "p95": 20.0,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 8,
+   "key": "obj0_target_008",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 8,
+   "key": "obj0_target_009",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 1,
+   "key": "obj0_target_010",
+   "p95": 12.0,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 5,
+   "key": "obj0_target_008",
+   "p95": 15.89990234375,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 3,
+   "key": "obj0_target_012",
+   "p95": 10.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 8,
+   "key": "obj0_target_013",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 3,
+   "key": "obj0_target_014",
+   "p95": 11.0,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 7,
+   "key": "obj0_target_015",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 6,
+   "key": "obj0_target_016",
+   "p95": 11.25,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 0,
+   "key": "obj0_target_017",
+   "p95": 22.07470703125,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 2,
+   "key": "obj0_target_016",
+   "p95": 10.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 0,
+   "key": "obj0_target_020",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 0,
+   "key": "obj0_target_021",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 6,
+   "key": "obj0_target_022",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 7,
+   "key": "obj0_target_023",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 1,
+   "key": "obj0_target_024",
+   "p95": 28.19921875,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 3,
+   "key": "obj0_target_026",
+   "p95": 11.0,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 0,
+   "key": "obj0_target_027",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 9,
+   "key": "obj0_target_025",
+   "p95": 13.0,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 7,
+   "key": "obj0_target_029",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 7,
+   "key": "obj0_target_030",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 2,
+   "key": "obj0_target_028",
+   "p95": 12.0,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 0,
+   "key": "obj0_target_033",
+   "p95": 12.75,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 2,
+   "key": "obj0_target_031",
+   "p95": 11.25,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 9,
+   "key": "obj0_target_032",
+   "p95": 17.0,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 7,
+   "key": "obj0_target_037",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 5,
+   "key": "obj0_target_035",
+   "p95": 12.0,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 1,
+   "key": "obj0_target_039",
+   "p95": 12.0,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 5,
+   "key": "obj0_target_037",
+   "p95": 11.25,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 2,
+   "key": "obj0_target_038",
+   "p95": 11.25,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 5,
+   "key": "obj0_target_039",
+   "p95": 12.0,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 3,
+   "key": "obj0_target_043",
+   "p95": 11.25,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 6,
+   "key": "obj0_target_044",
+   "p95": 11.75,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 3,
+   "key": "obj0_target_045",
+   "p95": 12.75,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 5,
+   "key": "obj0_target_044",
+   "p95": 11.75,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 1,
+   "key": "obj0_target_003",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 1,
+   "key": "obj0_target_004",
+   "p95": 12.0,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 5,
+   "key": "obj0_target_003",
+   "p95": 12.0,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 8,
+   "key": "obj0_target_007",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 6,
+   "key": "obj0_target_008",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "R",
+   "ep": 6,
+   "key": "obj0_target_009",
+   "p95": 11.5,
+   "pass": true
+  },
+  {
+   "group": "L",
+   "ep": 2,
+   "key": "obj0_target_007",
+   "p95": 11.25,
+   "pass": true
+  }
+ ],
+ "n_fail": 0
+}

@@ -15,7 +15,7 @@ and selector unchanged.
 | regeneration ([progress.md](progress.md), [cost.md](cost.md)) | 9/9 tasks x 100 = 900 episodes (v1.3-rc: 851; lift_pot 51 -> 100 via top-up tier 1); 182 min |
 | selected episodes passing the in-pipeline image gate | 900/900 |
 | pre-push dataset checks ([prepush_check.json](prepush_check.json)) | 9/9 (no real episodes in synthetic-only; 3 identical camera keys; is_synthetic flag) |
-| post-hoc ghost audit on final videos | see PROTOCOL.md (run after generation) |
+| post-hoc ghost audit on final videos ([ghost/](ghost/)) | 0/900 flagged (cached audit, validated identical to the original on adjust_bottle) |
 
 **Negative finding.** Of the 446 v1.3-rc speed-only rejects, the speed-only offline estimate predicted 276 recoverable
 ([estimate.json](estimate.json)); in the real run only 37 pass every check: 191 now fail swept-clearance collision (the speed

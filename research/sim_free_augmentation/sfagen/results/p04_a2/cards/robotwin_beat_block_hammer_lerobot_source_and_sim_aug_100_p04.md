@@ -31,7 +31,7 @@ whose wrist view no longer matches the scene are flagged by `wrist_view_valid` =
   slowed in the moved segments (max length 1.17x the source demo). Retiming: {'local': 98, 'matched': 2}.
 - every selected episode passed IK, joint limits, swept-volume self/body/object clearance, table and placement checks,
   and the image-quality gate (ghost p95 <= 30, object-miss <= 0.126, leftover <= 400 px). Independent post-hoc ghost audit
-  on the final videos: pending.
+  on the final videos: 0 / 100 episodes flagged.
 - contains the 10 source demos as well; per-frame flag `is_synthetic` (0 = source, 1 = synthetic).
 - per-episode provenance (source demo, shift, retiming, every check value): `meta/sfa_provenance_merged.json`.
 
