@@ -97,6 +97,13 @@ def r60_plate(rec, cfg):
     return P, trust | v_all
 
 
+def _nanmedian_pool(P):
+    """np.nanmedian(P, 0), same values, without numpy raising one RuntimeWarning per all-NaN slice (speed I: ~11 s per demo)."""
+    out = np.full(P.shape[1:], np.nan, P.dtype); has = ~np.isnan(P).all(0)
+    out[has] = np.nanmedian(P[:, has], 0)
+    return out
+
+
 def _nanmedian0(st, rows, chunk=1 << 15):
     """torch.nanmedian(st[rows].float(), 0).values computed per block of points (columns): a median selects an element per
     column, so the result is identical; the peak memory is one block instead of the whole float copy (S2o: CUDA OOM with
@@ -195,7 +202,7 @@ class Renderer:
             return A
         if getattr(self, "_rpool", None) is None:
             n = len(self.G.local); P = np.stack([np.load(p)[:n] for p in paths]).astype(np.float32)
-            self._rpool = torch.tensor(np.nanmedian(P, 0) if len(P) > 1 else P[0], device=self.dev)
+            self._rpool = torch.tensor(_nanmedian_pool(P) if len(P) > 1 else P[0], device=self.dev)
         n = len(self.G.local); A = A.clone(); a = A[:n]; sel = torch.isnan(a[:, 0]) & ~torch.isnan(self._rpool[:, 0]); a[sel] = self._rpool[sel]
         return A
 
