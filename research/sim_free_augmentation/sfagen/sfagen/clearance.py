@@ -57,9 +57,12 @@ class Clearance:
     def nearest(self, bounds, indices, target=None, sign_only=False):
         """minimum (distance - target) over the pairs `indices` and its pair. sign_only (speed, swept certificate): once the best
         value found is >= 0 and every remaining lower bound is >= 0, the minimum is known to be >= 0 and the search stops (the
-        returned value is then >= 0 but may exceed the minimum); a negative minimum is always searched to the end, as before."""
+        returned value is then >= 0 but may exceed the minimum); a negative minimum is always searched to the end, as before.
+        speed J: in sign_only mode a cheaper collision test first proves 'all pairs clear' when it can (see _all_clear)."""
         if target is not None:
             bounds = bounds - target
+        if sign_only and self.margin_eps is not None and self._all_clear(bounds, indices, target):
+            return np.inf, -1          # every pair is farther than its target: the minimum is >= 0 (callers use only the sign)
         best, winner = np.inf, -1
         for i in indices[np.argsort(bounds[indices], kind="stable")]:
             if bounds[i] > best + 1e-12 or (sign_only and best >= 0 and bounds[i] >= 0):
@@ -72,6 +75,20 @@ class Clearance:
             if distance < best:
                 best, winner = distance, int(i)
         return best, winner
+
+    margin_eps = 1e-4   # speed J; None = always the exact search
+
+    def _all_clear(self, bounds, indices, target):
+        """speed J: a collision test with security margin target + margin_eps on every pair whose box bound is below its target
+        (the pairs the exact search would measure). True only if none collides, i.e. every distance > target + 1e-4 m; any
+        collision or borderline pair returns False and the caller runs the unchanged exact search (same minimum and pair).
+        0 disagreements in 77,872 pair queries on open_laptop (speed/s5_profile/jbench); collision ~2x cheaper than distance."""
+        for i in indices[bounds[indices] < 0]:
+            req = self.cd.collisionRequests[int(i)]
+            req.security_margin = float((target[i] if target is not None else 0.0) + self.margin_eps); req.enable_contact = False
+            if pin.computeCollision(self.cm, self.cd, int(i)):
+                return False
+        return True
 
     def series(self, stream, groups=("body",)):
         r = self.robot
