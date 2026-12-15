@@ -3,11 +3,15 @@ per GPU, same outputs as the stage-by-stage pipeline.
   reconstruct  one job per source episode (recon cache), sharded over the workers
   plan+check   speculative lazy selection: sfagen.lazy.select is run with every unknown candidate assumed to pass, which
                lists the candidates it would ask for; that batch is planned + checked in parallel by the workers that own
-               the source episodes; repeat until the selector asks for nothing unknown. The selector only ever consumes real
+               the source episodes; repeat until the selector asks for nothing unknown. --schedule continuous (default, speed
+               A+E): no rounds; the selector reruns on every result (candidates being checked count as passing) and each
+               idle worker takes the first asked candidate of a source it holds, else borrows the first asked one (any worker
+               loads a source on demand: ~2 s, ~0.2 GB RAM; at most one borrowed source per worker, for GPU memory). The owner still writes checks.json, with the other workers'
+               records, in variation order. --schedule rounds: the previous batch rounds. The selector only ever consumes real
                results, so the kept set equals the eager / lazy one; evaluated candidates write the same npz and checks records.
   render       selected episodes, grouped per source episode (one Renderer per source), sharded over the workers
   build        one LeRobot export per episode group (streaming encoding), then verify
-Usage: python -m sfagen.fast RUN_DIR SELECT_CFG N CFG [CFG ...] [--workers 8] [--plan-workers W] [--gpus 0,1] [--stages recon,plan,render,build]
+Usage: python -m sfagen.fast RUN_DIR SELECT_CFG N CFG [CFG ...] [--workers 8] [--plan-workers W] [--schedule continuous|rounds] [--gpus 0,1] [--stages recon,plan,render,build]
   --plan-workers: workers for plan+check only (default --workers); the extra ones exit before render, whose memory sets --workers.
 Writes RUN_DIR/fast_timing.json (wall seconds per stage) and RUN_DIR/lazy_selection.json."""
 from __future__ import annotations
@@ -24,7 +28,7 @@ def _worker(wid, gpu, inbox, outbox):
             cu.cuDevicePrimaryCtxSetFlags_v2(d, 4)             # CU_CTX_SCHED_BLOCKING_SYNC
     import numpy as np
     from .context import Context
-    ctxs, gens, checkers = {}, {}, {}
+    ctxs, gens, checkers, owned = {}, {}, {}, set()
 
     def ctx_of(cf):
         if cf not in ctxs:
@@ -51,7 +55,7 @@ def _worker(wid, gpu, inbox, outbox):
                     gc.collect(); torch.cuda.empty_cache(); time.sleep(20 * (k + 1))
                 outbox.put(("recon", wid, (cf, e, time.time() - t0)))
             elif kind == "own":            # load the generators of the source episodes this worker owns
-                ctxs.clear(); checkers.clear()   # configs were rewritten after reconstruction (frozen source positions)
+                ctxs.clear(); checkers.clear(); owned.update(payload)   # configs were rewritten after reconstruction (frozen source positions)
                 from .checks import Checker
                 from .recon import Recon
                 from .generate import EpisodeGenerator
@@ -72,8 +76,20 @@ def _worker(wid, gpu, inbox, outbox):
             elif kind == "eval":
                 out = []
                 for cf, e, key, fam, obj, d in payload:
+                    if (cf, e) not in gens:   # speed A+E: a source this worker does not own (its own-step outputs already exist)
+                        import gc, torch      # keep at most one borrowed source: each holds a quality-gate renderer on the GPU
+                        for k in [k for k in gens if k not in owned]:
+                            del gens[k]
+                        gc.collect(); torch.cuda.empty_cache()
+                        from .checks import Checker
+                        from .recon import Recon
+                        from .generate import EpisodeGenerator
+                        ctx = ctx_of(cf)
+                        if cf not in checkers:
+                            checkers[cf] = Checker(ctx); checkers[cf].envelope(ctx.episodes())
+                        gens[(cf, e)] = EpisodeGenerator(ctx, Recon(ctx, e, "cuda:0"), checkers[cf], log=lambda *a: None)
                     ck = gens[(cf, e)].evaluate(key, fam, obj, np.asarray(d, float))
-                    out.append(((cf, e, key), bool(ck["pass"]), "swept_clearance" in ck))
+                    out.append(((cf, e, key), bool(ck["pass"]), "swept_clearance" in ck, ck))
                 outbox.put(("eval", wid, out))
             elif kind == "vars":           # P0-4 Amendment 2 top-up: this worker's candidates under an object_targets override
                 from .generate import variation_list
@@ -137,6 +153,9 @@ class Pool:
             kind, w, payload = self.get(); res.append((kind, payload)); busy.pop(w); free.append(w)
         return res
 
+    def send(self, w, kind, payload):     # speed A+E: one job to one worker; the caller collects results with get()
+        self.ins[w].put((kind, payload))
+
     def shrink(self, n):                   # speed W: the plan-only workers exit before render (they hold no state after "finish")
         for q in self.ins[n:]:
             q.put(None)
@@ -167,7 +186,7 @@ def main():
     import numpy as np, yaml
     from .lazy import select
     a = sys.argv[1:]; opt = lambda k, d: a[a.index(k) + 1] if k in a else d  # noqa: E731
-    W = int(opt("--workers", 8)); WP = int(opt("--plan-workers", W)); gpus = [int(g) for g in opt("--gpus", "0,1").split(",")]
+    W = int(opt("--workers", 8)); WP = int(opt("--plan-workers", W)); SCHED = opt("--schedule", "continuous"); gpus = [int(g) for g in opt("--gpus", "0,1").split(",")]
     stages = opt("--stages", "recon,plan,render,build").split(",")
     pos = [x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or not a[i - 1].startswith("--"))]
     run, sel_cfg, N, cfgs = Path(pos[0]).resolve(), pos[1], int(pos[2].split("=")[-1]), [str(Path(c).resolve()) for c in pos[3:]]
@@ -222,7 +241,9 @@ def main():
                     p = src[e] + shift[:2] if fam in ("object_workspace", "object_position") else src[e]
                     rows.append({"group": grp[cf], "cfg": cf, "source": e, "key": key, "family": fam, "obj": obj, "d": d, "score": 0.0,
                                  "shift_cm": 100 * float(np.hypot(*shift[:2])), "pos": [float(x) for x in p], "cell": cell(p)})
-        known = {}; stats = collections.Counter(); rounds = 0
+        assert SCHED in ("continuous", "rounds"), SCHED
+        known = {}; stats = collections.Counter(); rounds = 0; records = {}; inflight = {}; idle = list(range(WP))
+        mine = {w: {it for it in items if owner[it] == w} for w in range(WP)}; has = {w: set(mine[w]) for w in range(WP)}
         topup = yaml.safe_load(Path(cfgs[0]).read_text())["variations"]["object_targets"].get("topup") or []
         tier = 0; topped = []
         while True:
@@ -232,9 +253,11 @@ def main():
                 k = (r["cfg"], r["source"], r["key"])
                 if k in known:
                     return known[k]
-                need.append(r); return True          # speculative: assume it passes, to see what the selector asks next
+                if k not in inflight:
+                    need.append(r)
+                return True                          # speculative: assume it passes, to see what the selector asks next
             keep = select([dict(r) for r in rows], src, N, step, ev)
-            if not need and len(keep) < N and tier < len(topup):
+            if not need and not inflight and len(keep) < N and tier < len(topup):
                 # Amendment 2 top-up: the pool is exhausted before N -> enlarge it with the next fixed override (more source
                 # demos per target, then a finer grid over the same area) and rerun the same selector on the larger pool,
                 # reusing every known outcome. Tasks that reach N never get here, so their selection is unchanged.
@@ -254,8 +277,25 @@ def main():
                 topped.append({"tier": tier, "override": over, "added": added, "selected_before": len(keep)})
                 print("top-up", tier, over, "added", added, "candidates; selected before", len(keep), flush=True)
                 continue
-            if not need:
+            if not need and not inflight:
                 break
+            if SCHED == "continuous":
+                taken = set()
+                for w in list(idle):             # affinity: each idle worker takes the first asked candidate (selector order)
+                    avail = [r for r in need if id(r) not in taken]   # of a source it holds, else borrows the first one
+                    if not avail:
+                        break
+                    r = next((r for r in avail if (r["cfg"], r["source"]) in has[w]), avail[0]); it = (r["cfg"], r["source"])
+                    taken.add(id(r)); idle.remove(w); stats["asked"] += 1; inflight[(r["cfg"], r["source"], r["key"])] = w
+                    if it not in has[w]:
+                        has[w] = mine[w] | {it}; stats["borrowed_loads"] += 1
+                    pool.send(w, "eval", [(r["cfg"], r["source"], r["key"], r["family"], r["obj"], r["d"])])
+                _, w, out = pool.get(); idle.append(w); idle.sort()
+                for k, ok, cert, rec in out:
+                    del inflight[k]; known[k] = ok; stats["evaluated"] += 1; stats["passed"] += ok; stats["certificate_runs"] += cert
+                    if w != owner[(k[0], k[1])]:
+                        records[k] = rec; stats["evaluated_off_owner"] += 1
+                continue
             rounds += 1; batches = collections.defaultdict(list)
             for r in need:
                 batches[owner[(r["cfg"], r["source"])]].append((r["cfg"], r["source"], r["key"], r["family"], r["obj"], r["d"]))
@@ -263,16 +303,17 @@ def main():
             for w, b in batches.items():                       # split big batches so one worker is not the tail
                 jobs += [(w, "eval", b[i:i + 4]) for i in range(0, len(b), 4)]
             for _, out in pool.map(jobs):
-                for k, ok, cert in out:
+                for k, ok, cert, _ in out:
                     known[k] = ok; stats["evaluated"] += 1; stats["passed"] += ok; stats["certificate_runs"] += cert
             print("round", rounds, "asked", len(need), "evaluated so far", stats["evaluated"], flush=True)
         fin = collections.defaultdict(list)
         for it in items:
-            v = var[it]; extra = {k: {"pass": False, "family": fam, "shift_m": np.asarray(d, float).tolist(), "lazy_unevaluated": True} for k, fam, obj, d in v}
+            v = var[it]; extra = {k: records.get((it[0], it[1], k)) or {"pass": False, "family": fam, "shift_m": np.asarray(d, float).tolist(), "lazy_unevaluated": True}
+                                  for k, fam, obj, d in v}   # A+E: records checked by other workers, else never evaluated
             fin[owner[it]].append((it[0], it[1], extra, [k for k, *_ in v]))
         pool.map([(w, "finish", f) for w, f in fin.items()])
         timing["plan_check"] = round(time.time() - t0, 1)
-        sel = {"rule": f"N={N} speculative lazy (sfagen.fast)", "planned_candidates": len(rows), **stats, "rounds": rounds, "selected": len(keep),
+        sel = {"rule": f"N={N} speculative lazy (sfagen.fast)", "schedule": SCHED, "planned_candidates": len(rows), **stats, "rounds": rounds, "selected": len(keep),
                **({"topup": topped} if topped else {}),
                "selection": [{k: v for k, v in r.items() if k not in ("cell", "obj", "d", "cfg")} for r in keep]}
         (run / "lazy_selection.json").write_text(json.dumps(sel, indent=1, default=float))
@@ -309,7 +350,7 @@ def main():
         for p in procs:
             assert p.wait() == 0, "verify failed"
         timing["verify"] = round(time.time() - t1, 1)
-    timing["total"] = round(time.time() - T0, 1); timing["workers"] = W; timing["plan_workers"] = WP; timing["gpus"] = gpus
+    timing["total"] = round(time.time() - T0, 1); timing["workers"] = W; timing["plan_workers"] = WP; timing["schedule"] = SCHED; timing["gpus"] = gpus
     (run / "fast_timing.json").write_text(json.dumps(timing, indent=1)); print(json.dumps({k: v for k, v in timing.items() if not k.endswith("per_episode_s")}), flush=True)
 
 
