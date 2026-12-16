@@ -6,24 +6,29 @@ from pathlib import Path
 import av, numpy as np, pandas as pd
 
 
-def _frames(root, cam):
-    for p in sorted((Path(root) / f"videos/{cam}").rglob("*.mp4")):
-        with av.open(str(p)) as f:
-            for fr in f.decode(video=0):
-                yield fr.to_ndarray(format="rgb24")
+def scan_camera(root,cam,ref=None):
+    """Decode every file of one camera once: per-file PTS + black-frame count (span report), decoded count, smallest
+    per-frame max, and squared errors vs `ref` (an iterator of rendered frames) on every 5th frame."""
+    pts={};n=0;mn=255;se=[]
+    for path in sorted((Path(root)/f'videos/{cam}').rglob('*.mp4')):
+        times=[];black=0
+        with av.open(str(path)) as container:
+            for frame in container.decode(video=0):
+                f=frame.to_ndarray(format='rgb24');m=int(f.max())
+                times.append(float(frame.pts*frame.time_base));black+=int(m==0)
+                if ref is not None:
+                    r=next(ref)
+                    if n%5==0:se.append(float(((f.astype(np.float32)-r)**2).mean()))
+                mn=min(mn,m);n+=1
+        pts[str(path.resolve())]=(np.asarray(times),black)
+    return {'pts':pts,'decoded':n,'min_max':mn,'se':se}
 
 
-def video_span_report(root,cameras,fps):
+def video_span_report(root,cameras,fps,scans=None):
     """Count and align actual PTS in EACH episode/camera span, including boundaries and trailing frames."""
     root=Path(root);eps=pd.read_parquet(sorted((root/'meta/episodes').rglob('*.parquet')));rows=[]
     for cam in cameras:
-        prefix=f'videos/{cam}/';pts={}
-        for path in sorted((root/f'videos/{cam}').rglob('*.mp4')):
-            times=[];black=0
-            with av.open(str(path)) as container:
-                for frame in container.decode(video=0):
-                    times.append(float(frame.pts*frame.time_base));black+=int(frame.to_ndarray(format='rgb24').max()==0)
-            pts[str(path.resolve())]=(np.asarray(times),black)
+        prefix=f'videos/{cam}/';pts=(scans or {}).get(cam,{}).get('pts') or scan_camera(root,cam)['pts']
         used={key:np.zeros(len(values[0]),int) for key,values in pts.items()}
         for _,e in eps.iterrows():
             a=float(e[prefix+'from_timestamp']);b=float(e[prefix+'to_timestamp']);n=int(e['length'])
@@ -53,17 +58,15 @@ def run(ctx, log=print):
            "sources_used": sorted({e["source_real_episode"] for e in eps}), "families": {f: sum(e["family"] == f for e in eps) for f in {e["family"] for e in eps}},
            "all_replay_checks_pass": all(e["replay_checks"]["pass"] for e in eps)}
     order = [(e["source_real_episode"], e["variation"]) for e in eps]
-    for cam in [ctx.src.body] + ctx.src.wrists:
-        n, mn, se = 0, 255, []
-        ref = (fr for s_, k in order for fr in np.load(ctx.work / f"body/{s_}_{k}.npy", mmap_mode="r")) if cam == ctx.src.body else None
-        for i, f in enumerate(_frames(root, cam)):
-            if ref is not None:
-                r = next(ref)
-                if i % 5 == 0:
-                    se.append(float(((f.astype(np.float32) - r) ** 2).mean()))
-            mn = min(mn, int(f.max())); n += 1
+    from concurrent.futures import ThreadPoolExecutor    # cameras are independent; one decode pass each
+    cams = [ctx.src.body] + ctx.src.wrists
+    def body_ref(): return (fr for s_, k in order for fr in np.load(ctx.work / f"body/{s_}_{k}.npy", mmap_mode="r"))
+    with ThreadPoolExecutor(len(cams)) as pool:
+        scans = dict(zip(cams, pool.map(lambda c: scan_camera(root, c, body_ref() if c == ctx.src.body else None), cams)))
+    for cam in cams:
+        n, mn, se = scans[cam]["decoded"], scans[cam]["min_max"], scans[cam]["se"]
         rep[cam] = {"decoded": n, "any_all_black_frame": mn == 0, **({"psnr_vs_rendered_db": round(float(10 * np.log10(255 ** 2 / np.mean(se))), 2)} if se else {})}
-    rep['video_spans']=video_span_report(root,[ctx.src.body]+ctx.src.wrists,ctx.src.fps)
+    rep['video_spans']=video_span_report(root,cams,ctx.src.fps,scans=scans)
     sample_indices=[];offset=0
     for episode in eps:
         n=episode['n_frames'];sample_indices.extend([offset,offset+n//2,offset+n-1]);offset+=n

@@ -42,6 +42,7 @@ def run(ctx, out_repo, device="cuda:0", mixed_repo=None, log=print):
     ds = LeRobotDataset.create(repo_id=out_repo, fps=ctx.src.fps, features=_features(ctx), root=out,
                                robot_type=ctx.src.info.get("robot_type"), use_videos=True, image_writer_threads=4,
                                streaming_encoding=bool(ctx.cfg.get("build", {}).get("streaming_encoding", True)), encoder_threads=int(ctx.cfg.get("build", {}).get("encoder_threads", 2)),
+                               encoder_queue_maxsize=0,   # unbounded: LeRobot drops a frame when its live-recording queue is full 0.1 s; offline export must never drop
                                rgb_encoder=RGBEncoderConfig(**ctx.cfg["video_encoding"]) if ctx.cfg.get("video_encoding") else None)
     wa = ctx.cfg["source"].get("wrist_camera_arms", {}); eps = []; n = 0
     for e in ctx.episodes():

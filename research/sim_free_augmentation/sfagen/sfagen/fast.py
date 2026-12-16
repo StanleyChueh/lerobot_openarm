@@ -19,7 +19,27 @@ import collections, json, multiprocessing as mp, os, sys, time, traceback
 from pathlib import Path
 
 
-def _worker(wid, gpu, inbox, outbox):
+def _is_oom(err):                          # S2c: cuBLAS / CUDA allocation failures are memory peaks too
+    import torch
+    return isinstance(err, torch.OutOfMemoryError) or (isinstance(err, RuntimeError) and any(x in str(err) for x in ("CUBLAS_STATUS", "out of memory")))
+
+
+def _oom_retry(fn, wid, what, tries=4):
+    """Run fn; a CUDA OOM (memory peaks of other workers on the same GPU) reruns it after a pause: same inputs -> same result."""
+    import gc, torch
+    for k in range(tries):
+        try:
+            return fn()
+        except Exception as err:
+            if k == tries - 1 or not _is_oom(err):
+                raise
+            where = [f"{fr.filename.rsplit('/', 1)[-1]}:{fr.lineno} {fr.name}" for fr in traceback.extract_tb(err.__traceback__) if "/sfagen/" in fr.filename][-4:]
+            print(f"worker {wid}: CUDA OOM on {what}, retry {k + 1}; at {' < '.join(reversed(where))}; allocated {torch.cuda.memory_allocated() / 2**30:.2f} GiB,"
+                  f" reserved {torch.cuda.memory_reserved() / 2**30:.2f} GiB; {str(err).splitlines()[0][:200]}", file=sys.stderr, flush=True)
+        gc.collect(); torch.cuda.empty_cache(); time.sleep(20 * (k + 1))
+
+
+def _worker(wid, gpu, inbox, outbox, gpu_slots=None):
     os.environ["CUDA_VISIBLE_DEVICES"] = str(gpu)
     if os.environ.get("SFAGEN_CUDA_BLOCKING_SYNC") == "1":   # S2d: a worker waiting on its GPU sleeps instead of spinning a CPU core
         import ctypes                                          # (scheduling only; set before torch creates the primary context)
@@ -42,17 +62,8 @@ def _worker(wid, gpu, inbox, outbox):
         try:
             if kind == "recon":
                 from .recon import Recon
-                import gc, torch
                 cf, e = payload; t0 = time.time()
-                for k in range(4):   # a CUDA OOM (peaks of other workers on the same GPU) reruns the demo: same inputs -> same cache
-                    try:
-                        Recon(ctx_of(cf), e, "cuda:0", keep_masks=False); break   # S4r: cache only
-                    except (torch.OutOfMemoryError, RuntimeError) as err:   # S2c: cuBLAS / CUDA allocation failures are memory peaks too
-                        if k == 3 or not (isinstance(err, torch.OutOfMemoryError) or any(x in str(err) for x in ("CUBLAS_STATUS", "out of memory", "CUDA error: out of memory"))):
-                            raise
-                        where = [f"{fr.filename.rsplit('/', 1)[-1]}:{fr.lineno} {fr.name}" for fr in traceback.extract_tb(err.__traceback__) if "/sfagen/" in fr.filename][-4:]
-                        print(f"worker {wid}: CUDA OOM on {cf} ep{e}, retry {k + 1}; at {' < '.join(reversed(where))}; {str(err).splitlines()[0][:200]}", file=sys.stderr, flush=True)
-                    gc.collect(); torch.cuda.empty_cache(); time.sleep(20 * (k + 1))
+                _oom_retry(lambda: Recon(ctx_of(cf), e, "cuda:0", keep_masks=False), wid, f"{cf} ep{e}")   # S4r: cache only
                 outbox.put(("recon", wid, (cf, e, time.time() - t0)))
             elif kind == "own":            # load the generators of the source episodes this worker owns
                 ctxs.clear(); checkers.clear(); owned.update(payload)   # configs were rewritten after reconstruction (frozen source positions)
@@ -88,8 +99,36 @@ def _worker(wid, gpu, inbox, outbox):
                         if cf not in checkers:
                             checkers[cf] = Checker(ctx); checkers[cf].envelope(ctx.episodes())
                         gens[(cf, e)] = EpisodeGenerator(ctx, Recon(ctx, e, "cuda:0"), checkers[cf], log=lambda *a: None)
-                    ck = gens[(cf, e)].evaluate(key, fam, obj, np.asarray(d, float))
+                    run = lambda: gens[(cf, e)].evaluate(key, fam, obj, np.asarray(d, float))
+                    if gpu_slots is None:
+                        ck = _oom_retry(run, wid, f"{cf} ep{e} {key}")
+                    else:                  # M2: each eval holds 1 of the K slots of its GPU; after an OOM the candidate reruns ALONE on the GPU
+                        sem, lock, K = gpu_slots   # (all K slots: the other workers finish their eval and wait). Scheduling only: same inputs -> same result
+                        ck = None
+                        with sem:
+                            try:
+                                ck = run()
+                            except Exception as err:
+                                if not _is_oom(err):
+                                    raise
+                                import torch
+                                print(f"worker {wid}: CUDA OOM on {cf} ep{e} {key}; rerun alone on the GPU; allocated {torch.cuda.memory_allocated() / 2**30:.2f} GiB,"
+                                      f" reserved {torch.cuda.memory_reserved() / 2**30:.2f} GiB", file=sys.stderr, flush=True)
+                        if ck is None:
+                            import gc, torch
+                            with lock:
+                                for _ in range(K):
+                                    sem.acquire()
+                                try:
+                                    gc.collect(); torch.cuda.empty_cache(); ck = _oom_retry(run, wid, f"{cf} ep{e} {key} (alone)")
+                                finally:
+                                    for _ in range(K):
+                                        sem.release()
                     out.append(((cf, e, key), bool(ck["pass"]), "swept_clearance" in ck, ck))
+                    import torch
+                    free, total = torch.cuda.mem_get_info()
+                    if free < 0.2 * total:     # GPU nearly full: hand this worker's cached blocks back so the other workers on the GPU can allocate (no numeric change)
+                        torch.cuda.empty_cache()
                 outbox.put(("eval", wid, out))
             elif kind == "vars":           # P0-4 Amendment 2 top-up: this worker's candidates under an object_targets override
                 from .generate import variation_list
@@ -116,8 +155,10 @@ def _worker(wid, gpu, inbox, outbox):
 class Pool:
     def __init__(self, n, gpus):
         cx = mp.get_context("spawn"); self.out = cx.Queue(); self.ins = []; self.procs = []
+        per = collections.Counter(gpus[i % len(gpus)] for i in range(n))
+        self.slots = slots = {g: (cx.Semaphore(k), cx.Lock(), k) for g, k in per.items()}   # M2: per-GPU eval slots; kept on self: a freed semaphore is unlinked before spawned workers open it
         for i in range(n):
-            q = cx.Queue(); p = cx.Process(target=_worker, args=(i, gpus[i % len(gpus)], q, self.out), daemon=True); p.start()
+            q = cx.Queue(); p = cx.Process(target=_worker, args=(i, gpus[i % len(gpus)], q, self.out, slots[gpus[i % len(gpus)]]), daemon=True); p.start()
             self.ins.append(q); self.procs.append(p)
 
     def _abort(self, msg):                 # fail fast: busy workers + queue feeder threads otherwise block interpreter exit for hours
@@ -337,13 +378,9 @@ def main():
         tools = here.parent / "simbench/tools"
         env = {**os.environ, "CUDA_VISIBLE_DEVICES": str(gpus[0])}
         subprocess.run([sys.executable, "-B", str(tools / "balanced_select.py"), str(run), sel_cfg, f"N={N}"], check=True, env=env, cwd=str(tools.parent), capture_output=True)
-        procs = []
-        for g in groups:
-            cf = next(c for c in cfgs if grp[c] == g)
-            procs.append(subprocess.Popen([sys.executable, "-B", "-m", "sfagen", "build", cf, "--work-dir", str(run / f"{g}_export"), "--repo-id", f"local/{run.name}_{g}"],
-                                          cwd=str(here), env=env, stdout=open(run / f"build_{g}.log", "w"), stderr=subprocess.STDOUT))
-        for p in procs:
-            assert p.wait() == 0, "build failed"
+        from .parallel_build import build_groups    # one part per (group, source episode), merged back into <group>_export/dataset
+        bp = int(os.environ.get("SFAGEN_BUILD_PROCS", min(8, max(1, (os.cpu_count() or 3) // 3))))   # ~3 cores + ~3 GB RAM per build process
+        build_groups([(g, next(c for c in cfgs if grp[c] == g), run / f"{g}_export", f"local/{run.name}_{g}") for g in groups], here, env, bp)
         timing["build"] = round(time.time() - t0, 1); t1 = time.time()
         procs = [subprocess.Popen([sys.executable, "-B", "-m", "sfagen", "verify", next(c for c in cfgs if grp[c] == g), "--work-dir", str(run / f"{g}_export")],
                                   cwd=str(here), env=env, stdout=open(run / f"verify_{g}.log", "w"), stderr=subprocess.STDOUT) for g in groups]
