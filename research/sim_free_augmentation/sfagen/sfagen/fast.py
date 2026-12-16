@@ -24,8 +24,9 @@ def _is_oom(err):                          # S2c: cuBLAS / CUDA allocation failu
     return isinstance(err, torch.OutOfMemoryError) or (isinstance(err, RuntimeError) and any(x in str(err) for x in ("CUBLAS_STATUS", "out of memory")))
 
 
-def _oom_retry(fn, wid, what, tries=4):
-    """Run fn; a CUDA OOM (memory peaks of other workers on the same GPU) reruns it after a pause: same inputs -> same result."""
+def _oom_retry(fn, wid, what, tries=4, on_oom=None):
+    """Run fn; a CUDA OOM (memory peaks of other workers on the same GPU) reruns it after a pause: same inputs -> same result.
+    on_oom(): frees this worker's recomputable GPU caches first (M3; the caches are rebuilt with identical values)."""
     import gc, torch
     for k in range(tries):
         try:
@@ -36,10 +37,12 @@ def _oom_retry(fn, wid, what, tries=4):
             where = [f"{fr.filename.rsplit('/', 1)[-1]}:{fr.lineno} {fr.name}" for fr in traceback.extract_tb(err.__traceback__) if "/sfagen/" in fr.filename][-4:]
             print(f"worker {wid}: CUDA OOM on {what}, retry {k + 1}; at {' < '.join(reversed(where))}; allocated {torch.cuda.memory_allocated() / 2**30:.2f} GiB,"
                   f" reserved {torch.cuda.memory_reserved() / 2**30:.2f} GiB; {str(err).splitlines()[0][:200]}", file=sys.stderr, flush=True)
+        if on_oom is not None:
+            on_oom()
         gc.collect(); torch.cuda.empty_cache(); time.sleep(20 * (k + 1))
 
 
-def _worker(wid, gpu, inbox, outbox, gpu_slots=None):
+def _worker(wid, gpu, inbox, outbox):
     os.environ["CUDA_VISIBLE_DEVICES"] = str(gpu)
     if os.environ.get("SFAGEN_CUDA_BLOCKING_SYNC") == "1":   # S2d: a worker waiting on its GPU sleeps instead of spinning a CPU core
         import ctypes                                          # (scheduling only; set before torch creates the primary context)
@@ -49,6 +52,14 @@ def _worker(wid, gpu, inbox, outbox, gpu_slots=None):
     import numpy as np
     from .context import Context
     ctxs, gens, checkers, owned = {}, {}, {}, set()
+
+    def drop_caches():          # M3: per-frame state caches of the quality-gate renderers (2.5-4 GB per 250-frame demo) are pure caches
+        n = 0
+        for g in gens.values():
+            R = getattr(g, "_qR", None)
+            if R is not None:
+                n += len(R._cache) + len(R.__dict__.get("_lcache", {})); R._cache.clear(); R.__dict__.get("_lcache", {}).clear()
+        print(f"worker {wid}: dropped {n} cached renderer frame states before the OOM retry", file=sys.stderr, flush=True)
 
     def ctx_of(cf):
         if cf not in ctxs:
@@ -99,31 +110,7 @@ def _worker(wid, gpu, inbox, outbox, gpu_slots=None):
                         if cf not in checkers:
                             checkers[cf] = Checker(ctx); checkers[cf].envelope(ctx.episodes())
                         gens[(cf, e)] = EpisodeGenerator(ctx, Recon(ctx, e, "cuda:0"), checkers[cf], log=lambda *a: None)
-                    run = lambda: gens[(cf, e)].evaluate(key, fam, obj, np.asarray(d, float))
-                    if gpu_slots is None:
-                        ck = _oom_retry(run, wid, f"{cf} ep{e} {key}")
-                    else:                  # M2: each eval holds 1 of the K slots of its GPU; after an OOM the candidate reruns ALONE on the GPU
-                        sem, lock, K = gpu_slots   # (all K slots: the other workers finish their eval and wait). Scheduling only: same inputs -> same result
-                        ck = None
-                        with sem:
-                            try:
-                                ck = run()
-                            except Exception as err:
-                                if not _is_oom(err):
-                                    raise
-                                import torch
-                                print(f"worker {wid}: CUDA OOM on {cf} ep{e} {key}; rerun alone on the GPU; allocated {torch.cuda.memory_allocated() / 2**30:.2f} GiB,"
-                                      f" reserved {torch.cuda.memory_reserved() / 2**30:.2f} GiB", file=sys.stderr, flush=True)
-                        if ck is None:
-                            import gc, torch
-                            with lock:
-                                for _ in range(K):
-                                    sem.acquire()
-                                try:
-                                    gc.collect(); torch.cuda.empty_cache(); ck = _oom_retry(run, wid, f"{cf} ep{e} {key} (alone)")
-                                finally:
-                                    for _ in range(K):
-                                        sem.release()
+                    ck = _oom_retry(lambda: gens[(cf, e)].evaluate(key, fam, obj, np.asarray(d, float)), wid, f"{cf} ep{e} {key}", on_oom=drop_caches)
                     out.append(((cf, e, key), bool(ck["pass"]), "swept_clearance" in ck, ck))
                     import torch
                     free, total = torch.cuda.mem_get_info()
@@ -155,10 +142,8 @@ def _worker(wid, gpu, inbox, outbox, gpu_slots=None):
 class Pool:
     def __init__(self, n, gpus):
         cx = mp.get_context("spawn"); self.out = cx.Queue(); self.ins = []; self.procs = []
-        per = collections.Counter(gpus[i % len(gpus)] for i in range(n))
-        self.slots = slots = {g: (cx.Semaphore(k), cx.Lock(), k) for g, k in per.items()}   # M2: per-GPU eval slots; kept on self: a freed semaphore is unlinked before spawned workers open it
         for i in range(n):
-            q = cx.Queue(); p = cx.Process(target=_worker, args=(i, gpus[i % len(gpus)], q, self.out, slots[gpus[i % len(gpus)]]), daemon=True); p.start()
+            q = cx.Queue(); p = cx.Process(target=_worker, args=(i, gpus[i % len(gpus)], q, self.out), daemon=True); p.start()
             self.ins.append(q); self.procs.append(p)
 
     def _abort(self, msg):                 # fail fast: busy workers + queue feeder threads otherwise block interpreter exit for hours
