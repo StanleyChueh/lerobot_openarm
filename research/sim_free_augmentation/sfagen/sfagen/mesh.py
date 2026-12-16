@@ -76,6 +76,15 @@ def world_blocks(obj, Ms):
     return out
 
 
+def _tie_min_index(pix, jj, n, dev):
+    """Point id per pixel among the points at that pixel's minimum depth; -1 where none. Exact depth ties take the LOWEST
+    point index (integer scatter-min, order-independent). Was `out[pix] = jj`: duplicate indices let the GPU keep any of
+    the tied writes, so a few pixels changed run to run and between GPUs (speed/det_fix/confirm_tie.log)."""
+    big = torch.iinfo(torch.long).max; out = torch.full((n,), big, dtype=torch.long, device=dev)
+    out.scatter_reduce_(0, pix, jj, reduce="amin"); out[out == big] = -1
+    return out
+
+
 def _min_depth(Pw, cam, foot, dev):
     """speed: the depth plane of _splat(..., foot) without the per-offset scatter. Every point is written once at its centre
     pixel of a canvas padded by `foot`, then a (2 foot + 1)^2 min-pool: pixel p gets the minimum depth over the points whose
@@ -105,7 +114,7 @@ def _splat_prior(Pw, ids, cam, foot, prior, dev):
     m = (z > 0.05) & (ui >= -foot) & (ui < W + foot) & (vi >= -foot) & (vi < H + foot)
     Wp, Hp = W + 2 * foot, H + 2 * foot; pix = (vi[m] + foot) * Wp + (ui[m] + foot); zz = z[m]; jj = torch.nonzero(m)[:, 0]
     canvas = torch.full((Hp * Wp,), float("inf"), device=dev); canvas.scatter_reduce_(0, pix, zz, reduce="amin")
-    win = zz == canvas[pix]; pc = torch.full((Hp * Wp,), -1, dtype=torch.long, device=dev); pc[pix[win]] = jj[win]
+    win = zz == canvas[pix]; pc = _tie_min_index(pix[win], jj[win], Hp * Wp, dev)
     neg, idx = torch.nn.functional.max_pool2d(-canvas.view(1, 1, Hp, Wp), 2 * foot + 1, 1, return_indices=True)
     mn = (-neg).view(H, W); idx = idx.view(H, W)
     ok = torch.isfinite(mn) & (mn <= prior + 0.01)
@@ -138,7 +147,7 @@ def _splat(Pw, ids, cam, foot=1, dev="cuda:0", prior=None):
         keep = zz <= prior.view(-1)[pix] + 0.01; pix, zz, jj = pix[keep], zz[keep], jj[keep]
     depth = torch.full((H * W,), float("inf"), device=dev); depth.scatter_reduce_(0, pix, zz, reduce="amin")
     win = zz <= depth[pix] + 1e-7
-    point = torch.full((H * W,), -1, dtype=torch.long, device=dev); point[pix[win]] = jj[win]
+    point = _tie_min_index(pix[win], jj[win], H * W, dev)
     lab = torch.full((H * W,), -1, dtype=torch.long, device=dev); has = point >= 0; lab[has] = ids[point[has]]
     return depth.view(H, W), lab.view(H, W), point.view(H, W)
 
