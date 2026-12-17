@@ -66,6 +66,45 @@ def pairs_below_margin(robot, episodes, config):
             for k, v in sorted(hits.items(), key=lambda kv: kv[1]["min_m"])}
 
 
+def source_pair_minima(ctx, config, wait_s=1800):
+    """R12 source margins: {pair: closest it comes in the source state+action rows} = pairs_below_margin(all episodes)[pair]['min_m'].
+    Speed P2: computed per episode (rows are independent, min is exact in any order) and cached in cache/source_margins/,
+    so the plan workers, which all need the same table, share the work: a worker claims an episode with an O_EXCL lock
+    file, computes it, then waits for the episodes others claimed. The key hashes the robot config, the URDF bytes, the
+    margin settings and the episode's state/action bytes. shortcut: mesh files are not hashed; a mesh edited between two runs
+    in the SAME run dir would reuse stale entries."""
+    import hashlib, os, time
+    from pathlib import Path
+    r = ctx.robot; d = ctx.cache_dir / "source_margins"; d.mkdir(exist_ok=True)
+    base = hashlib.sha256(json.dumps(r.cfg, sort_keys=True, default=str).encode() + json.dumps(config, sort_keys=True, default=str).encode())
+    base.update(Path(r.cfg["urdf"] if Path(r.cfg["urdf"]).is_absolute() else ctx.base / r.cfg["urdf"]).read_bytes())
+    files = {}
+    for e in ctx.episodes():
+        S, A = ctx.src.arrays(e); h = base.copy()
+        for x in (S, A):
+            x = np.ascontiguousarray(x); h.update(f"{x.dtype}{x.shape}".encode()); h.update(x.tobytes())
+        files[e] = (d / f"ep{e}_{h.hexdigest()[:24]}.json", (S, A))
+    for e, (f, arrays) in files.items():
+        if f.exists():
+            continue
+        try:
+            fd = os.open(f.with_suffix(".lock"), os.O_CREAT | os.O_EXCL | os.O_WRONLY); os.close(fd)
+        except FileExistsError:
+            continue                                  # another worker computes it
+        m = {k: v["min_m"] for k, v in pairs_below_margin(r, [(e, arrays)], config).items()}
+        tmp = f.with_suffix(f".{os.getpid()}.tmp"); tmp.write_text(json.dumps(m)); os.replace(tmp, f)
+    out = {}; t0 = time.time()
+    for e, (f, arrays) in files.items():
+        while not f.exists():
+            if time.time() - t0 > wait_s:             # claimer died: compute it here (same values)
+                f.write_text(json.dumps({k: v["min_m"] for k, v in pairs_below_margin(r, [(e, arrays)], config).items()}))
+                break
+            time.sleep(0.5)
+        for k, v in json.loads(f.read_text()).items():
+            out[k] = min(out.get(k, float("inf")), v)
+    return dict(sorted(out.items(), key=lambda kv: kv[1]))   # closest first, like pairs_below_margin (consumers look pairs up by name)
+
+
 def run(ctx):
     config = ctx.cfg.get("checks", {}).get("swept_clearance")
     if config is None:

@@ -73,9 +73,8 @@ class Checker:
         self.swept_rec = None
         if self.swept_settings is not None and self.swept_settings.get("source_margins"):
             # R12: every robot pair's margin = min(policy margin, closest that pair comes in the source demos - 1 mm)
-            from .preflight import pairs_below_margin
-            near = pairs_below_margin(r, [(e, ctx.src.arrays(e)) for e in ctx.episodes()], self.swept_settings)
-            self.swept_settings = {**self.swept_settings, "_source_min_m": {k: v["min_m"] for k, v in near.items()}}
+            from .preflight import source_pair_minima   # speed P2: per-episode, cached, shared by the plan workers
+            self.swept_settings = {**self.swept_settings, "_source_min_m": source_pair_minima(ctx, self.swept_settings)}
         if self.swept_settings is not None:
             from .swept import SweptClearance
             self.swept_robot = SweptClearance(r, self.swept_settings)
