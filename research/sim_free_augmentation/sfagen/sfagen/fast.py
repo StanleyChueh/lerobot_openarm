@@ -180,7 +180,7 @@ class Pool:
             self._abort(f"worker {payload[0]} failed in {payload[1]}:\n{payload[2]}")
         return kind, wid, payload
 
-    def map(self, jobs, limit=None):       # jobs: list of (worker index or None, kind, payload); returns results in finish order
+    def map(self, jobs, limit=None, on_result=None):   # jobs: list of (worker index or None, kind, payload); returns results in finish order
         free = list(range(limit or len(self.ins))); pending = list(jobs); res = []; busy = {}   # limit: only workers 0..limit-1
         assert all(j[0] is None or j[0] in free for j in jobs), "job pinned to a worker outside the limit"
         while pending or busy:
@@ -190,6 +190,8 @@ class Pool:
                     break
                 pending.remove(job); w = job[0] if job[0] is not None else free[0]; free.remove(w); self.ins[w].put((job[1], job[2])); busy[w] = job
             kind, w, payload = self.get(); res.append((kind, payload)); busy.pop(w); free.append(w)
+            if on_result is not None:
+                on_result(kind, payload)
         return res
 
     def send(self, w, kind, payload):     # speed A+E: one job to one worker; the caller collects results with get()
@@ -368,6 +370,7 @@ def main():
         (run / "lazy_selection.json").write_text(json.dumps(sel, indent=1, default=float))
         print("plan+check", timing["plan_check"], "s", {k: v for k, v in sel.items() if k != "selection"}, flush=True)
     pool.shrink(W)
+    here = Path(__file__).resolve().parents[1]; build_env = {**os.environ, "CUDA_VISIBLE_DEVICES": str(gpus[0])}; early = None
     if "render" in stages:
         t0 = time.time(); sel = json.loads((run / "lazy_selection.json").read_text())["selection"]
         _combine_rigbg(cfgs, eps)
@@ -376,19 +379,25 @@ def main():
         for r in sel:
             per[(cf_of[r["group"]], r["source"])].append(r["key"])
         jobs = sorted(per.items(), key=lambda kv: -len(kv[1]))          # biggest source first
-        r = pool.map([(None, "render", (cf, e, keys)) for (cf, e), keys in jobs]); timing["render"] = round(time.time() - t0, 1)
+        if "build" in stages and os.environ.get("SFAGEN_EARLY_BUILD", "1") == "1":   # speed O: a source's part builds while the others render
+            from .parallel_build import EarlyBuilds
+            multi = {g for g in grp.values() if sum(1 for cf, e in per if grp[cf] == g) > 1}
+            early = EarlyBuilds(run, here, build_env, multi, int(os.environ.get("SFAGEN_EARLY_BUILD_PROCS", 3)), _job_mem, log=lambda m: print(m, flush=True))
+        r = pool.map([(None, "render", (cf, e, keys)) for (cf, e), keys in jobs],
+                     on_result=(lambda kind, pl: early.submit(grp[pl[0]], pl[0], pl[1], per[(pl[0], pl[1])])) if early else None)
+        timing["render"] = round(time.time() - t0, 1)
         print("render", timing["render"], "s", flush=True)
     pool.close()
     if "build" in stages:
         import subprocess
-        t0 = time.time(); here = Path(__file__).resolve().parents[1]
+        t0 = time.time()
         sel = json.loads((run / "lazy_selection.json").read_text())["selection"]; groups = sorted({r["group"] for r in sel})
         tools = here.parent / "simbench/tools"
-        env = {**os.environ, "CUDA_VISIBLE_DEVICES": str(gpus[0])}
+        env = build_env
         subprocess.run([sys.executable, "-B", str(tools / "balanced_select.py"), str(run), sel_cfg, f"N={N}"], check=True, env=env, cwd=str(tools.parent), capture_output=True)
         from .parallel_build import build_groups    # one part per (group, source episode), merged back into <group>_export/dataset
         bp = int(os.environ.get("SFAGEN_BUILD_PROCS", min(8, max(1, (os.cpu_count() or 3) // 3))))   # ~3 cores + ~3 GB RAM per build process
-        build_groups([(g, next(c for c in cfgs if grp[c] == g), run / f"{g}_export", f"local/{run.name}_{g}") for g in groups], here, env, bp)
+        build_groups([(g, next(c for c in cfgs if grp[c] == g), run / f"{g}_export", f"local/{run.name}_{g}") for g in groups], here, env, bp, early=early)
         timing["build"] = round(time.time() - t0, 1); t1 = time.time()
         procs = [subprocess.Popen([sys.executable, "-B", "-m", "sfagen", "verify", next(c for c in cfgs if grp[c] == g), "--work-dir", str(run / f"{g}_export")],
                                   cwd=str(here), env=env, stdout=open(run / f"verify_{g}.log", "w"), stderr=subprocess.STDOUT) for g in groups]

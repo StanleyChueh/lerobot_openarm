@@ -1,7 +1,7 @@
 """Export (LeRobot v3.0): synthetic-only dataset of every passing+rendered candidate, and optionally a mixed dataset
 (source real episodes first, original videos copied, + synthetic) with a per-frame `is_synthetic` flag."""
 from __future__ import annotations
-import hashlib, json, shutil
+import hashlib, json, os, shutil
 import numpy as np
 from .generate import load_candidate
 from .recon import Recon
@@ -140,10 +140,11 @@ def run(ctx, out_repo, device="cuda:0", mixed_repo=None, log=print):
             "validation_scope":{"state_action_labels":"nominal kinematic consistency; not measured execution","body_rgb":"pixel warping; fidelity not independently validated","wrist_rgb":"re-rendered for wrist_render.cameras (geometry + depth warping, see per-episode wrist_rendering), else copied source frames; mask invalid wrist_view_valid entries","robot_success":"not tested","force_contact":"not validated"},
             "config": ctx.cfg, "camera_calibration": ctx.calib, "table_height_m": ctx.table_height, "episodes": eps}
     (out / "meta/sfa_provenance.json").write_text(json.dumps(prov, indent=1, default=float))
-    from .verify import video_span_report
-    spans=video_span_report(out,[ctx.src.body]+ctx.src.wrists,ctx.src.fps)
-    (out/'meta/video_span_verification.json').write_text(json.dumps(spans,indent=1))
-    if not spans['pass']:raise ValueError('Export has missing, duplicated or misassigned video frames; inspect video_span_verification.json')
+    if os.environ.get('SFAGEN_SKIP_PART_SPAN')!='1':   # parallel_build sets it for parts it merges: the merge drops this file and verify checks the merged spans (blocking)
+        from .verify import video_span_report
+        spans=video_span_report(out,[ctx.src.body]+ctx.src.wrists,ctx.src.fps)
+        (out/'meta/video_span_verification.json').write_text(json.dumps(spans,indent=1))
+        if not spans['pass']:raise ValueError('Export has missing, duplicated or misassigned video frames; inspect video_span_verification.json')
     log("built", ds.meta.total_episodes, ds.meta.total_frames)
     if mixed_repo:
         build_mixed(ctx, out_repo, mixed_repo, log)
