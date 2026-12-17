@@ -24,6 +24,33 @@ def scan_camera(root,cam,ref=None):
     return {'pts':pts,'decoded':n,'min_max':mn,'se':se}
 
 
+def _scan_file(path, ref_at, offset):
+    """scan_camera's loop for one file whose first frame has global index `offset` (ref_at(n) = rendered frame n)."""
+    times=[];black=0;mn=255;se=[];n=offset
+    with av.open(str(path)) as container:
+        for frame in container.decode(video=0):
+            f=frame.to_ndarray(format='rgb24');m=int(f.max())
+            times.append(float(frame.pts*frame.time_base));black+=int(m==0)
+            if ref_at is not None and n%5==0:se.append(float(((f.astype(np.float32)-ref_at(n))**2).mean()))
+            mn=min(mn,m);n+=1
+    return np.asarray(times),black,n-offset,mn,se
+
+
+def scan_camera_parallel(root,cam,pool,ref_at=None,ref_iter=None):
+    """speed V2: scan_camera with the files decoded concurrently, each at its global frame offset from the mp4 header frame
+    count. Same result; if any file decodes a different count than its header says, the sequential scan_camera decides."""
+    paths=sorted((Path(root)/f'videos/{cam}').rglob('*.mp4'))
+    heads=[]
+    for path in paths:
+        with av.open(str(path)) as c:heads.append(int(c.streams.video[0].frames))
+    offs=np.r_[0,np.cumsum(heads)[:-1]].astype(int)
+    res=list(pool.map(lambda a:_scan_file(a[0],ref_at,int(a[1])),zip(paths,offs)))
+    if any(r[2]!=h for r,h in zip(res,heads)):
+        return scan_camera(root,cam,ref_iter() if ref_iter else None)
+    return {'pts':{str(p.resolve()):(r[0],r[1]) for p,r in zip(paths,res)},'decoded':int(sum(r[2] for r in res)),
+            'min_max':min([255]+[r[3] for r in res]),'se':[x for r in res for x in r[4]]}
+
+
 def video_span_report(root,cameras,fps,scans=None):
     """Count and align actual PTS in EACH episode/camera span, including boundaries and trailing frames."""
     root=Path(root);eps=pd.read_parquet(sorted((root/'meta/episodes').rglob('*.parquet')));rows=[]
@@ -58,11 +85,14 @@ def run(ctx, log=print):
            "sources_used": sorted({e["source_real_episode"] for e in eps}), "families": {f: sum(e["family"] == f for e in eps) for f in {e["family"] for e in eps}},
            "all_replay_checks_pass": all(e["replay_checks"]["pass"] for e in eps)}
     order = [(e["source_real_episode"], e["variation"]) for e in eps]
-    from concurrent.futures import ThreadPoolExecutor    # cameras are independent; one decode pass each
+    from concurrent.futures import ThreadPoolExecutor    # V2: every (camera, file) decoded concurrently, once
+    import bisect, os
     cams = [ctx.src.body] + ctx.src.wrists
     def body_ref(): return (fr for s_, k in order for fr in np.load(ctx.work / f"body/{s_}_{k}.npy", mmap_mode="r"))
-    with ThreadPoolExecutor(len(cams)) as pool:
-        scans = dict(zip(cams, pool.map(lambda c: scan_camera(root, c, body_ref() if c == ctx.src.body else None), cams)))
+    arrs = [np.load(ctx.work / f"body/{s_}_{k}.npy", mmap_mode="r") for s_, k in order]; starts = np.r_[0, np.cumsum([len(x) for x in arrs])].tolist()
+    def ref_at(n): i = bisect.bisect_right(starts, n) - 1; return arrs[i][n - starts[i]]
+    with ThreadPoolExecutor(min(16, os.cpu_count() or 4)) as fpool, ThreadPoolExecutor(len(cams)) as pool:
+        scans = dict(zip(cams, pool.map(lambda c: scan_camera_parallel(root, c, fpool, *((ref_at, body_ref) if c == ctx.src.body else ())), cams)))
     for cam in cams:
         n, mn, se = scans[cam]["decoded"], scans[cam]["min_max"], scans[cam]["se"]
         rep[cam] = {"decoded": n, "any_all_black_frame": mn == 0, **({"psnr_vs_rendered_db": round(float(10 * np.log10(255 ** 2 / np.mean(se))), 2)} if se else {})}

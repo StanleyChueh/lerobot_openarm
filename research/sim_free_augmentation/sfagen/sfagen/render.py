@@ -253,20 +253,23 @@ class Renderer:
         self._cache[j] = S
         return S
 
-    def _trim(self, low=0.2):
+    def _trim(self, low=0.12):
         """M5: before computing (and caching) another frame state, if the device is nearly full (several workers share it), drop this renderer's
         older half of cached states and hand the blocks back. Pure caches (recomputed identical: speed/det_fix/cache_drop_check.log),
         so values never change; it replaces running into a CUDA OOM, which costs a 20 s back-off and the whole cache."""
-        if not str(self.dev).startswith("cuda"):
-            return
+        L = self.__dict__.get("_lcache", {})
+        if not str(self.dev).startswith("cuda") or len(self._cache) + len(L) < 8:
+            return          # nothing worth freeing here (a 1-entry trim + empty_cache per frame thrashed: 7.8 k trims, speed/long_clean)
         free, total = torch.cuda.mem_get_info(self.dev)
         if free >= low * total:
             return
-        L = self.__dict__.get("_lcache", {}); n = 0
+        n = 0
         for C in (self._cache, L):
             for k in list(C)[: (len(C) + 1) // 2]:
                 del C[k]; n += 1
         torch.cuda.empty_cache(); self.__dict__["trimmed_states"] = self.__dict__.get("trimmed_states", 0) + n
+        import sys
+        print(f"M5 trim: dropped {n} cached frame states (free {free / 2**30:.1f} of {total / 2**30:.1f} GiB)", file=sys.stderr, flush=True)
 
     def lookup_state(self, j):
         """speed: what lookup() reads (placements, z-buffer depth / labels, mask categories) without the per-pixel part map,
