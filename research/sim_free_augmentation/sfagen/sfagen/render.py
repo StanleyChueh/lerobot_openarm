@@ -134,7 +134,7 @@ class Renderer:
         cat_of = [self.cats.index(s) if s in self.cats else -1 for s in self.G.side] + [len(rec.arms) + k for k in range(self.K)]
         self.cat_of = np.array(cat_of); self.cat_of_t = torch.tensor(self.cat_of, device=device)
         self.movable = torch.tensor(self.cat_of >= 0, device=device)
-        self.F = torch.tensor(rec.F, device="cpu"); self.plate = torch.tensor(rec.plate, dtype=torch.float32, device=device)
+        self.Fd = torch.tensor(rec.F, device=device); self.plate = torch.tensor(rec.plate, dtype=torch.float32, device=device)
         self.rig_bg = None
         if cfg.get("rig_background"):   # R59: cross-demo empty table as the plate, iff consistent with this demo
             from .rig_background import consistency
@@ -149,7 +149,7 @@ class Renderer:
             rec.__dict__.setdefault("plate_own", rec.plate)   # mask growth diffs the same plate, except (R61) where it is
             Pm = np.where(rec.plate_fill[..., None], rec.plate_own, P) if cfg.get("mask_own_fill", True) else P   # only a B hole fill:
             rec.plate = Pm.clip(0, 255).astype(np.uint8)   # a wrong fill there would grow masks over visible scenery (pad R4)
-        self.Fd = self.F.to(device)   # speed S6: source frames stay on the device (was one host->device copy per look-up)
+        # speed S6: source frames stay on the device (one copy; M4: no second host copy, 0.56 GB per 650-frame demo)
         self._R = torch.tensor(self.cam.R, dtype=torch.float32, device=device); self._t = torch.tensor(self.cam.t, dtype=torch.float32, device=device)
         self._cache = {}; self._atlas = None; self._ratlas = None; self.last_prov = None
 
@@ -216,7 +216,7 @@ class Renderer:
         if sub is None:
             return mesh.world_blocks(self, Ms)          # speed, bit-identical (points stored per geometry, objects last)
         gid = self.gid[sub]; loc = self.local[sub]
-        M = torch.tensor(Ms, dtype=torch.float32, device=self.dev)[gid]
+        M = (Ms if torch.is_tensor(Ms) else torch.tensor(Ms, dtype=torch.float32, device=self.dev))[gid]
         return torch.einsum("nij,nj->ni", M[:, :3, :3], loc) + M[:, :3, 3]
 
     def project(self, P):
@@ -229,7 +229,7 @@ class Renderer:
     def source_state(self, j):
         if j in self._cache:
             return self._cache[j]
-        rec = self.rec
+        self._trim(); rec = self.rec
         q = {s: rec.gv[s][j] for s in rec.arms}; g = {s: float(rec.grip_v[s][j]) for s in rec.grip_v}
         Ms = self.placements(q, g, [rec.obj_pose(k, j + rec.lag) for k in range(self.K)])
         d, lab, _ = self.zbuf(Ms); cat = self.robust_masks(j, lab)
@@ -253,6 +253,21 @@ class Renderer:
         self._cache[j] = S
         return S
 
+    def _trim(self, low=0.2):
+        """M5: before computing (and caching) another frame state, if the device is nearly full (several workers share it), drop this renderer's
+        older half of cached states and hand the blocks back. Pure caches (recomputed identical: speed/det_fix/cache_drop_check.log),
+        so values never change; it replaces running into a CUDA OOM, which costs a 20 s back-off and the whole cache."""
+        if not str(self.dev).startswith("cuda"):
+            return
+        free, total = torch.cuda.mem_get_info(self.dev)
+        if free >= low * total:
+            return
+        L = self.__dict__.get("_lcache", {}); n = 0
+        for C in (self._cache, L):
+            for k in list(C)[: (len(C) + 1) // 2]:
+                del C[k]; n += 1
+        torch.cuda.empty_cache(); self.__dict__["trimmed_states"] = self.__dict__.get("trimmed_states", 0) + n
+
     def lookup_state(self, j):
         """speed: what lookup() reads (placements, z-buffer depth / labels, mask categories) without the per-pixel part map,
         depth fill and back-projection of source_state(); a full state of j is used when it already exists (same values)."""
@@ -260,7 +275,7 @@ class Renderer:
             return self._cache[j]
         L = self.__dict__.setdefault("_lcache", {})
         if j not in L:
-            rec = self.rec
+            self._trim(); rec = self.rec
             q = {s: rec.gv[s][j] for s in rec.arms}; g = {s: float(rec.grip_v[s][j]) for s in rec.grip_v}
             Ms = self.placements(q, g, [rec.obj_pose(k, j + rec.lag) for k in range(self.K)])
             d, lab, _ = self.zbuf(Ms); L[j] = {"Ms": Ms, "depth": d, "lab": lab, "cat": torch.tensor(self.robust_masks(j, lab), dtype=torch.int8, device=self.dev)}   # S4k: int8 (values -1..n_cats-1, only compared)
@@ -382,7 +397,10 @@ class Renderer:
         return self._add_shadows(j, cat)
 
     def lookup(self, j, fn, labels, tol=0.015):
-        S = self.lookup_state(j); Pw = fn(S["Ms"]); uv, z = self.project(Pw)
+        S = self.lookup_state(j); Mt = S.get("Mt")
+        if Mt is None:      # speed R3-3: placements as a device tensor once per cached frame state (was rebuilt per call: 0.86 M copies per run)
+            Mt = S["Mt"] = torch.tensor(S["Ms"], dtype=torch.float32, device=self.dev)
+        Pw = fn(Mt); uv, z = self.project(Pw)
         ui, vi = uv[:, 0].round().long(), uv[:, 1].round().long()
         inb = (ui >= 1) & (ui < self.W - 1) & (vi >= 1) & (vi < self.H - 1) & (z > 0.05); ui, vi = ui.clamp(1, self.W - 2), vi.clamp(1, self.H - 2)
         cat = self.cat_of_t[labels]
@@ -523,7 +541,7 @@ class Renderer:
                 if jj < 0 or jj >= self.rec.T or (exclude is not None and exclude[0] <= jj <= exclude[1]):
                     continue
                 ri = (~filled).nonzero()[:, 0]
-                fn = lambda Ms, ri=ri: torch.einsum("nij,nj->ni", torch.tensor(Ms, dtype=torch.float32, device=dev)[labs[ri]][:, :3, :3], loc[ri]) + torch.tensor(Ms, dtype=torch.float32, device=dev)[labs[ri]][:, :3, 3]  # noqa: E731
+                fn = lambda Mt, ri=ri: torch.einsum("nij,nj->ni", Mt[labs[ri]][:, :3, :3], loc[ri]) + Mt[labs[ri]][:, :3, 3]  # noqa: E731
                 rgb, v = self.lookup(jj, fn, labs[ri]); col[ri[v]] = rgb[v]; filled[ri[v]] = True
             out[pixb[filled][:, 0], pixb[filled][:, 1]] = col[filled]; filled_n = int(filled.sum()); big[pixb[filled][:, 0], pixb[filled][:, 1]] = False
             pf = pixb[filled].cpu().numpy(); prov[pf[:, 0], pf[:, 1]] = 3                                    # 3 borrowed

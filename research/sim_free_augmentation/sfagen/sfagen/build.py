@@ -33,8 +33,33 @@ def _features(ctx):
     return f
 
 
+def _blocking_feed():
+    """M6: LeRobot's streaming encoder drops a frame when its queue stays full for 0.1 s (live recording). Offline, wait instead:
+    a bounded queue that blocks keeps every frame in order (same video) without buffering whole episodes in RAM (unbounded queue:
+    ~45 GB anon with 8 parallel builds of 650-frame episodes)."""
+    import queue
+    from lerobot.datasets import video_utils as vu
+    E = vu.StreamingVideoEncoder
+    if getattr(E.feed_frame, "_sfagen_blocking", False):
+        return
+    orig = E.feed_frame
+
+    def feed(self, video_key, image):
+        if not self._episode_active:
+            return orig(self, video_key, image)   # LeRobot's own error
+        q, th = self._frame_queues[video_key], self._threads[video_key]
+        while th.is_alive():
+            try:
+                q.put(image.copy(), timeout=1.0); return
+            except queue.Full:
+                pass
+        return orig(self, video_key, image)   # encoder thread died: LeRobot's own error
+    feed._sfagen_blocking = True; E.feed_frame = feed
+
+
 def run(ctx, out_repo, device="cuda:0", mixed_repo=None, log=print):
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
+    _blocking_feed()
     from lerobot.configs.video import RGBEncoderConfig
     out = ctx.work / "dataset"
     if out.exists():
@@ -42,7 +67,7 @@ def run(ctx, out_repo, device="cuda:0", mixed_repo=None, log=print):
     ds = LeRobotDataset.create(repo_id=out_repo, fps=ctx.src.fps, features=_features(ctx), root=out,
                                robot_type=ctx.src.info.get("robot_type"), use_videos=True, image_writer_threads=4,
                                streaming_encoding=bool(ctx.cfg.get("build", {}).get("streaming_encoding", True)), encoder_threads=int(ctx.cfg.get("build", {}).get("encoder_threads", 2)),
-                               encoder_queue_maxsize=0,   # unbounded: LeRobot drops a frame when its live-recording queue is full 0.1 s; offline export must never drop
+                               encoder_queue_maxsize=64,   # M6: bounded + blocking (_blocking_feed): never drops a frame, never buffers a whole episode
                                rgb_encoder=RGBEncoderConfig(**ctx.cfg["video_encoding"]) if ctx.cfg.get("video_encoding") else None)
     wa = ctx.cfg["source"].get("wrist_camera_arms", {}); eps = []; n = 0
     for e in ctx.episodes():

@@ -123,12 +123,15 @@ class Checker:
         Overlapping boxes have -inf bounds so penetration distances are never skipped. `reference=True`
         runs Pinocchio's original all-pairs implementation for independent regression checks.
         """
-        sp=self.robot.split(S);out=[]
+        sp=self.robot.split(S);out=[];memo=self.__dict__.setdefault('_min_dist_memo',{})
         for t in range(0,len(S),step):
             q=self.robot.q_full({a:sp[a][t] for a in self.robot.arms},{a:sp['g'+a][t] for a in self.robot.arms if 'g'+a in sp})
             if reference or not np.isfinite(self._box_centres).all() or not np.isfinite(self._box_halves).all():
                 pin.computeDistances(self.robot.m,self.robot.d,self.cm,self.cd,q)
                 out.append(min(r.min_distance for r in self.cd.distanceResults) if len(self.cd.distanceResults) else np.inf);continue
+            key=q.tobytes()   # speed R3-2: same configuration -> same exact distance (source frames repeat in every candidate of an episode)
+            if key in memo:
+                out.append(memo[key]);continue
             pin.updateGeometryPlacements(self.robot.m,self.robot.d,self.cm,self.cd,q)
             centre=np.array([M.rotation@c+M.translation for M,c in zip(self.cd.oMg,self._box_centres)])
             half=np.array([np.abs(M.rotation)@h for M,h in zip(self.cd.oMg,self._box_halves)])
@@ -138,7 +141,8 @@ class Checker:
             for pair_index in np.argsort(bounds,kind='stable'):
                 if bounds[pair_index]>best+1e-12:break
                 best=min(best,pin.computeDistance(self.cm,self.cd,int(pair_index)).min_distance)
-            out.append(best)
+            if len(memo)>=200_000:memo.clear()   # shortcut: crude bound (~40 MB), raise if long multi-episode workers thrash it
+            memo[key]=best;out.append(best)
         return np.asarray(out)
 
     def lowest(self, S, step=3):
@@ -196,15 +200,20 @@ class Checker:
                 if rec.e not in cache:
                     cache[rec.e] = SweptClearance(self.robot, self.swept_settings, rec.objects)
                 self.swept = cache[rec.e]; self.swept_rec = rec
+            pl = None
+            if c["family"] in ("object_position", "object_workspace"):   # speed R3-1: placement (cheap, part of the same verdict) before the certificate
+                pl = self.placement(rec, c, c["ref_state"] if c.get("tau") is not None else rec.state)
+                if not pl["ok"]:
+                    return {"pass": False, "placement": pl, "unevaluated_checks": ["swept_clearance", "other checks"]}
             result = self.swept.check(rec, c)
             if not result["pass_"]:
                 return {"pass": False, "swept_clearance": result}
-            verdict = self._check_all(rec, c)
+            verdict = self._check_all(rec, c, pl)
             verdict["swept_clearance"] = result
             return verdict
         return self._check_all(rec,c)
 
-    def _check_all(self, rec, c):
+    def _check_all(self, rec, c, placement=None):
         r, cfg, env = self.robot, self.cfg, self.env
         S, A, S0, A0 = c["state"], c["action"], rec.state, rec.action
         tau = c.get("tau")
@@ -216,13 +225,14 @@ class Checker:
         lim = int(sum(((X[:, idx] < np.minimum(lo, Y[:, idx].min(0)) - 1e-6) | (X[:, idx] > np.maximum(hi, Y[:, idx].max(0)) + 1e-6)).sum()
                       for X, Y in ((S, rec.state), (A, rec.action))))
         v, a = self.kin(A); ed = c["edited"]
-        dmin = self.min_dist(S[ed]) if ed.any() else np.array([np.inf]); dsrc = self.min_dist(S0[ed]) if ed.any() else np.array([np.inf])
+        lazy = self.swept_settings is not None   # R3-4: record-only under the certificate -> min_dist_fields() fills them for final passes
+        dmin, dsrc = (None, None) if lazy else self.min_dist_fields(rec, c)
         hold = c["w"] >= 0.999                                    # contact-relevant frames: full offset (at the object / in the interaction)
         ck = {"action_reference_error_max":label_err,"finite_arrays":bool(np.isfinite(S).all() and np.isfinite(A).all()),"ik_pos_err_mm_max": float(1000 * c["ik_err"][hold, 0].max()) if hold.any() else 0.0, "ik_rot_err_deg_max": float(c["ik_err"][hold, 1].max()) if hold.any() else 0.0,
               "ik_pos_err_mm_max_blend": float(1000 * c["ik_err"][:, 0].max()), "ik_rot_err_deg_max_blend": float(c["ik_err"][:, 1].max()),
               "limit_violations": lim, "speed_ratio_to_real_max": float((v / np.maximum(env["speed"], 1e-9)).max()),
               "accel_ratio_to_real_max": float((a / np.maximum(env["accel"], 1e-9)).max()),
-              "min_mesh_distance_mm": float(1000 * dmin.min()), "source_min_mesh_distance_same_frames_mm": float(1000 * dsrc.min()),
+              "min_mesh_distance_mm": dmin, "source_min_mesh_distance_same_frames_mm": dsrc,
               "lowest_arm_z_m": float(self.lowest(S[ed]).min()) if ed.any() else np.inf, "real_lowest_arm_z_m": env["min_z_m"],
               "start_state_err_rad": float(np.abs(S[0] - S0[0]).max())}
         ck.update(self.timing_similarity(rec, c))
@@ -249,7 +259,7 @@ class Checker:
         ck["object_lowest_point_vs_source_mm"] = float(1000 * min(lowz)) if lowz else 0.0
         ok_obj = ck["object_lowest_point_vs_source_mm"] >= -5.0
         if c["family"] in ("object_position", "object_workspace"):
-            ck["placement"] = self.placement(rec, c, S0); ok_obj &= ck["placement"]["ok"]
+            ck["placement"] = placement if placement is not None else self.placement(rec, c, S0); ok_obj &= ck["placement"]["ok"]
         ck["pass"] = bool(ck["finite_arrays"] and label_err<=2e-6 and ck["ik_pos_err_mm_max"] <= cfg["ik_pos_mm"] and ck["ik_rot_err_deg_max"] <= cfg["ik_rot_deg"]
                           and ck["ik_pos_err_mm_max_blend"] <= cfg["ik_blend_pos_mm"] and ck["ik_rot_err_deg_max_blend"] <= cfg["ik_blend_rot_deg"] and lim == 0
                           and ck["speed_ratio_to_real_max"] <= cfg["speed_ratio"] and ck["accel_ratio_to_real_max"] <= cfg["accel_ratio"]
@@ -263,6 +273,12 @@ class Checker:
             ck.update(body_clearance=result, body_clearance_m=cfg["body_clearance_m"])
             ck["pass"] &= result["pass"]
         return ck
+
+    def min_dist_fields(self, rec, c):
+        """(min mesh distance over the edited frames, same frames of the source), mm."""
+        S, ed = c["state"], c["edited"]; S0 = c["ref_state"] if c.get("tau") is not None else rec.state
+        dmin = self.min_dist(S[ed]) if ed.any() else np.array([np.inf]); dsrc = self.min_dist(S0[ed]) if ed.any() else np.array([np.inf])
+        return float(1000 * dmin.min()), float(1000 * dsrc.min())
 
     def timing_similarity(self, rec, c):
         """v03 amendment 4: same frame count as the source and moved-arm TCP speed similar to the source (opt-in gates)."""

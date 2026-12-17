@@ -43,7 +43,7 @@ class Geometry:
             self._tri = (torch.tensor(np.concatenate(tri), dtype=torch.float32, device=self.dev), torch.tensor(np.concatenate(tg), dtype=torch.long, device=self.dev))
         V, tg = self._tri; M = torch.tensor(Ms, dtype=torch.float32, device=self.dev)[tg]
         Vw = torch.einsum("nij,nkj->nki", M[:, :3, :3], V) + M[:, None, :3, 3]          # (n, 3 vertices, 3)
-        R = torch.tensor(cam.R, dtype=torch.float32, device=self.dev); t = torch.tensor(cam.t, dtype=torch.float32, device=self.dev)
+        R, t = _cam_rt(cam, self.dev)
         c = (Vw - t) @ R; z = c[..., 2]; f = float(cam.K[0, 0])
         u = f * c[..., 0] / z.clamp(min=1e-3) + float(cam.K[0, 2]); v = float(cam.K[1, 1]) * c[..., 1] / z.clamp(min=1e-3) + float(cam.K[1, 2])
         zmin = z.min(1).values
@@ -61,10 +61,21 @@ class Geometry:
         return torch.einsum("nk,nki->ni", w, Vn[k]), gn[k]
 
 
+_RT = {}
+
+
+def _cam_rt(cam, dev):
+    """cam.R, cam.t as float32 tensors on dev, cached by value (speed R3-3: was a new host->device copy on every call; same values)."""
+    R, t = np.asarray(cam.R), np.asarray(cam.t); k = (R.tobytes(), R.dtype.str, R.shape, t.tobytes(), t.dtype.str, t.shape, str(dev))
+    if k not in _RT:
+        _RT[k] = (torch.tensor(R, dtype=torch.float32, device=dev), torch.tensor(t, dtype=torch.float32, device=dev))
+    return _RT[k]
+
+
 def world_blocks(obj, Ms):
     """obj.local placed by Ms[obj.gid]. Speed, bit-identical to gathering M[gid]: points are stored in one block per geometry,
     so each block takes its placement as a broadcast instead of a 6 M x 4 x 4 gathered copy (Aloha 7.5 -> 3.7 ms per frame)."""
-    M = torch.tensor(Ms, dtype=torch.float32, device=obj.dev)
+    M = Ms if torch.is_tensor(Ms) else torch.tensor(Ms, dtype=torch.float32, device=obj.dev)   # R3-3: lookup passes its cached tensor
     if getattr(obj, "_off", None) is None or obj._off[-1] != len(obj.gid):
         assert bool((obj.gid[1:] >= obj.gid[:-1]).all()), "world needs one contiguous block per geometry"
         obj._off = np.r_[0, np.cumsum(torch.bincount(obj.gid).tolist())]
@@ -90,7 +101,7 @@ def _min_depth(Pw, cam, foot, dev):
     pixel of a canvas padded by `foot`, then a (2 foot + 1)^2 min-pool: pixel p gets the minimum depth over the points whose
     centre lies within `foot` of p - the same set and the same minimum as scattering each point to all its offsets."""
     H, W = cam.H, cam.W
-    R = torch.tensor(cam.R, dtype=torch.float32, device=dev); t = torch.tensor(cam.t, dtype=torch.float32, device=dev)
+    R, t = _cam_rt(cam, dev)
     c = (Pw - t) @ R; z = c[:, 2]; K = cam.K
     u = K[0, 0] * c[:, 0] / z + K[0, 2]; v = K[1, 1] * c[:, 1] / z + K[1, 2]
     ui, vi = torch.round(u).long(), torch.round(v).long()
@@ -107,7 +118,7 @@ def _splat_prior(Pw, ids, cam, foot, prior, dev):
     <= prior[p] + 0.01; they exist iff the footprint minimum m(p) passes that test (prior <= m always), and then the depth
     is m(p). The point id is one point attaining m(p) (the original keeps any point within 1e-7 of it: a tie either way)."""
     H, W = cam.H, cam.W
-    R = torch.tensor(cam.R, dtype=torch.float32, device=dev); t = torch.tensor(cam.t, dtype=torch.float32, device=dev)
+    R, t = _cam_rt(cam, dev)
     c = (Pw - t) @ R; z = c[:, 2]; K = cam.K
     u = K[0, 0] * c[:, 0] / z + K[0, 2]; v = K[1, 1] * c[:, 1] / z + K[1, 2]
     ui, vi = torch.round(u).long(), torch.round(v).long()
@@ -133,7 +144,7 @@ def splat(Pw, ids, cam, foot=1, dev="cuda:0", hole_fill=True):
 
 def _splat(Pw, ids, cam, foot=1, dev="cuda:0", prior=None):
     H, W = cam.H, cam.W
-    R = torch.tensor(cam.R, dtype=torch.float32, device=dev); t = torch.tensor(cam.t, dtype=torch.float32, device=dev)
+    R, t = _cam_rt(cam, dev)
     c = (Pw - t) @ R; z = c[:, 2]; K = cam.K
     u = K[0, 0] * c[:, 0] / z + K[0, 2]; v = K[1, 1] * c[:, 1] / z + K[1, 2]
     ok = z > 0.05; ui, vi = torch.round(u).long(), torch.round(v).long(); idx = torch.arange(len(Pw), device=dev)

@@ -19,6 +19,19 @@ import collections, json, multiprocessing as mp, os, sys, time, traceback
 from pathlib import Path
 
 
+def _job_mem():
+    """M4: (RAM this job cannot give back, its limit): cgroup v2 anon + shmem against memory.max (systemd-run MemoryMax), else the system's."""
+    try:
+        cg = "/sys/fs/cgroup" + open("/proc/self/cgroup").read().strip().split("::", 1)[1]
+        st = dict(l.split() for l in open(cg + "/memory.stat")); mx = open(cg + "/memory.max").read().strip()
+        if mx != "max":
+            return int(st["anon"]) + int(st["shmem"]), int(mx)
+    except (OSError, IndexError, KeyError, ValueError):
+        pass
+    m = {l.split(":")[0]: int(l.split()[1]) * 1024 for l in open("/proc/meminfo")}
+    return m["MemTotal"] - m["MemAvailable"], m["MemTotal"]
+
+
 def _is_oom(err):                          # S2c: cuBLAS / CUDA allocation failures are memory peaks too
     import torch
     return isinstance(err, torch.OutOfMemoryError) or (isinstance(err, RuntimeError) and any(x in str(err) for x in ("CUBLAS_STATUS", "out of memory")))
@@ -250,7 +263,7 @@ def main():
             Path(f).write_text(yaml.safe_dump(c, sort_keys=False))
         src = {int(k): np.asarray(v, float) for k, v in yaml.safe_load(Path(sel_cfg).read_text())["variations"]["object_targets"]["source_positions_xy_m"].items()}
         timing["source_position_shift_cm_max"] = max(shift.values()) if shift else None
-        t0 = time.time(); owner = {it: i % WP for i, it in enumerate(items)}
+        t0 = time.time(); owner = {it: i % WP for i, it in enumerate(items)}; mem0 = _job_mem()[0]
         res = pool.map([(w, "own", [it for it in items if owner[it] == w]) for w in range(WP) if any(owner[it] == w for it in items)])
         var = {}
         for _, d in res:
@@ -259,6 +272,8 @@ def main():
         if any(yaml.safe_load(Path(cf).read_text()).get("render", {}).get("quality_gate") for cf in cfgs):
             _combine_rigbg(cfgs, eps)   # R65c: the quality gate in plan+check needs the rig background now
         timing["plan_setup"] = round(time.time() - t0, 1)
+        per_src = max(1.3 * (_job_mem()[0] - mem0) / len(items), 2**30); loading = set()   # M4: RAM one loaded source costs a worker (x1.3: quality-gate renderer comes later)
+        timing["ram_per_source_gb"] = round(per_src / 2**30, 2)
         rows = []
         for cf in sorted(cfgs, key=lambda c: grp[c]):
             for e in sorted((it[1] for it in items if it[0] == cf), key=lambda e: f"ep{e}"):
@@ -311,12 +326,20 @@ def main():
                     avail = [r for r in need if id(r) not in taken]   # of a source it holds, else borrows the first one
                     if not avail:
                         break
-                    r = next((r for r in avail if (r["cfg"], r["source"]) in has[w]), avail[0]); it = (r["cfg"], r["source"])
+                    r = next((r for r in avail if (r["cfg"], r["source"]) in has[w]), None)
+                    if r is None:   # M4: a first borrowed source adds a whole episode to this worker's RAM; wait for a holder unless it fits
+                        used, cap = _job_mem()
+                        if not (has[w] - mine[w]) and inflight and used + per_src * (len(loading) + 1) > 0.85 * cap:
+                            stats["borrow_waits_ram"] += 1; continue
+                        r = avail[0]
+                    it = (r["cfg"], r["source"])
                     taken.add(id(r)); idle.remove(w); stats["asked"] += 1; inflight[(r["cfg"], r["source"], r["key"])] = w
                     if it not in has[w]:
+                        if not (has[w] - mine[w]):
+                            loading.add(w)
                         has[w] = mine[w] | {it}; stats["borrowed_loads"] += 1
                     pool.send(w, "eval", [(r["cfg"], r["source"], r["key"], r["family"], r["obj"], r["d"])])
-                _, w, out = pool.get(); idle.append(w); idle.sort()
+                _, w, out = pool.get(); idle.append(w); idle.sort(); loading.discard(w)
                 for k, ok, cert, rec in out:
                     del inflight[k]; known[k] = ok; stats["evaluated"] += 1; stats["passed"] += ok; stats["certificate_runs"] += cert
                     if w != owner[(k[0], k[1])]:

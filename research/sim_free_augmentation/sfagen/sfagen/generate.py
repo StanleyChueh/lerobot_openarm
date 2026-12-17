@@ -130,6 +130,8 @@ class EpisodeGenerator:
         qg = ctx.cfg.get("render", {}).get("quality_gate")
         if qg and ck["pass"]:   # R65c: render-time defect gate on the saved candidate, so the selector replaces a defective one
             ck["quality"] = self.quality(candidate_dict(rec, ck, np.load(out / f"{key}.npz")), qg); ck["pass"] = ck["quality"]["pass"]
+        if ck["pass"] and ck.get("min_mesh_distance_mm", 0) is None:   # R3-4: record-only distances, for passing candidates only
+            ck["min_mesh_distance_mm"], ck["source_min_mesh_distance_same_frames_mm"] = checker.min_dist_fields(rec, c)
         log(rec.e, key, "PASS" if ck["pass"] else "FAIL", {k: (round(v, 3) if isinstance(v, float) else v) for k, v in ck.items()
             if k in ("speed_ratio_to_real_max", "accel_ratio_to_real_max", "min_mesh_distance_mm", "min_hand_distance_mm", "ik_pos_err_mm_max")},
             ck.get("placement", {}).get("ok", "-"))
