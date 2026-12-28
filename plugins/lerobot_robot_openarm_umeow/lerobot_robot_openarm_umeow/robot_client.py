@@ -48,16 +48,22 @@ the display.
 
   observations  sent to the server from a background thread, so the control loop keeps --fps
            (--background_observations=false: lerobot's inline send). See _background_observation_client_class.
+
+  residual  rounds for the learned correction on top of GR00T (residual_run.py starts these, with a policy server that has
+           --residual=<dir>): --residual=explore|on|off, or compare: GR00T alone and with the correction in random order within
+           each pair, not shown. Recorded; no episode starts before 1, 2 or 3 said how the last one ended.
+           --takeover_port=5006 [--takeover_scale=0.5]: a person can step in with the Quest (takeover.py).
 """
 
+import random
 import sys
 import threading
 import time
 import types
 from queue import Queue
 
-from . import eval_metrics, eval_recording, matched_eval
-from .episode_keys import episode, init_keyboard_listener
+from . import eval_metrics, eval_recording, matched_eval, takeover
+from .episode_keys import LABELS, episode, init_keyboard_listener
 from .policy_loading import require_async_inference
 
 def _bool(value: str) -> bool:
@@ -71,7 +77,7 @@ def _bool(value: str) -> bool:
 _FLAGS = {"num_episodes": int, "episode_time_s": float, "reset_time_s": float, "display_data": _bool,
           "record_repo_id": str, "record_root": str, "resume": _bool, "push_to_hub": _bool,
           "episode_steps": int, "poses": str, "results_dir": str, "stall_timeout_s": float,
-          "background_observations": _bool}
+          "background_observations": _bool, "residual": str, "takeover_port": int, "takeover_scale": float}
 _DEFAULTS = {"episode_time_s": 60.0, "reset_time_s": 60.0,  # lerobot-record's / lerobot-rollout's defaults
              "stall_timeout_s": 60.0, "background_observations": True}
 _MATCHED = {"episode_steps", "poses", "results_dir"}  # all three, or none
@@ -346,6 +352,26 @@ def _reset_phase(reset_time_s: float, events: dict) -> None:
         time.sleep(0.05)
 
 
+def _next_mode(kind: str, episodes: list[dict]) -> str:
+    """What the correction does in the next episode, given the ones already saved. One without a label does not count."""
+    if kind != "compare":
+        return kind
+    episodes = [e for e in episodes if e.get("label")]
+    if len(episodes) % 2:
+        return "off" if episodes[-1]["mode"] == "on" else "on"
+    return random.choice(("on", "off"))
+
+
+def _wait_for_label(events: dict) -> None:
+    """Until events["label"] says how the episode ended; it stays None only if the person stops the run without saying it."""
+    if events["label"] is None and not events["stop_recording"]:
+        print("[openarm] the next step waits for 1, 2 or 3.", flush=True)
+    while events["label"] is None and not events["stop_recording"]:
+        time.sleep(0.05)
+    if events["label"] is None:
+        print("[openarm] this episode has no label: training will leave it out.", flush=True)
+
+
 def _eval_log(policy_path: str | None, fps: float, policy_type: str | None) -> "eval_metrics.EvalLog | None":
     if not eval_metrics._enabled():
         return None
@@ -443,7 +469,7 @@ def _run_matched(client, cfg, hw, matched: dict, log, recorder, events, num_epis
 
 def run_episodes(cfg, num_episodes: int, episode_time_s: float, reset_time_s: float, display: bool,
                  record: "eval_recording.Target | None" = None, matched: dict | None = None,
-                 background: bool = True) -> None:
+                 background: bool = True, residual: dict | None = None) -> None:
     import lerobot.async_inference.robot_client as rc
     import lerobot.rollout.strategies.core as core  # imported before connecting: the robot slows its returns
 
@@ -460,7 +486,12 @@ def run_episodes(cfg, num_episodes: int, episode_time_s: float, reset_time_s: fl
     log = _eval_log(cfg.pretrained_name_or_path, cfg.fps, cfg.policy_type)
     if log is not None:
         log.options["background_observations"] = background
-    client_cls = _episode_client_class(rc)
+    helper = None
+    if residual is not None and residual["port"]:
+        from lerobot_teleoperator_openarm_quest.quest_input import JsonUdpReceiver
+
+        helper = takeover.Takeover(JsonUdpReceiver("0.0.0.0", residual["port"]), residual["scale"], cfg.environment_dt)
+    client_cls = takeover.client_class(_episode_client_class(rc), helper)
     if log is not None:
         client_cls = eval_metrics.client_class(client_cls, log)
     if record is not None:
@@ -492,8 +523,10 @@ def run_episodes(cfg, num_episodes: int, episode_time_s: float, reset_time_s: fl
         if recorder is not None:
             recorder.finish(push=False)  # nothing saved: removes the empty dataset
         return
-    listener, events = init_keyboard_listener()
-    results = []
+    listener, events = init_keyboard_listener(labels=residual is not None)
+    if helper is not None:
+        helper.watch_buttons(events["press"])
+    results, mode = [], None
     finished = False  # every episode run, without an error or Ctrl-C
     try:
         if matched is not None:
@@ -501,6 +534,10 @@ def run_episodes(cfg, num_episodes: int, episode_time_s: float, reset_time_s: fl
                                     core, services_pb2)
         while matched is None and len([r for r in results if r[1]]) < num_episodes and not events["stop_recording"]:
             number = len([r for r in results if r[1]]) + 1
+            if residual is not None:
+                client.residual_mode = mode = mode or _next_mode(residual["mode"], recorder.episodes)  # a rerun keeps it
+                if helper is not None and helper.receiver.latest()[0] is None:
+                    print("[openarm] NO packets from the Quest yet: you cannot step in.", flush=True)
             client.new_episode(services_pb2)
             _phase("ASYNC_POLICY", number, num_episodes)
             print(f"[openarm] episode {number}/{num_episodes}: the policy drives for up to {episode_time_s:g} s"
@@ -517,24 +554,37 @@ def run_episodes(cfg, num_episodes: int, episode_time_s: float, reset_time_s: fl
                   f" executed ({actions / seconds if seconds else 0:.0f} Hz)."
                   + ("" if counted else " It will be run again."), flush=True)
             sim_results = list(getattr(client.robot, "_results", []))
+            if residual is not None and counted and events["label"] is None:
+                print("[openarm] how did it end? " + ", ".join(f"{k} = {v}" for k, v in LABELS.items()), flush=True)
             _phase("RETURNING")
             core.RolloutStrategy.return_to_initial_position(hw, duration_s=3.0)  # in simulation, reports success
+            saved = False
             if recorder is not None:
                 if counted:
                     new = getattr(client.robot, "_results", [])[len(sim_results):]
-                    recorder.save({"success": bool(new[-1]) if new else None, "seconds": round(seconds, 2),
-                                   "actions": actions, "ended": reason})
+                    more_about_it = {} if residual is None else {
+                        "mode": mode, "held": takeover.ranges(helper.held) if helper is not None else []}
+                    saved = recorder.save({"success": bool(new[-1]) if new else None, "seconds": round(seconds, 2),
+                                           "actions": actions, "ended": reason, **more_about_it})
+                    mode = None
                 else:
                     recorder.discard()
             more = len([r for r in results if r[1]]) < num_episodes
             if more and not events["stop_recording"]:
                 _phase("RESETTING")
                 _reset_phase(reset_time_s, events)
+            if residual is not None and saved:
+                _wait_for_label(events)
+                with events["_lock"]:
+                    recorder.label(events["label"], events["label"] == LABELS["1"])
+                    events["relabel"] = lambda label: recorder.label(label, label == LABELS["1"])
         if matched is None:
             finished = len([r for r in results if r[1]]) == num_episodes
     finally:
         if listener is not None:
             listener.stop()
+        if helper is not None:
+            helper.close()
         client.stop()  # disconnects: the robot ramps back to where it was before connecting
         done = [r for r in results if r[1]]
         if matched is None:
@@ -612,6 +662,20 @@ def main() -> None:
     if "record_repo_id" in values:  # checked before anything connects: never a name that could overwrite a dataset
         record = eval_recording.check_repo_id(values["record_repo_id"], values.get("record_root"),
                                               values.get("resume", False), values.get("push_to_hub", True))
+    residual = None
+    if "residual" in values:
+        residual = {"mode": values["residual"], "port": values.get("takeover_port"),
+                    "scale": values.get("takeover_scale", takeover.SCALE)}
+        if residual["mode"] not in ("explore", "on", "off", "compare"):
+            raise SystemExit("[openarm] --residual must be explore, on, off or compare.")
+        if record is None or given or not values.get("background_observations", True):
+            raise SystemExit("[openarm] --residual needs --record_repo_id and background observations, and no --poses.")
+        if residual["mode"] == "compare" and residual["port"]:
+            raise SystemExit("[openarm] no --takeover_port in a comparison: nobody helps in it.")
+        if not residual["port"] and not sys.stdin.isatty():
+            raise SystemExit("[openarm] --residual asks how each episode ended: run it in a terminal.")
+    elif {"takeover_port", "takeover_scale"} & set(values):
+        raise SystemExit("[openarm] --takeover_port / --takeover_scale need --residual.")
     import draccus
 
     from lerobot.async_inference.configs import RobotClientConfig
@@ -620,7 +684,7 @@ def main() -> None:
     def episodes(cfg: RobotClientConfig):
         run_episodes(cfg, values["num_episodes"], values.get("episode_time_s", _DEFAULTS["episode_time_s"]),
                      values.get("reset_time_s", _DEFAULTS["reset_time_s"]), display, record, matched,
-                     values.get("background_observations", _DEFAULTS["background_observations"]))
+                     values.get("background_observations", _DEFAULTS["background_observations"]), residual)
 
     episodes()
 

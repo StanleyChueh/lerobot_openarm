@@ -31,6 +31,7 @@ flowchart LR
 | [`official-lerobot-quest`](https://github.com/StanleyChueh/lerobot_openarm/tree/official-lerobot-quest) **(default)** | Robot execution: Quest teleop, recording, training, real/sim evaluation | active | this README |
 | [`main-pipeline`](https://github.com/StanleyChueh/lerobot_openarm/tree/main-pipeline) | **sfagen main pipeline**: simulation-free augmentation for OpenArm and RoboTwin 2.0 (pipeline v1, targets from the source demos, exactly 100 evenly spread synthetic episodes per dataset) | active | `ethanCSL/openarm_pringles_lerobot_{real_to_sim,real_and_sim}_10_3cam_v04`; `ethanCSL/robotwin_*_lerobot_*_10` |
 | [`docs/sfagen-visual-walkthrough`](https://github.com/StanleyChueh/lerobot_openarm/tree/docs/sfagen-visual-walkthrough) | Stage-by-stage visual guide of the sfagen method | showcase | `research/sim_free_augmentation/sfagen_visual_guide/index.html` |
+| `research/residual-rl` | Residual RL on the frozen battery GR00T: a small correction of the right hand during the insertion, learned on the real robot | built and rehearsed without the robot, no robot run yet | `research/residual_rl/README.md` |
 
 **Archived 2026-11-16** (branch moved to `archive/<old name>`, commit unchanged; sealed protocols and notes that cite
 the old names resolve through the archive branch):

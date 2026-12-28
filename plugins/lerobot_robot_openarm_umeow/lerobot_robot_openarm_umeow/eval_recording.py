@@ -20,8 +20,8 @@ A rerun episode (Left arrow) is discarded. The dataset is pushed once every epis
 early (Esc, Ctrl-C, an error) keeps it local, not pushed (--resume=true continues it). --push_to_hub=false keeps it
 local only: the Hub is neither checked nor written, and the rules above apply to the local copy alone.
 
-meta/openarm_eval.json, pushed with it, lists each saved episode's outcome: the simulator's task success
-condition (null on the real arm), seconds, executed actions and why it ended.
+meta/openarm_eval.json, pushed with it and written after every episode, lists each saved episode's outcome: the simulator's
+task success condition (null on the real arm; with --residual the person's label), seconds, executed actions and why it ended.
 """
 
 import json
@@ -195,18 +195,32 @@ class EvalRecorder:
         self.dataset.add_frame({**self._frame(features, observation, prefix=self._obs_prefix),
                                 **self._frame(features, action, prefix=self._action_prefix), "task": self.task})
 
-    def save(self, outcome: dict) -> None:
-        """Save the episode just run, with its outcome."""
+    def save(self, outcome: dict) -> bool:
+        """Save the episode just run, with its outcome. False if there was nothing to save."""
         if not self.dataset.has_pending_frames():
             print("[openarm] the episode executed no action: nothing to save.", flush=True)
-            return
+            return False
         t0 = time.perf_counter()
         index = self.dataset.num_episodes
         self.dataset.save_episode()
         self.episodes.append({"episode_index": index, "policy": self.policy, **outcome})
         self.saved += 1
+        self._write_outcomes()
         print(f"[openarm] saved as episode {index} of {self.dataset.repo_id}"
               f" ({time.perf_counter() - t0:.1f} s).", flush=True)
+        return True
+
+    def label(self, label: str | None, success: bool) -> None:
+        """How the episode saved last ended, as the person says."""
+        self.episodes[-1] |= {"label": label, "success": None if label is None else success}
+        self._write_outcomes()
+
+    def _write_outcomes(self) -> list[bool]:
+        known = [e["success"] for e in self.episodes if e.get("success") is not None]
+        (Path(self.dataset.root) / EVAL_JSON).write_text(json.dumps({
+            "task": self.task, "success_rate": sum(known) / len(known) if known else None,
+            "episodes": self.episodes}, indent=2) + "\n")
+        return known
 
     def discard(self) -> None:
         if self.dataset.has_pending_frames():
@@ -224,12 +238,9 @@ class EvalRecorder:
                 print(f"[openarm] no episode saved: {repo_id} not pushed; {root} removed.", flush=True)
                 shutil.rmtree(root, ignore_errors=True)
             return
-        sims = [e["success"] for e in self.episodes if e.get("success") is not None]
-        (root / EVAL_JSON).write_text(json.dumps({
-            "task": self.task, "success_rate": sum(sims) / len(sims) if sims else None,
-            "episodes": self.episodes}, indent=2) + "\n")
-        if sims:
-            print(f"[openarm] {repo_id}: {sum(sims)}/{len(sims)} episodes met the task success condition.", flush=True)
+        known = self._write_outcomes()
+        if known:
+            print(f"[openarm] {repo_id}: {sum(known)}/{len(known)} episodes met the task success condition.", flush=True)
         if not self.target.push:
             print(f"[openarm] {self.dataset.num_episodes} episode(s) kept in {root} (local only, not pushed).", flush=True)
             return

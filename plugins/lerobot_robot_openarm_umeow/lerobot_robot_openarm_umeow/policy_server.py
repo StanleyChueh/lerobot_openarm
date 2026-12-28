@@ -50,8 +50,13 @@ it with the client's --aggregate_fn_name=latest_only: the overlap is already ble
 fixed instead of guiding toward them; the delay is capped by the checkpoint's rtc_training_max_delay. A GR00T
 pipeline re-encodes the tail itself (GrootN17PackInputsStep.encode_rtc_prefix: relative to the new state, with
 the per-horizon stats of its new rows). This needs the lerobot fork update_dev >= 30ba4d46.
+
+--residual=<dir> adds a small learned correction to each decoded GR00T chunk (residual.py, trained by residual_train.py;
+residual_run.py starts all of it). It needs this package's robot client with --num_episodes: each observation brings the
+command that stood when its joints were read, and whether the correction is on in this episode.
 """
 
+import pickle
 import sys
 import time
 
@@ -61,6 +66,7 @@ _POLICY_DTYPE = "auto"  # --policy_dtype, taken off the command line in main()
 _OBS_ATOL = 0.0  # --obs_similarity_atol (rad): 0 = never "too similar" (norm < 0 is never true)
 _RTC: dict = {"enabled": False, "mode": "guided", "execution_horizon": 10, "max_guidance_weight": 10.0,
               "prefix_attention_schedule": None}  # --rtc*, taken off the command line in main()
+_RESIDUAL: dict = {"path": None}  # --residual, taken off the command line in main()
 
 
 class _PassThrough:
@@ -151,7 +157,7 @@ def _patch(server_module) -> None:
         chunk = original_get_chunk(self, observation)
         if relative(self):
             chunk = self._openarm_postprocessor(chunk)  # decode the whole chunk against this observation
-        return chunk
+        return _with_residual(self, chunk)
 
     def _predict_action_chunk(self, observation_t):
         start = time.perf_counter()
@@ -159,6 +165,10 @@ def _patch(server_module) -> None:
             chunk = original_predict(self, observation_t)
         else:
             self._openarm_obs_timestep = observation_t.get_timestep()
+            self._openarm_raw_observation = observation_t.get_observation()
+            self._openarm_told = getattr(observation_t, "_openarm", None)  # by our robot client (takeover.py)
+            if (self._openarm_told or {}).get("held"):
+                self._openarm_prev = None  # a person moves the hand: do not pull the next chunk to where it was going before
             self._openarm_postprocessor, self.postprocessor = self.postprocessor, _PassThrough()
             try:
                 chunk = original_predict(self, observation_t)
@@ -172,12 +182,52 @@ def _patch(server_module) -> None:
     def _reset_server(self):
         self._openarm_prev = None  # a new client: no previous chunk to continue
         self._openarm_latencies = []
+        if getattr(self, "_openarm_residual", None) is not None:
+            self._openarm_residual.reset()
         return original_reset(self)
 
+    original_instructions = server_cls.SendPolicyInstructions
+
+    def SendPolicyInstructions(self, request, context):  # noqa: N802
+        self._openarm_residual = None
+        reply = original_instructions(self, request, context)
+        if _RESIDUAL["path"] and self.running:  # loaded with the policy: a wrong one stops here, before the arm moves
+            from .residual import Residual
+
+            if not relative(self):
+                raise ValueError("--residual is only wired up for GR00T with relative actions")
+            residual = Residual(_RESIDUAL["path"], self.policy, self.device)
+            asked = pickle.loads(request.data).pretrained_name_or_path  # nosec: lerobot has just done the same
+            if asked != residual.trained_on:
+                raise ValueError(f"{_RESIDUAL['path']} was trained on {residual.trained_on}, not on {asked}")
+            self._openarm_residual = residual
+            self.logger.info(f"Residual {_RESIDUAL['path']}: {residual.about}")
+        return reply
+
+    server_cls.SendPolicyInstructions = SendPolicyInstructions
     server_cls._reset_server = _reset_server
 
     server_cls._get_action_chunk = _get_action_chunk
     server_cls._predict_action_chunk = _predict_action_chunk
+
+
+def _with_residual(server, chunk):
+    """The decoded chunk, with the learned correction added if --residual is on."""
+    if getattr(server, "_openarm_residual", None) is None:
+        return chunk
+    import torch
+
+    from .common import MOTOR_KEYS
+
+    raw, told = server._openarm_raw_observation, server._openarm_told
+    if told is None:
+        raise ValueError("--residual: this observation does not say which command it was read under. Use"
+                         " lerobot_robot_openarm_umeow.robot_client with --num_episodes and background observations.")
+    state = torch.tensor([float(raw[k]) for k in MOTOR_KEYS])
+    sent = state if told["sent"] is None else torch.tensor(told["sent"])  # None: nothing was sent yet
+    chunk, note = server._openarm_residual(chunk, state, sent, told["mode"])
+    server.logger.info(f"Residual @ timestep {server._openarm_obs_timestep}: {note}")
+    return chunk
 
 
 def _enable_rtc(server) -> None:
@@ -279,7 +329,7 @@ def _rtc_chunk(server, observation):
         chunk = chunk.unsqueeze(0)
     chunk = chunk[:, : server.actions_per_chunk, :]
     original = chunk.squeeze(0).clone()
-    processed = server._openarm_postprocessor(chunk)  # decoded whole, against this observation
+    processed = _with_residual(server, server._openarm_postprocessor(chunk))  # decoded whole, against this observation
     server._openarm_latencies = (latencies + [time.perf_counter() - t0])[-10:]
     server._openarm_guided = 0 if tail_abs is None else len(tail_abs)
     server._openarm_prev = {"start": t_obs, "original": original, "processed": processed.squeeze(0).to(original.device)}
@@ -306,6 +356,8 @@ def main() -> None:
             _RTC["max_guidance_weight"] = float(arg.split("=", 1)[1])
         elif arg.startswith("--rtc_prefix_attention_schedule="):
             _RTC["prefix_attention_schedule"] = arg.split("=", 1)[1]
+        elif arg.startswith("--residual="):
+            _RESIDUAL["path"] = arg.split("=", 1)[1]
         else:
             rest.append(arg)
     sys.argv = sys.argv[:1] + rest

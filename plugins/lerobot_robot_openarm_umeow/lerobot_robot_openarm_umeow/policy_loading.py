@@ -54,6 +54,8 @@ def load_bf16(load, policy_config):
 
     device = policy_config.device
     policy_config.device = "cpu"  # from_pretrained moves to config.device: keep the fp32 copy off the GPU
+    if getattr(policy_config, "model_params_fp32", False):  # GR00T: its weights are bf16 on disk. Blown up to fp32 first,
+        policy_config.model_params_fp32 = False  # loading took over 12 GB of RAM instead of 11; same features and plans (measured)
     try:
         policy = load(policy_config)
     finally:

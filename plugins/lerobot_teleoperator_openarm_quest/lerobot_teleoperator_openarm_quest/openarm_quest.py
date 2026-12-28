@@ -90,8 +90,8 @@ class OpenArmQuest(Teleoperator):
         )
         print(
             "[openarm_quest] connected. X = start driving; 2nd X = return home, then save; Y = discard +"
-            " return home; A = precision (slow), A again = screw lock, B = normal; stick left/right = twist gripper (screwdriver);"
-            " grip = clutch; triggers = grippers",
+            " return home; A = right gripper 0..0.022 m (jaw 0.044..0 m), B = normal gripper;"
+            " stick left/right = twist gripper (screwdriver); grip = clutch; triggers = grippers",
             flush=True,
         )
 

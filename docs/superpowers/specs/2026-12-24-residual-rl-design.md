@@ -1,264 +1,117 @@
-# Residual RL on a frozen VLA, trained on the real OpenArm
+# Residual RL on the frozen battery GR00T
 
-Status: approved by the user on 2026-12-24. Branch `research/residual-rl`. Date 2026-12-24.
+Status, 2026-12-24: **built and rehearsed without the robot. No robot run yet, so no gain in success is shown.** Every robot
+session needs the user's approval first.
 
-"User" marks what the user decided. "My call" marks what Claude filled in; the user can change any of it.
+- Results, failed rules and how to repeat every number: `research/residual_rl/README.md`.
+- How to run it: `python -m lerobot_robot_openarm_umeow.residual_run --help`.
+- 2026-12-28: `--policy=<GR00T>` chooses the model; each has its own folder, since a correction fits only the GR00T it was trained with.
 
-## Why
+## Goal and decisions
 
-`ethanCSL/openarm_insertbattery_lerobot_real_gr00t_v02` (GR00T N1.7, 55 demos) brings the battery to the charger but
-often leaves it tilted, raised or in no slot. More demos would help. The user wants to know whether residual RL, trained
-on the real robot, can raise the success rate of the model that already exists, in a way that also works for pi0.5 and
-SmolVLA.
+GR00T N1.7 (`ethanCSL/openarm_insertbattery_lerobot_real_gr00t_v02`) picks up the charger and a battery, then fails at the
+insertion and the push: about 1 of 20 batteries end up flat in the slot (the user's number). It stays frozen. A small network
+learns, on the real robot, to correct its right hand during the insertion.
 
-## Goals
+Decided by the user: residual RL on this model with this data, following published work; a person's Quest corrections first, then
+RL; the complete pipeline, aimed at the insertion and the push.
 
-1. Higher success on battery insertion than the frozen GR00T model alone, shown on the same test layouts. (User)
-2. One implementation that sits after the VLA's output, so GR00T, pi0.5 and SmolVLA use the same code. (User)
-3. Training on the real robot only, no simulator. (User)
-4. A result that separates what the corrections add from what RL adds. (My call)
+Decided by Claude, open to change:
 
-## Non-goals
+- **The method** is RRL-AC (arXiv 2612.01035), rebuilt from the paper because no code is public. It was tested on GR00T N1.6 in
+  simulation and on two real OpenArms with another VLA (kettle assembly, 10 of 30 to 24 of 30 after 200 robot episodes).
+- **The person takes over the right hand** instead of adding a nudge to GR00T's motion, which is what the user had approved. The
+  person steers the hand as in the teleoperation and does not work against GR00T's own movement. The published methods that learn
+  from a person's corrections do the same (2609.30023, 2612.05206).
+- **Training in rounds** of about 10 runs, because one 16 GB GPU holds either GR00T or the trainer.
 
-- Changing or retraining the VLA.
-- Fixing a dropped battery, a wrong slot or a missing gripper release. A small residual cannot reach these.
-- A learned success detector, a force sensor, other tasks, distilling the result back into the VLA.
-
-## What would make this a failure even if it runs
-
-- The residual looks good only because the baseline used different execution settings.
-- It pushes harder and harder, or into the neighbouring battery.
-- We report a gain without knowing whether RL did anything beyond copying the corrections.
-
-## What we measured first
-
-From the 20-episode eval set of 2026-11-03 and the 55 demos. Video readings are Claude's, not confirmed by the user.
-
-| Finding | Number | Consequence |
-|---|---|---|
-| Battery fully seated | about 3-5 of 20 | Near the ~20 % level below which one paper saw little gain from residual RL |
-| Out of reach: dropped (12, 17), wrong slot (15, 19), probably no release (2) | 5 of 20 | Best possible is about 75 % on a set like this |
-| Hands closer than 100 mm | in 53 of 53 usable demos, from 2.5 s before release (median) to 4.8 s after | Automatic on/off switch for the residual |
-| Commanded hand jump at a new chunk, during insertion | median 4.1 mm, 90th percentile 10.4 mm; other ticks 1.5 and 3.3 mm | Smooth chunk switches first |
-| Measured hand jerkiness against the demos | about 20-30 % higher | The arm filters most of the jump; smoothing alone may not fix the task |
-| Right-hand vertical stiffness | about 1.8 N per mm | Sets the safe size of the residual |
-| Hand tilt at release, against the demos' average | demos 8 degrees (median), 17 (95th percentile); failed episodes 4, 5, 6, 8, 9 are at 1-10, 3 and 14 at 15-17; seated ones at 7-13 | The hand angle does not separate failed from seated episodes. The cause is more likely position, or how the battery sits in the fingers, which only the wrist cameras can see |
-| Push force from joint errors, in this phase | demos 19 N down (99th percentile), 31 N at most | Upper limit for the force the residual may cause |
-| Push force, by result | seated episodes pushed less than most tilted ones | Weak pushing is NOT shown to be the cause |
-
-RTC is off for this checkpoint: LeRobot 3f2c29ef drops the RTC prefix for relative-action GR00T models
-(`modeling_groot.py:356`). Runs with `--rtc=true` were plain async.
-
-## Approaches considered
-
-| | How | Trade-off |
-|---|---|---|
-| **A. Corrections, then RL (chosen by the user)** | Human nudges train the residual, then RL improves it | Needs a nudge mode for the Quest |
-| B. RL only | Same residual, no human | Least work; 0-4 % in another lab's insertion tests |
-| C. RL on VLA features | Corrects whole chunks inside the model | Separate work per VLA, against goal 2 |
-
-## Design
-
-### Where it sits
-
-A new client class in the `openarm_umeow` plugin, stacked inside the recorder and the metrics, so both see the final
-action. The hook is `_action_tensor_to_action_dict`, where one action has just been popped from the queue. The policy
-server does not change. Without the new flag, the client behaves exactly as today.
+## How it works
 
 ```
-VLA chunk -> queue -> base action (16 joints) --+
-                                                +--> right arm joints 1-7 adjusted --> existing safety guard --> robot
-cameras, joints, torque --> residual (10 Hz) ---+
-Quest grip held          --> your nudge replaces the residual
+cameras, joints --> frozen GR00T --> 16 steps for all joints --(+)--> person? --> the robot's own limits --> arms
+                        |                                       ^        ^
+                        +-- what it sees --> small network -----+        +-- right grip held: the Quest moves the right hand
+                                             a move of the right hand
 ```
 
-### The residual action (my calls)
+- **Input:** 64 numbers from GR00T's averaged image and language tokens; 23 from the joints (where the right hand is, seen from the
+  left hand, and how far each command is ahead of its hand, which is this robot's only sign of force); GR00T's own plan.
+- **Output:** for steps 3 to 12 of each plan a small move of the right hand along the left hand's axes, because the left hand holds
+  the charger. At most 15 mm and 6 degrees per plan (7 mm until 2026-12-28), never aiming more than 30 mm ahead of the hand, eased in over 6 steps, turned into the right arm's 7 joints. Steps 0 to 2 are
+  already past when a plan arrives.
+- **Only during the insertion:** the right gripper has closed and the hands are less than 10 cm apart. Never outside the space the
+  demonstrations used (+10 mm). The left arm and both grippers are never touched.
+- GR00T plans relative to the measured joints, so a correction that was carried out stays, and the next plan starts from there. A
+  steady correction can therefore move a free hand at up to about 70 mm/s until the edge of that space. A blocked hand is not
+  pushed harder and harder.
 
-- **Six numbers:** 3 translation and 3 tilt, in the left hand's frame, because the left hand holds the charger. The
-  tilt turns about the right fingertip point (the URDF's `openarm_right_hand_tcp`), so tilting does not swing the battery.
-- **Right arm joints 1-7 only.** The left arm and both grippers always follow the VLA.
-- **Caps:** the fingertip moves at most 7 mm in total (length, not per axis) and tilts at most 6 degrees, which is less than
-  the demos vary among themselves. An AA battery is 14.5 mm wide, so 7 mm stays under half of the closest possible slot
-  spacing. First robot runs use 3 mm and 3 degrees. The tilt cap may rise, up to 10 degrees, only if your corrections keep
-  hitting it. Caps are frozen after the first 10 corrected episodes.
-- **Force limit:** the residual is reduced whenever the force estimated from the command-to-measured gap would pass the
-  demos' maximum, about 30 N down and 22 N sideways. If the force is still above that with the residual at zero, the
-  residual stays off for the rest of the episode. This limits what the residual adds. It does not limit the VLA itself, which
-  reached 41-45 N in your evaluation with no residual at all.
-- **Joint and speed limits of its own:** at most 0.25 rad per joint (0.12 rad in the 3 mm, 3 degree runs), measured on demo
-  poses as what 99 % of full-size corrections need, and at most 30 mm/s and 30 degrees/s. The existing safety hold trips
-  only at 0.25 rad per tick or 0.5 rad error, far too coarse for this.
-- **Rate:** decided at 10 Hz, interpolated to 30 Hz. This avoids noise through the velocity feed-forward.
-- **Mapping:** forward kinematics of the base action, offset, then a damped Jacobian step to the joints.
-- **Outer limit, last resort only:** the commanded right-in-left position stays inside the box the demos visited in this
-  phase, plus 10 mm. If it is still outside with the residual at zero, the drift is already in the VLA's own command: the
-  residual stays off and the episode does not count. The box covers several slots, so it does not protect the
-  neighbouring battery.
-- **Safety hold during an episode:** the residual goes to zero and the episode does not count.
+## One round
 
-### When it is on
+1. `residual_run --episodes=10` starts the policy server and the robot client. GR00T drives, with the newest correction and a
+   little random variation (0.35 mm, 0.14 degrees).
+2. The person watches the insertion. **Hands off while it goes well.** When the battery sits wrong or the push is too weak: hold
+   the right grip and do it (the hand follows at half scale, at most 80 mm/s, at most 30 mm ahead of where it really is). Let go
+   when it is right. This has to begin while the hands are together: in the 20 recorded runs GR00T pulled away about 5 s after its
+   gripper opened (median; 1.7 to 12.5 s), and half a second later the hands are 15 cm apart, where the grip does nothing.
+3. 1, 2 or 3 (Quest A, B, X) says how the run ended: flat in the slot, in the slot but not flat, never in the slot. That also ends
+   the run.
+4. The server stops and the correction learns from all rounds so far, about 1 minute per run.
 
-It switches on when the right gripper has closed on the battery and the hands are closer than 100 mm. It then **stays on**
-through the release and the push, and switches off only above 120 mm, fading out over 0.3 s. While the gripper is opening
-or closing the residual is held still, so the hand does not shift at release. The same numbers are used for every VLA.
+`residual_run --compare=60` is the fair test: GR00T alone and with the correction, 30 runs each, in hidden random order, no help.
 
-### Stopping drift with relative-action models
+## What it learns from
 
-GR00T predicts each chunk relative to the measured joints, which already contain the residual. So a correction can be added
-again with every chunk, or be cancelled under contact, depending on what state the VLA is sent. A one-joint model
-(`research/residual_rl/drift_model.py`) shows how much of a constant correction is left 5 s later. 1.0 is perfect. The model
-covers corrections made while approaching and while pressing, in both directions, free, half blocked and fully blocked.
+- **The result.** Reward 1 at the end of an insertion that ended flat, 0 otherwise. Six critics estimate the chance of success; the
+  correction moves towards what they rate higher and holds back where they disagree.
+- **The person's hand.** Where the person drove, the correction is pulled towards what the person did instead of GR00T's plan, cut
+  to its own limits. What came before the first help counts as failed. That is why helping a run that goes well does harm. If the
+  help began only after the hands had parted, the whole insertion counts as failed, whatever the label says.
+- **A brake** keeps corrections small where nobody helped: 10 % of the limit on average, 1.5 mm. Rows a person drove do not count.
+- **The demonstrations:** 15,000 iterations before the first round, then 30 % of every batch.
 
-| State sent to the VLA | If the VLA follows its state fully | If it follows 60 % |
-|---|---|---|
-| Unchanged | 1.0 to 40 (runs away) | 1.0 to 2.5 |
-| Minus the full residual (first draft) | 0 to 0.7 (**gone when pressing**) | 0.4 to 1.0 |
-| Minus what the arm carried out, usual gap taken at switch-on | 0 to 12 | 0.6 to 1.4 |
-| **Minus what the arm carried out, usual gap = steady part + lag x speed** | **0.6 to 1.1** | **1.0** |
+## Differences from the paper
 
-We use the last one. Per joint, the client compares command and measurement, removes the gap that normal motion explains,
-and subtracts only the part of the residual the arm has really carried out. The steady part and the lag are fitted from the
-demos. The subtraction is made on a copy, so the recorded data keeps the true joint state.
-
-**The table assumes a perfect fit, and the real fit is not.** Below, the model uses the real fitting errors of held-out
-demos (0.004-0.010 rad per joint, averaged over one second). It shows how often a correction keeps 0.6 to 1.2 of its size:
-
-| How strongly the VLA follows its state | Small correction (0.02 rad) | Medium (0.05 rad) | Large (0.10 rad) |
+| | Paper | Here | Why |
 |---|---|---|---|
-| 100 % | 13 % | 21 % | 41 % |
-| 80 % | 27 % | 54 % | 81 % |
-| 60 % | 58 % | 83 % | 97 % |
-| 40 % | 81 % | 97 % | 100 % |
+| Person | none | takes over, is copied | from 1 of 20 there is almost no success to learn from; the paper started at 33 % on the robot |
+| Training | while the robot runs, on H100s | between rounds, on the robot's GPU | one 16 GB GPU |
+| Correction | joints, up to 0.3 of half their range, 25 cm at this hand | a move of the hand, 15 mm / 6 degrees per plan | safety; the insertion needs millimetres |
+| Exploration noise | 2.4 mm at the hand | 0.35 mm, 0.14 degrees | corrections stay and add up here; twice as much failed its rule in the simulation |
+| Brake | 3 % of the limit on average | 10 % | 3 % was too slow and failed its rule in the simulation |
+| Corrected steps | after 4 committed steps, 10 steps | after 3, 10 steps, of which 3 to 8 are used | measured on the user's runs |
+| GR00T's features | all tokens and the state token | averaged, reduced to 64 numbers, plus 23 from the joints | only 55 demonstrations; more numbers read the hand's place no better |
+| Iterations | 154,816 for 133,502 robot samples | the same 1.16 per sample | counted per episode it was 11 times too much and ruined the correction in the simulation |
 
-So this design works only if **this** checkpoint follows its state by clearly less than 80 %. The only figure so far, about
-60 %, comes from the Pringles GR00T model. **It is measured on this checkpoint first, before anything is built.**
+## Limits and doubts
 
-**There is no working fallback yet.** The first idea was to send the true state and limit the running sum. In the same model
-the correction then drops to zero under full contact at every setting, so it is dropped. If the measurement fails, we stop
-and I bring you a changed design. The images still show the shifted hand, which recorded frames cannot test.
+- **It cannot help before the insertion.** In about 7 of the 20 recorded runs the battery never gets into the slot (Claude's reading
+  of the videos, not confirmed). About 12 end with the battery in the slot and one end up: those are the target.
+- **Main doubt: can it see millimetres?** GR00T's averaged features show the hand's own place only to 6 or 7 mm and add nothing to
+  the joints in the last second of the demonstrations (`IMAGE_PROBE.md`). What depends on where the hands are is learned well; what
+  only the pictures show may not be.
+- **New runs.** With made-up help on the recorded runs, the correction gives about half of what is needed in runs it has not seen,
+  where the hands' places show the need: 32, 49 and 56 % after 5, 10 and 15 runs. Where only the pictures show it, 10 % after 10 runs:
+  it learns those by heart. That is a best case, with a person who reacts at once; one who reacted a second late left so little help
+  in the runs that 12 % carried over instead of 49 %. So expect several rounds, and more from mistakes that repeat than from ones
+  that differ in every run. After the first rounds, look whether the correction starts by itself before a person would step in.
+- **Wrong labels do harm:** coin-flip labels ended at 3 to 9 % in the simulation instead of 100 %. Press 1 only when it stayed in.
+- **A later round can be worse.** Every round's correction is kept, and the trainer warns when the critics disagree much more about
+  the correction than about what the robot did. No warning does not mean that the correction is good.
+- **Late plans.** The more steps of a plan arrive too late, the fewer corrected ones are used: 3 late steps are planned for. Close other
+  programs that use the CPU (an old Rerun viewer took 8 cores on 2026-12-24, and 5 to 6 steps came late in the rehearsal).
+- GR00T with relative actions only. pi0.5 and SmolVLA need their own feature hook (`Features`) and absolute targets.
 
-### What the residual sees
+## Stop rules
 
-- Crops around the fingertips from both wrist cameras, through a frozen ResNet-18 (already on this machine). Keep a
-  spatial feature map, not one pooled vector, because millimetres matter.
-- Right-in-left hand pose, right-arm joint velocity and motor torque with a short history, the base action relative to
-  the current pose, the previous residual, the right gripper command, and time since it switched on.
+- From 20 helped runs on, the trainer checks whether the person's corrections in runs it has not learned from can be told from the
+  inputs at least 20 % better than by always giving the average one. If not, it prints STOP: more rounds are unlikely to help, the
+  inputs have to change.
+- The comparison decides, not the training rounds. Its size is fixed when it starts, and its result is shown at the end.
 
-Torque comes from `get_motor_health()`, which needs no extra CAN traffic. Its quality is unknown until the baseline runs.
+## Robot sessions, in this order, each with its own approval
 
-### Your correction (Quest)
-
-Hold the **right grip**: your hand motion since you pressed is added to the residual that was active at that moment, at one
-quarter scale (28 mm of hand motion is 7 mm). It has the same caps as the network, so a correction can never do more than
-the residual could learn. **Keep holding until the battery is in and pushed down.** When you let go, control fades back to
-the network over 0.3 s. It reads the Quest packets directly and does not use the existing teleop driver, whose grip means
-"hold" and whose X means "go home". Quest packets regularly pause for 0.1-0.25 s, so the nudge holds still during a pause
-and fades out after 0.4 s.
-
-### Labels
-
-After each episode one key, read only from the evaluation terminal: `s` success, or `1` dropped, `2` wrong slot, `3` tilted or not pushed in, `4` other.
-Every failure counts as 0. The next episode does not start without a label.
-
-**Success (my proposal):** when the arms start to return, the battery lies flat in the slot that was empty, both ends in,
-and no other battery was pushed out.
-
-### Learning
-
-- **Small networks:** one actor, 10 critics with LayerNorm. The actor's last layer starts at zero, so the first policy
-  equals the VLA.
-- **Stage 1, corrections:** supervised. Target is your nudge while you hold the grip, and zero in episodes that succeeded
-  with no correction. Other steps are not used.
-- **Stage 2, RL:** TD3 on the same actor, plus an imitation term on corrected steps. Only steps with the residual on are
-  stored. The episode's label is the reward at switch-off or at the end of the
-  episode, whichever comes first: 1 for success, else 0. Exploration noise is 1 mm and 0.5 degrees, smoothed between
-  decisions and inside the same caps. Batches are half corrected data and half
-  autonomous data. The critics train first, on the baseline and correction episodes, before the actor moves.
-- **Corrections during RL** are allowed and are added to the corrected data. Those episodes never count as successes in a
-  check.
-- **When it trains:** during the scene reset, after the arms are home. About 5 ms per update on this GPU (random-data
-  test), so a few hundred updates take a few seconds and never compete with the VLA during an episode. It runs in small
-  batches so the keys keep working, and the reset time must be longer than the 3 s in the current command.
-- **Starting hyperparameters:** discount 0.98 at 10 Hz, 3-step returns, batch 256, critic rate 3e-4, actor rate 3e-5.
-- The 55 demos are not used as residual targets: the VLA was trained on them, so the difference would be almost zero.
-- Our own small TD3 instead of LeRobot's SAC, which lacks an imitation term, multi-step returns, a zero start and a
-  deterministic test mode. The ResFiT code is CC-BY-NC, so none of it is copied.
-
-### What is saved
-
-Per episode: base action, residual, the action the robot actually executed, joint state, velocity, torque, camera crops,
-whether you were correcting, the label, and the exact execution settings. Everything stays local in `outputs/residual/`,
-and the residual mode never uploads to the Hub. The recorder is always on in this mode, because without it the client reads
-the robot only when it sends an observation.
-
-## Order of work and stop rules
-
-| Step | Robot episodes | Go on if |
-|---|---|---|
-| 0. Build it, test with a fake robot, run the offline checks | 0 | All checks below pass |
-| 1. Choose the chunk smoothing, then freeze every execution setting | about 20 | A setting lowers the jump at new chunks and is not visibly worse |
-| 2. Labelled baseline, residual off | 40 | At least half reach the right slot. If not, more demos are the better investment |
-| 3. Corrections, then stage 1, then a check without help | 40 + 20 | The check is at least 20 % and not below the baseline. If not, no RL |
-| 4. RL, with a check without help or exploration after 50 and 100 episodes | 100 + 40 | Stop if a check is 4 or more successes of 20 below step 3 |
-| 5. Final comparison | 3 x 40 | Reported whatever the result |
-
-About 380 episodes, roughly 7 hours of robot time at about 65 s each, over several sessions.
-
-**Final comparison.** Three methods: the VLA alone, the residual trained on **all** corrections without RL, and the
-residual after RL. The second one uses every correction from steps 3 and 4, so RL gets no credit for extra human data. The
-Quest is off for all three.
-
-- 40 fixed layouts (empty slot, charger, battery, start position), written down before step 2 and **never used in training**.
-- The three methods run back to back on each layout, in shuffled order, so battery wear and daily drift affect them equally.
-- The screen hides the method until you have pressed the label.
-- **The one main test:** VLA alone against the residual after RL, paired by layout, over all episodes. With 40 layouts there
-  is roughly an 86 % chance to detect 25 % rising to 60 %, but only 56 % for 25 % rising to 50 % (computed for an unpaired
-  test).
-- **RL against corrections only** is reported as numbers, not as proof: 40 layouts are too few to separate two close methods.
-- The policy tested is the last RL checkpoint, unless the check at 100 is 4 or more successes below the one at 50.
-
-**After GR00T:** repeat steps 2-5 for pi0.5 and SmolVLA. This needs battery checkpoints for them. Expect a separate
-residual per VLA.
-
-## Checks before the robot moves
-
-1. Residual off: actions are identical to today's client, bit for bit.
-2. Before anything is built: how strongly this checkpoint follows its state. Above 80 %, stop.
-   After the state handling is built: drift on the real GR00T with recorded frames over 20 chunks, with the simulated arm
-   following fully, half and not at all, and with the real fitting errors added. At least 90 % of the cases must keep 0.6
-   to 1.2 of a 7 mm correction, and 0.5 to 1.5 of a 3 mm one. If not, stop.
-3. Caps, force limit, outer limit, stay-on through release, fade, safety hold and lost Quest packets, with the fake robot.
-4. Loop time with the VLA and the residual on the same GPU: at least 29 Hz on average and 99 % of ticks under 45 ms.
-   Peak GPU memory leaves at least 1 GB free.
-5. The learner solves a toy version (known offset, sparse reward) from corrections and then RL.
-
-**First robot run, in free space:** the residual alternates between +3 and -3 mm every 2 s. Pass: the measured hand follows
-by 4 to 8 mm at each switch, and the VLA's own target does not drift with or against the residual by more than 1 mm/s. The
-VLA's normal motion cancels out over many switches. This is the only test of how GR00T reacts to the shifted images. If it
-fails, we stop.
-
-## Risks
-
-- **Robot:** each session needs the user's approval, hand on the emergency stop.
-- **The VLA may fight the residual,** because the cameras show the shifted hand. The free-space run shows whether it does.
-- **Memory:** 30 GB RAM, about 10 GB free now. Loading GR00T needs more, so close the large browser tab first.
-- **CAN:** one arm can freeze silently during a run. The client stops the episode if one arm's readings stop changing.
-- **Caps too small:** if more than a quarter of corrected steps sit at a cap, stop and review the caps before RL.
-- **Wear:** hundreds of insertions on the same charger springs can change the task. Swap chargers during training.
-
-## Left to the builder
-
-File layout, crop size, history length, feature caching, network sizes, whether the actor runs on GPU or CPU, damping.
-
-## Evidence
-
-Read in the papers themselves on 2026-12-24; single-lab results, mostly 10-30 trials.
-
-- ForceRFT, arXiv 2609.22840: plug insertion 7/30 for SmolVLA, 12/30 with a force-conditioned base, 19/30 with
-  corrections only, 25/30 with RL.
-- Res-HIL, arXiv 2609.30023: harder peg task 28 % to 96 %; residual RL without a human 0-4 % on its five tasks.
-- ResFiT, arXiv 2509.19301: real bimanual robot, 14 % to 64 % and 23 % to 64 %.
-- VLA post-training for dexterous hands, arXiv 2609.19666: little gain when the base is below about 20 %.
-- RRL-AC, arXiv 2612.01035: two OpenArms, 33 % to 80 % in 200 episodes, with far larger GPUs.
-
-No paper found does this with GR00T on one 16 GB GPU, so these gains may not carry over.
+1. **Takeover alone**, no GR00T, no battery, arms apart (`python -m lerobot_robot_openarm_umeow.takeover`, 5 minutes): does the
+   right hand go where the controller goes, slowly, and stop when the grip is released?
+2. Two or three runs with a battery (`--episodes=3`): the rhythm of helping and labelling.
+3. Rounds of 10 until about 20 runs were helped, then the stop rule above.
+4. `--compare=60`.

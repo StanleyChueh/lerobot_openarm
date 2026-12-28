@@ -1,5 +1,7 @@
 # Residual RL Implementation Plan
 
+> **SUPERSEDED on 2026-12-24, do not execute.** Task 0 stopped this plan. What was built instead: `docs/superpowers/specs/2026-12-24-residual-rl-design.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add a small, bounded residual on top of a frozen VLA in the OpenArm async client, trained from Quest corrections and then RL on the real robot.
