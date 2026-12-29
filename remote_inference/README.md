@@ -1,7 +1,7 @@
 # Alternative async evaluation on update_dev_v2 (`.venv-v2`): lerobot's remote inference
 
 Not needed for the usual workflow. `python -m lerobot_robot_openarm_umeow.policy_server` / `.robot_client` run in
-`.venv-v2` too, with the same commands as in `.venv` (main README, Step 5). The fork removed
+`.venv-v2` too, with the same commands as in `.venv` ([README of `official-lerobot-quest`](https://github.com/StanleyChueh/lerobot_openarm/blob/official-lerobot-quest/README.md), Step 5). The fork removed
 `lerobot.async_inference`, so the plugin brings lerobot 3f2c29ef's copy (`_lerobot_compat/`).
 
 This folder is the fork's own replacement for it: `lerobot-policy-server` on the GPU and

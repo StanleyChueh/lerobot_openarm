@@ -19,7 +19,7 @@ person's help and from how each run ended.
 - In plain words, with pictures of a real run, and whether it fits other tasks: `how_it_works.html` (open in a browser)
 - How it works, what differs from the paper, the doubts, the order of the robot sessions:
   `docs/superpowers/specs/2026-12-24-residual-rl-design.md`
-- How to run it: `python -m lerobot_robot_openarm_umeow.residual_run --help`
+- How to run it on the robot: the [main README](../../README.md)
 - Which GR00T: `--policy=<Hub repo or folder>`. Each model has its own correction in `outputs/residual/<model name>`; a new one is
   prepared at its first use. The correction, its limits and the keys 1, 2, 3 are made for the battery insertion with the right hand.
 

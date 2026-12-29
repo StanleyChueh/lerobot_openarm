@@ -66,7 +66,7 @@ lr lerobot-record \
 - The teleop **PAUSES** the arms on a tracking glitch or an IK jump, and the robot **SAFETY HOLDs** on a
   command jump or a large tracking error; then X returns home still recording (X again continues), Y
   discards. Details and thresholds:
-  the top-level README's "Quest controls and safety", and `ik_driver.py`'s module docstring.
+  "Quest controls" in the [README of `official-lerobot-quest`](https://github.com/StanleyChueh/lerobot_openarm/blob/official-lerobot-quest/README.md), and `ik_driver.py`'s module docstring.
 - The arrow keys work too (Right = save, Left = discard, Esc = stop); without a display, `n` / `r` / `q`.
 - `--resume=true` continues a dataset; `--dataset.push_to_hub=false` keeps it local.
 - Every 5 s the robot prints how often its backstop step limit (`--robot.max_joint_speed`, 2.5 rad/s, above the
@@ -101,7 +101,7 @@ lr lerobot-rollout --strategy.type=episodic \
 open-ended run: `--strategy.type=base --duration=60`, no `--dataset.*`. For a slow VLA, add
 `--inference.type=rtc --inference.rtc.execution_horizon=10`. For async inference,
 `python -m lerobot_robot_openarm_umeow.robot_client` is lerobot's robot client with
-`--num_episodes=10 --episode_time_s=120 --reset_time_s=30` (main README, Step 6).
+`--num_episodes=10 --episode_time_s=120 --reset_time_s=30` ([README of `official-lerobot-quest`](https://github.com/StanleyChueh/lerobot_openarm/blob/official-lerobot-quest/README.md), Step 5).
 
 ## Keep in step with the dora pipeline
 
