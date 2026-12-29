@@ -109,7 +109,6 @@ VALID_KEY = {"right": "vr", "left": "vl"}
 GRIP_KEY = {"right": "rg", "left": "lg"}
 STICK_KEY = {"right": "rsx", "left": "lsx"}  # thumbstick left/right -> screwdriver
 STICK_DEADZONE = 0.15
-RIGHT_GRIP_HALF_OPEN = 0.022  # temporary A-button mode: right single-finger max open (m) -> 0.044 m total jaw width
 STATE_CODE = {HELD: 0, LIVE: 1, RETURNING: 2, PAUSED: 3}
 _POSE = ("x", "y", "z", "qw", "qx", "qy", "qz")
 _JOINTS = [f"{s}{i}" for s in ("r", "l") for i in (*range(1, 8), "g")]  # driver16 order
@@ -251,10 +250,8 @@ class QuestIKDriver:
         self.stick_twist_speed = stick_twist_speed
         self._stick: dict[str, dict | None] = {s: None for s in SIDES}  # stick twist in progress, per arm
         self._smoothing = smoothing
-        self._scale = 1.0  # hand-to-EE motion scale: 1.0 normal
-        self._screw = False  # screw lock (temporarily unused while A/B control right gripper range)
-        self._right_grip_half = False  # A: right gripper single-side 0..0.022 m (total 0..0.044 m); B: normal 0..0.044 m
-        self._last_trigger = {s: 0.0 for s in SIDES}
+        self._scale = 1.0  # hand-to-EE motion scale: 1.0 normal, precision_scale after A (LIVE)
+        self._screw = False  # 2nd A: screw lock (see _anchored_pose)
         self._rigid = False  # the packets are tracked bare hands ("rigid"), latched on X (see _anchored_pose)
         self._clutched = {s: False for s in SIDES}  # grip held: that arm holds still
         # held_command() -> driver16 the robot last executed (or None); robot_fault() -> str | None;
@@ -441,9 +438,8 @@ class QuestIKDriver:
 
         for side, key in (("right", "rt"), ("left", "lt")):
             if key in msg:
-                open_v, closed_v = self._grip_range(side)
+                open_v, closed_v = self.grip[side]
                 t = min(max(float(msg[key]), 0.0), 1.0)
-                self._last_trigger[side] = t
                 self._gripper[side] = open_v + t * (closed_v - open_v)
 
         raw = dict(zip(SIDES, mapped_controller_poses(msg, self._ref)))
@@ -618,23 +614,19 @@ class QuestIKDriver:
             else:
                 self._log(f"Y ignored: nothing to discard while {self._state}.")
         elif name in ("a", "b"):
-            # Temporary override (replaces A: normal -> precision -> screw lock; B: normal):
-            # A: limit right gripper single-side range to 0..0.022 m (total jaw opening 0.044..0 m across rt 0..1).
-            # B: restore normal right gripper range (single-side 0..0.044 m, total jaw opening 0.088..0 m).
-            half = name == "a"
-            if self._state != LIVE or half == self._right_grip_half:
+            # A: normal -> precision -> screw lock; B: normal.
+            mode = ("screw" if self._scale != 1.0 else "precision") if name == "a" else "normal"
+            if self._state != LIVE or mode == self._mode():
                 return
-            self._right_grip_half = half
-            if "rt" in msg:
-                self._last_trigger["right"] = min(max(float(msg["rt"]), 0.0), 1.0)
-            open_v, closed_v = self._grip_range("right")
-            self._gripper["right"] = open_v + self._last_trigger["right"] * (closed_v - open_v)
-            self._set_state(LIVE, "right grip 0..0.022m" if half else "")
-            self._log(
-                "A: RIGHT GRIPPER half range -- single side 0..0.022 m (jaw 0.044..0 m on right trigger); B = normal."
-                if half
-                else "B: RIGHT GRIPPER normal range -- single side 0..0.044 m (jaw 0.088..0 m)."
-            )
+            self._set_mode(mode)
+            # Re-anchor each tracked hand where it is, onto the target the IK already tracks: no jump.
+            for side in SIDES:
+                if not self._lost[side] and not self._clutched[side] and self._last_raw[side] is not None:
+                    self._clutch(side, self._last_raw[side], now, base=self._last_target[side])
+            self._set_state(LIVE, "" if mode == "normal" else f"{mode} x{self._scale:g}")
+            self._log({"precision": f"A: PRECISION -- hand motion x{self._scale:g}; A again = screw lock, B = normal.",
+                       "screw": "A: SCREW lock -- only twist about / push along the gripper axis; B = normal.",
+                       "normal": "B: normal motion (x1)."}[mode])
         elif name != "x":
             return
         elif self._state == HELD:
@@ -648,12 +640,6 @@ class QuestIKDriver:
             self._start_return("X (recover)", save=False, recover=True)
         else:  # RETURNING
             self._log("X ignored: still returning home -- wait for HELD.")
-
-    def _grip_range(self, side: str) -> tuple[float, float]:
-        open_v, closed_v = self.grip[side]
-        if side == "right" and self._right_grip_half:
-            open_v = min(open_v, RIGHT_GRIP_HALF_OPEN)
-        return open_v, closed_v
 
     def _mode(self) -> str:
         return "normal" if self._scale == 1.0 else "screw" if self._screw else "precision"
@@ -712,13 +698,7 @@ class QuestIKDriver:
         with self._lock:
             cmd = self._command.copy()
         self.kin.sync(cmd)  # the IK starts exactly at the joints being shipped
-        self._set_mode("normal")  # every start is at normal
-        if not self._episode_hold:
-            self._right_grip_half = False
-        self._last_trigger = {
-            "right": min(max(float(msg.get("rt", 0.0) or 0.0), 0.0), 1.0),
-            "left": min(max(float(msg.get("lt", 0.0) or 0.0), 0.0), 1.0),
-        }
+        self._set_mode("normal")  # every start is at normal; A for precision
         self._clutched = {s: False for s in SIDES}
         for side in SIDES:
             self._clutch(side, raw[side], now, cmd)
@@ -728,7 +708,7 @@ class QuestIKDriver:
         prev = self._state
         resumed = self._episode_hold
         self._episode_hold = False
-        self._set_state(LIVE, "right grip 0..0.022m" if self._right_grip_half else "")
+        self._set_state(LIVE, "")
         self._log("X: anchored " + ("at home -- the episode continues." if resumed else "from home -- the arms follow the controllers."))
 
     def _clutch(self, side: str, pose: np.ndarray, now: float, cmd: np.ndarray | None = None,
