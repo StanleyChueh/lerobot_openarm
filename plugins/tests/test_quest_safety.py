@@ -17,7 +17,7 @@ from scipy.spatial.transform import Rotation
 from lerobot_robot_openarm_umeow.common import motor_action_to_sim_joints, sim_joints_to_driver16
 from lerobot_robot_openarm_umeow.shared import ROBOT_STATE
 from lerobot_teleoperator_openarm_quest import OpenArmQuest, OpenArmQuestConfig
-from lerobot_teleoperator_openarm_quest.ik_driver import ARM, GRIP, build_kinematics
+from lerobot_teleoperator_openarm_quest.ik_driver import ARM, GRIP, _anchored_pose, _twist_angle, _twisted, build_kinematics
 
 PORT = 5998
 FAILS = []
@@ -29,9 +29,25 @@ def check(name, ok, detail=""):
         FAILS.append(name)
 
 
+# ── screw lock, pure maths: only the twist about / push along the EE's local z, scaled ──────────────────
+def _p(xyz, rotvec):
+    q = Rotation.from_rotvec(rotvec).as_quat()
+    return np.r_[xyz, q[3], q[:3]]
+
+
+_o = _p([0, 0, 0], [0, 0, 0])
+_r = _anchored_pose(_o, _o, _p([0.04, 0.03, 0.02], [0.5, 0.3, 0.8]), 0.25, screw=True)
+check("S  screw lock: position only along the tool axis, scaled", np.allclose(_r[:3], [0, 0, 0.005], atol=1e-6), f"{_r[:3]}")
+_rv = Rotation.from_quat(np.r_[_r[4:], _r[3]]).as_rotvec()
+check("S  screw lock: rotation only about the tool axis", abs(_rv[0]) < 1e-6 and abs(_rv[1]) < 1e-6 and abs(_rv[2]) > 0.05, f"{_rv}")
+check("T  _twist_angle inverts _twisted", all(np.isclose(_twist_angle(_o, _twisted(_o, a)), a, atol=1e-5) for a in (-2.0, 0.3, 3.0)))
+_r = _anchored_pose(_o, _o, _p([0, 0, 0], [0, 0, 0.8]), 0.25, screw=True)
+check("S  screw lock: a pure twist is scaled", np.isclose(Rotation.from_quat(np.r_[_r[4:], _r[3]]).magnitude(), 0.2), f"{_r}")
+
+
 # ── synthetic Quest: Unity left-handed poses, headset (rf) worn at the neck ───────
 Q = {"rc": [0.25, 1.1, 0.3], "lc": [-0.25, 1.1, 0.3], "rf": [0.0, 1.3, 0.0], "rf_yaw": 0.0,
-     "rt": 0.0, "lt": 0.0, "x": False, "y": False, "a": False, "b": False, "v": 0, "vr": 0, "vl": 0, "run": True, "jump": None, "silent": False}
+     "rt": 0.0, "lt": 0.0, "rsx": 0.0, "lsx": 0.0, "rg": 0.0, "lg": 0.0, "x": False, "y": False, "a": False, "b": False, "v": 0, "vr": 0, "vl": 0, "run": True, "jump": None, "silent": False}
 
 
 def pose(p, yaw_deg=0.0):
@@ -50,7 +66,7 @@ def sender():
             rc = [rc[0] + Q["jump"], rc[1], rc[2]]
             Q["jump"] = None
         msg = {"t": time.perf_counter(), "rc": pose(rc), "lc": pose(Q["lc"]), "rf": pose(Q["rf"], Q["rf_yaw"]), "rt": Q["rt"],
-               "lt": Q["lt"], "x": Q["x"], "y": Q["y"], "a": Q["a"], "b": Q["b"], "v": Q["v"], "vr": Q["vr"], "vl": Q["vl"]}
+               "lt": Q["lt"], "rsx": Q["rsx"], "lsx": Q["lsx"], "rg": Q["rg"], "lg": Q["lg"], "x": Q["x"], "y": Q["y"], "a": Q["a"], "b": Q["b"], "v": Q["v"], "vr": Q["vr"], "vl": Q["vl"]}
         s.sendto(json.dumps(msg).encode(), ("127.0.0.1", PORT))
         time.sleep(1 / 72)
 
@@ -145,6 +161,81 @@ check("D  hand moves 5 cm -> EE follows ~5 cm", abs(np.linalg.norm(pr1[:3] - pr0
       f"EE moved {np.linalg.norm(pr1[:3] - pr0[:3]) * 100:.1f} cm")
 check("D  command speed <= max_joint_speed", peak_speed(t_b, time.perf_counter()) <= t.config.max_joint_speed * 1.15,
       f"peak {peak_speed(t_b, time.perf_counter()):.2f} rad/s")
+
+c0 = d.command()
+press("a")  # precision mode: no jump on the switch, then a 4 cm hand move -> 4 * precision_scale cm of EE
+time.sleep(0.3)
+c = d.command()
+check("D2 A -> precision mode, no jump", state() == "LIVE" and d._scale == t.config.precision_scale
+      and np.abs(c[ARM] - c0[ARM]).max() < 0.005, f"scale {d._scale}, moved {np.abs(c[ARM] - c0[ARM]).max():.4f} rad")
+pr0, _ = fk.fk_bimanual(c[:8], c[8:])
+move("rc", 0, -0.04, 1.0)
+time.sleep(1.0)
+c = d.command()
+pr1, _ = fk.fk_bimanual(c[:8], c[8:])
+want = 0.04 * t.config.precision_scale
+check("D2 precision: hand 4 cm -> EE scaled", abs(np.linalg.norm(pr1[:3] - pr0[:3]) - want) < 0.003,
+      f"EE moved {np.linalg.norm(pr1[:3] - pr0[:3]) * 100:.2f} cm, want {want * 100:.2f}")
+c0 = d.command()
+press("b")
+time.sleep(0.3)
+c = d.command()
+check("D2 B -> normal again, no jump", d._scale == 1.0 and np.abs(c[ARM] - c0[ARM]).max() < 0.005,
+      f"moved {np.abs(c[ARM] - c0[ARM]).max():.4f} rad")
+move("rc", 0, 0.04, 0.5)  # back to where section E expects the hand
+time.sleep(1.0)
+
+c0 = d.command()
+Q["rg"] = 1.0  # grip held: clutch
+time.sleep(0.2)
+move("rc", 0, -0.05, 0.5)
+time.sleep(0.3)
+c = d.command()
+check("D3 grip held: CLUTCH, hand moves 5 cm, the arm holds", state() == "LIVE" and np.abs(c[ARM] - c0[ARM]).max() < 0.005,
+      f"moved {np.abs(c[ARM] - c0[ARM]).max():.4f} rad")
+Q["rg"] = 0.0
+time.sleep(0.3)
+c1 = d.command()
+check("D3 grip released: no jump", np.abs(c1[ARM] - c[ARM]).max() < 0.005, f"moved {np.abs(c1[ARM] - c[ARM]).max():.4f} rad")
+pr0, _ = fk.fk_bimanual(c1[:8], c1[8:])
+move("rc", 0, 0.05, 1.0)  # ratchet: the EE moves on 5 cm from where it was held
+time.sleep(1.0)
+c = d.command()
+pr1, _ = fk.fk_bimanual(c[:8], c[8:])
+check("D3 ... then follows the hand from there", abs(np.linalg.norm(pr1[:3] - pr0[:3]) - 0.05) < 0.005,
+      f"EE moved {np.linalg.norm(pr1[:3] - pr0[:3]) * 100:.1f} cm")
+move("rc", 0, -0.05, 1.0)  # EE back; then clutch the hand back too
+Q["rg"] = 1.0
+time.sleep(0.2)
+move("rc", 0, 0.05, 0.5)
+Q["rg"] = 0.0
+time.sleep(0.5)
+
+press("a")
+press("a")
+time.sleep(0.2)
+check("D4 2nd A -> screw lock, harder filter", d._screw and d.status()["reason"].startswith("screw")
+      and d._smoothers["right"].min_cutoff == t.config.precision_min_cutoff, d.status()["reason"])
+c = d.command()
+pr0, _ = fk.fk_bimanual(c[:8], c[8:])
+axis = Rotation.from_quat(np.r_[pr0[4:7], pr0[3]]).as_matrix()[:, 2]
+off, moved = 0.0, 0.0
+for ax in range(3):  # each hand axis in turn: the EE may only move along its tool axis
+    p_a, _ = fk.fk_bimanual(d.command()[:8], d.command()[8:])
+    move("rc", ax, 0.04, 0.5)
+    time.sleep(0.8)
+    p_b, _ = fk.fk_bimanual(d.command()[:8], d.command()[8:])
+    dv = np.asarray(p_b[:3]) - np.asarray(p_a[:3])
+    off = max(off, float(np.linalg.norm(dv - (dv @ axis) * axis)))
+    moved = max(moved, float(np.linalg.norm(dv)))
+check("D4 screw lock: the EE moves only along the gripper axis", off < 0.0015 and moved > 0.003,
+      f"off-axis {off * 1000:.2f} mm, max move {moved * 1000:.1f} mm")
+for ax in range(3):
+    move("rc", ax, -0.04, 0.3)
+press("b")
+time.sleep(0.5)
+check("D4 B -> normal, normal filter", not d._screw and d._scale == 1.0
+      and d._smoothers["right"].min_cutoff == t.config.smoothing_min_cutoff)
 
 c0 = d.command()
 Q["jump"] = 0.15  # one packet 15 cm off, then back: a tracking snap
@@ -298,7 +389,7 @@ Q["b"] = True
 time.sleep(0.15)
 Q["b"] = False
 time.sleep(0.2)
-check("M  A / B do nothing", keys == [] and state() == "LIVE", f"keys {keys}, {state()}")
+check("M  A / B: no episode key, stays LIVE, ends at normal scale", keys == [] and state() == "LIVE" and d._scale == 1.0, f"keys {keys}, {state()}")
 press("y")
 wait_home()
 d.x_allowed = lambda: False
@@ -381,6 +472,45 @@ check("R  ... once it measures at home, that is said", any("at home now" in m fo
 press("x")
 check("R  ... and X starts again", state() == "LIVE", state())
 ROBOT_ARM["run"] = False
+
+# Thumbstick screwdriver: the right gripper twists about its own axis (IK), position held; the left arm stays.
+def right_ee(cmd):
+    return fk.fk_bimanual(cmd[0:8], cmd[8:16])[0]
+
+
+c0 = d.command()
+e0 = right_ee(c0)
+Q["rsx"] = 1.0
+time.sleep(0.5)
+Q["rsx"] = 0.0
+time.sleep(0.4)
+c1 = d.command()
+e1 = right_ee(c1)
+turned = _twist_angle(e0, e1)
+tilt = Rotation.from_quat(np.r_[e0[4:], e0[3]]).inv() * Rotation.from_quat(np.r_[e1[4:], e1[3]])
+tilt = np.degrees(np.hypot(*tilt.as_rotvec()[:2]))
+check("T  stick right -> the right gripper twists clockwise from behind (~stick_twist_speed x 0.5 s)",
+      0.35 < turned < 0.6, f"{turned:+.3f} rad")
+check("T  ... about its own axis: position held, no tilt", np.linalg.norm(e1[:3] - e0[:3]) < 0.003 and tilt < 2.0,
+      f"{np.linalg.norm(e1[:3] - e0[:3]) * 1000:.1f} mm, tilt {tilt:.1f} deg")
+check("T  ... the left arm stays put", np.abs(c1[8:15] - c0[8:15]).max() < 0.01, f"max {np.abs(c1[8:15] - c0[8:15]).max():.3f} rad")
+time.sleep(0.3)
+check("T  ... and it stops when the stick is released", np.abs(d.command()[ARM] - c1[ARM]).max() < 1e-3)
+REACH_LOG.clear()
+Q["rsx"] = 1.0
+time.sleep(4.0)  # past what the joints allow
+Q["rsx"] = 0.0
+time.sleep(0.3)
+c2 = d.command()
+at_limit = _twist_angle(e0, right_ee(c2))
+check("T  stops at the joint limit, said so, no PAUSE",
+      state() == "LIVE" and any("cannot twist further" in m for m in REACH_LOG), f"{state()} turned {at_limit:+.2f} | {REACH_LOG[-1:]}")
+Q["rsx"] = -1.0
+time.sleep(0.3)
+Q["rsx"] = 0.0
+time.sleep(0.3)
+back = _twist_angle(e0, right_ee(d.command()))
+check("T  ... and pushing back twists back at once (no wound-up target)", back < at_limit - 0.15, f"{at_limit:+.2f} -> {back:+.2f}")
 
 Q["run"] = False
 t.disconnect()
