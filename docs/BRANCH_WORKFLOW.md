@@ -10,13 +10,15 @@ The shared baseline includes the evaluation fixes originally delivered in `8e43f
 
 Target control rate is `--fps=30`; measure the achieved rate from evaluation logs on each device. These changes do not guarantee a particular hardware rate.
 
-| Branch | Additional purpose | Writing device |
-|---|---|---|
-| `force-aware/gate2a-bench-prep` | Telemetry integration and hardware bench preparation | Assign to robot-connected device |
-| `research/factr2-next-openarm` | NEXT exporter/model and force estimation research | Confirm owner before handoff |
-| `research/sfagen-workspace-f1w` | Active simulation-free generator development (`sfagen`) | `stanley-Z790-AORUS-ELITE-AX` |
-| `research/sfagen-unified-pipeline` | Code and walkthrough of the published sfagen datasets; change only by fast-forward from reviewed work | `stanley-Z790-AORUS-ELITE-AX` |
-| `research/contact-aware-augmentation`, `research/sd10-g1-generation` | Frozen sim-free study history (Gate 0/1/1R, v1–v4B.1, SD10); README updates only | `stanley-Z790-AORUS-ELITE-AX` |
+| Branch | What only this branch has |
+|---|---|
+| `official-lerobot-quest` | The stable robot code: Quest teleoperation, recording, training, evaluation |
+| `main-pipeline` | sfagen, the simulation-free data generator, and the evidence for its results (all `research/` results live here) |
+| `probe/model-gap-v1` | Live URDF demo: the 3D model against the real robot |
+| `research/residual-rl` | Residual RL on the frozen battery GR00T |
+| `research/sfagen-speed` | Faster sfagen, not merged: one registered check failed on 7 of 18 tasks (small picture differences) |
+| `real-openarm`, `docs/sfagen-visual-walkthrough` | Nothing that `main-pipeline` lacks after `real-openarm` is merged into it: proposed for archive |
+| `archive/*` | Finished or replaced work, kept for its history |
 
 **Syncing branches.**
 - Every active task branch must contain the current integration baseline.
@@ -24,10 +26,13 @@ Target control rate is `--fps=30`; measure the achieved rate from evaluation log
 - New work starts from `origin/official-lerobot-quest`, or from the research branch it extends.
 - Historical `archive/*` refs and the frozen study branches are exempt from baseline synchronization.
 
+**Files.**
+- Videos, plots, run logs and evaluation outputs do not go on `official-lerobot-quest`. Research results go to `main-pipeline`.
+
 **READMEs.**
 - Only `official-lerobot-quest` carries the robot execution README; `main-pipeline` has its own results/reproduction README.
 - Every other branch replaces the root `README.md` with its own purpose, results (with exact commits and dataset revisions) and reproduction commands.
-- When the baseline is merged into a task branch, `README.md` will conflict. Keep the task branch's version, and update the branch map on the default branch instead.
+- When the baseline is merged into a task branch, `README.md` will conflict. Keep the task branch's version.
 
 **Before working:**
 1. Inspect `git status --short --branch`.
