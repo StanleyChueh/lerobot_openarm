@@ -1,71 +1,5 @@
 # LeRobot OpenArm: collect, train and evaluate VLA policies on the real robot
 
-This is the **robot execution branch** (the default branch). Everything below the branch map covers how to set up,
-teleoperate, record, train and evaluate on OpenArm.
-
-The simulation-free data augmentation pipeline (sfagen) lives on **`main-pipeline`**. Its README lists the published
-datasets, results and the exact commands to reproduce them. All older research branches are archived under `archive/*`
-(every commit is kept).
-
-## Branch map
-
-```mermaid
-flowchart LR
-    BASE["official-lerobot-quest (default)<br/>RUN THE ROBOT<br/>teleop · record · train · evaluate"]
-    MAIN["main-pipeline<br/>sfagen pipeline v1 + v04 even spread<br/>OpenArm v04 + RoboTwin 2.0 datasets"]
-    DOCS["docs/sfagen-visual-walkthrough<br/>visual guide of the method"]
-    ARCH["archive/*<br/>earlier research branches (frozen)"]
-    BASE -->|"real demos (recording)"| MAIN
-    ARCH -->|"history: v00 → v03"| MAIN
-    MAIN --> DOCS
-    classDef run fill:#dbeafe,stroke:#2563eb,color:#172554
-    classDef active fill:#dcfce7,stroke:#16a34a,color:#14532d
-    classDef frozen fill:#f3f4f6,stroke:#6b7280,color:#374151
-    class BASE run
-    class MAIN,DOCS active
-    class ARCH frozen
-```
-
-| Branch | What it is for | Status | Key commit / data |
-|---|---|---|---|
-| [`official-lerobot-quest`](https://github.com/StanleyChueh/lerobot_openarm/tree/official-lerobot-quest) **(default)** | Robot execution: Quest teleop, recording, training, real/sim evaluation | active | this README |
-| [`main-pipeline`](https://github.com/StanleyChueh/lerobot_openarm/tree/main-pipeline) | **sfagen main pipeline**: simulation-free augmentation for OpenArm and RoboTwin 2.0 (pipeline v1, targets from the source demos, exactly 100 evenly spread synthetic episodes per dataset) | active | `ethanCSL/openarm_pringles_lerobot_{real_to_sim,real_and_sim}_10_3cam_v04`; `ethanCSL/robotwin_*_lerobot_*_10` |
-| [`docs/sfagen-visual-walkthrough`](https://github.com/StanleyChueh/lerobot_openarm/tree/docs/sfagen-visual-walkthrough) | Stage-by-stage visual guide of the sfagen method | showcase | `research/sim_free_augmentation/sfagen_visual_guide/index.html` |
-
-**Archived 2026-11-16** (branch moved to `archive/<old name>`, commit unchanged; sealed protocols and notes that cite
-the old names resolve through the archive branch):
-
-| Archive branch | Was | Key commit |
-|---|---|---|
-| [`archive/main`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/main) | mirror of the default branch | `5e203ea` |
-| [`archive/research/sfagen-v02`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/research/sfagen-v02) | sfagen v02 → v03 rev 2 (published v03 datasets); contained in `main-pipeline` | `49957aa` |
-| [`archive/research/sfagen-wrist-render`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/research/sfagen-wrist-render) | sfagen v01: rendered wrists, 1/2/4/10-demo datasets; contained in `main-pipeline` | `77e52d4` |
-| [`archive/research/sfagen-few-source`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/research/sfagen-few-source) | shift limit and fewest-demos study; contained in `main-pipeline` | `b8a60e9` |
-| [`archive/research/sfagen-workspace-f1w`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/research/sfagen-workspace-f1w) | F1W planner, source-budget datasets | `eaabf55` |
-| [`archive/research/sfagen-unified-pipeline`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/research/sfagen-unified-pipeline) | first published generator (4 HF datasets) | `f27358c` |
-| [`archive/research/contact-aware-augmentation`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/research/contact-aware-augmentation) | earlier sim-free studies (Gate 0/1/1R, v1–v4B.1, SD10), frozen | `6ac0f79` |
-| [`archive/research/sd10-g1-generation`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/research/sd10-g1-generation) | SD10-G1 screen, INCONCLUSIVE, frozen | `6474bee` |
-| [`archive/force-aware/gate2a-bench-prep`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/force-aware/gate2a-bench-prep) | motor telemetry + Gate-2A bench readiness | `6868dd6` |
-| [`archive/research/factr2-next-openarm`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/research/factr2-next-openarm) | FACTR2/NEXT effort estimation (offline) | `0eeef77` |
-| [`archive/official-lerobot-quest-real2sim2real-v0-codex`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/official-lerobot-quest-real2sim2real-v0-codex) | legacy real→sim replay (physics simulator), frozen | `14c2376` |
-
-**Superseded tags:** `archive/docs-sfagen-visual-walkthrough-2026-11-12`, `archive/force-aware/telemetry-gate1-2026-11-05`.
-
-**New work:** sfagen work starts from `main-pipeline`; robot-side work goes on this branch. Rules for syncing branches
-are in [docs/BRANCH_WORKFLOW.md](docs/BRANCH_WORKFLOW.md).
-
-![Real and sim data collection, training and evaluation pipeline](docs/pipeline.svg)
-
-Collect data on the real robot (Steps 0-5) or in Isaac Sim ([Sim Steps 1-6](#isaac-sim---robottypeopenarm_isaac)),
-train, then evaluate on the real arm or in sim.
-
-```
-Quest app (UDP :5006) -> openarm_quest teleop (mink IK) -> lerobot-record (30 Hz) -> openarm_umeow robot -> CAN
-```
-
-> ⚠️ Do **not** use the official `--robot.type=openarm_follower` / `lerobot-calibrate` on this robot: its
-> calibration writes a new zero into the motors and breaks `calibration.json`.
-
 ### Step 0. One-time setup
 
 ```bash
@@ -73,6 +7,9 @@ cd ~/Stanley_ws/lerobot_openarm
 git checkout official-lerobot-quest
 uv sync                      # installs lerobot, both plugins and the IK libraries
 ```
+
+> ⚠️ Do **not** use the official `--robot.type=openarm_follower` / `lerobot-calibrate` on this robot: its
+> calibration writes a new zero into the motors and breaks `calibration.json`.
 
 ### Step 1. CAN-FD links up (once per boot)
 
@@ -1028,15 +965,3 @@ python -m lerobot_robot_openarm_umeow.robot_client \
   --num_episodes=10 --episode_time_s=60 --reset_time_s=1 \
   --record_repo_id=ethanCSL/eval_openarm_pringles_sim_async_rtc_pi05_v00
 ```
-
-# Tools
-## Live URDF and real robot monitor
-
-A tool to check whether urdf match actual robot or not
-
-<img width="1824" height="824" alt="image" src="https://github.com/user-attachments/assets/af0dec35-c635-45ee-8872-3158da4f4dfb" />
-
-```
-cd ~/Stanley_ws/lerobot_openarm && env -u PYTHONPATH -u LD_LIBRARY_PATH .venv/bin/python probes/model_gap_v1/live_urdf_sync.py --urdf /home/csl/teleop2synthetic/openarm_csl_description/openarm_bimanual_calibrated.urdf  --package-dir /home/csl/Stanley_ws --web 8765 --side both
-```
-
