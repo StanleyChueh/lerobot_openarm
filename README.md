@@ -1,832 +1,114 @@
-# LeRobot OpenArm: collect, train and evaluate VLA policies on the real robot
+# OpenArm live URDF demo: does the 3D model match the real robot?
 
-This is the **robot execution branch** (the default branch). Everything below the branch map covers how to set up,
-teleoperate, record, train and evaluate on OpenArm.
+This branch (`probe/model-gap-v1`) holds an interactive web page that draws the OpenArm URDF at the robot's own joint readings and lays its outline over the body camera. Use it to see where the model and the real arms differ, tune the joint zeros, and save a corrected URDF.
 
-The simulation-free data augmentation pipeline (sfagen) lives on **`main-pipeline`**. Its README lists the published
-datasets, results and the exact commands to reproduce them. All older research branches are archived under `archive/*`
-(every commit is kept).
+Setup, teleoperation, recording, training and evaluation are on the default branch, [`official-lerobot-quest`](https://github.com/StanleyChueh/lerobot_openarm/tree/official-lerobot-quest).
 
-## Branch map
+![The page replaying a recorded dataset: joint readings and zero-offset sliders, the 3D model, and the body camera with the model's outline](probes/model_gap_v1/media/live_page.jpg)
 
-```mermaid
-flowchart LR
-    BASE["official-lerobot-quest (default)<br/>RUN THE ROBOT<br/>teleop · record · train · evaluate"]
-    MAIN["main-pipeline<br/>sfagen pipeline v1 + v04 even spread<br/>OpenArm v04 + RoboTwin 2.0 datasets"]
-    DOCS["docs/sfagen-visual-walkthrough<br/>visual guide of the method"]
-    ARCH["archive/*<br/>earlier research branches (frozen)"]
-    BASE -->|"real demos (recording)"| MAIN
-    ARCH -->|"history: v00 → v03"| MAIN
-    MAIN --> DOCS
-    classDef run fill:#dbeafe,stroke:#2563eb,color:#172554
-    classDef active fill:#dcfce7,stroke:#16a34a,color:#14532d
-    classDef frozen fill:#f3f4f6,stroke:#6b7280,color:#374151
-    class BASE run
-    class MAIN,DOCS active
-    class ARCH frozen
-```
+*Replay of [SFAgen/openarm_pringles_lerobot_real_10_v01](https://huggingface.co/datasets/SFAgen/openarm_pringles_lerobot_real_10_v01), episode 0, frame 24. Yellow: arms. Pink: fingers.*
 
-| Branch | What it is for | Status | Key commit / data |
-|---|---|---|---|
-| [`official-lerobot-quest`](https://github.com/StanleyChueh/lerobot_openarm/tree/official-lerobot-quest) **(default)** | Robot execution: Quest teleop, recording, training, real/sim evaluation | active | this README |
-| [`main-pipeline`](https://github.com/StanleyChueh/lerobot_openarm/tree/main-pipeline) | **sfagen main pipeline**: simulation-free augmentation for OpenArm and RoboTwin 2.0 (pipeline v1, targets from the source demos, exactly 100 evenly spread synthetic episodes per dataset) | active | `ethanCSL/openarm_pringles_lerobot_{real_to_sim,real_and_sim}_10_3cam_v04`; `ethanCSL/robotwin_*_lerobot_*_10` |
-| [`docs/sfagen-visual-walkthrough`](https://github.com/StanleyChueh/lerobot_openarm/tree/docs/sfagen-visual-walkthrough) | Stage-by-stage visual guide of the sfagen method | showcase | `research/sim_free_augmentation/sfagen_visual_guide/index.html` |
+## Features
 
-**Archived 2026-11-16** (branch moved to `archive/<old name>`, commit unchanged; sealed protocols and notes that cite
-the old names resolve through the archive branch):
-
-| Archive branch | Was | Key commit |
+| Feature | Robot needed? | Moves the robot? |
 |---|---|---|
-| [`archive/main`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/main) | mirror of the default branch | `5e203ea` |
-| [`archive/research/sfagen-v02`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/research/sfagen-v02) | sfagen v02 → v03 rev 2 (published v03 datasets); contained in `main-pipeline` | `49957aa` |
-| [`archive/research/sfagen-wrist-render`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/research/sfagen-wrist-render) | sfagen v01: rendered wrists, 1/2/4/10-demo datasets; contained in `main-pipeline` | `77e52d4` |
-| [`archive/research/sfagen-few-source`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/research/sfagen-few-source) | shift limit and fewest-demos study; contained in `main-pipeline` | `b8a60e9` |
-| [`archive/research/sfagen-workspace-f1w`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/research/sfagen-workspace-f1w) | F1W planner, source-budget datasets | `eaabf55` |
-| [`archive/research/sfagen-unified-pipeline`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/research/sfagen-unified-pipeline) | first published generator (4 HF datasets) | `f27358c` |
-| [`archive/research/contact-aware-augmentation`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/research/contact-aware-augmentation) | earlier sim-free studies (Gate 0/1/1R, v1–v4B.1, SD10), frozen | `6ac0f79` |
-| [`archive/research/sd10-g1-generation`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/research/sd10-g1-generation) | SD10-G1 screen, INCONCLUSIVE, frozen | `6474bee` |
-| [`archive/force-aware/gate2a-bench-prep`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/force-aware/gate2a-bench-prep) | motor telemetry + Gate-2A bench readiness | `6868dd6` |
-| [`archive/research/factr2-next-openarm`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/research/factr2-next-openarm) | FACTR2/NEXT effort estimation (offline) | `0eeef77` |
-| [`archive/official-lerobot-quest-real2sim2real-v0-codex`](https://github.com/StanleyChueh/lerobot_openarm/tree/archive/official-lerobot-quest-real2sim2real-v0-codex) | legacy real→sim replay (physics simulator), frozen | `14c2376` |
+| [Replay a dataset](#1-replay-a-dataset-no-robot) with the outline on its video | no | no |
+| [Live view](#2-live-view): move the limp arms by hand and the model follows | yes | only with **Raise** or **Rest** |
+| [Replay on the real arms](#3-replay-on-the-real-arms), slowly, with the live outline | yes | **yes** |
+| [Tune the URDF](#tune-the-urdf-and-save-it): sliders for joint zeros and fingers, export, write a new URDF | no | no |
+| [Compare two URDFs](#other-tools): the second one is drawn in blue | no | no |
+| [Compare the camera with the URDF](#other-tools): lens and position | lens only | no |
 
-**Superseded tags:** `archive/docs-sfagen-visual-walkthrough-2026-11-12`, `archive/force-aware/telemetry-gate1-2026-11-05`.
+## Quick start
 
-**New work:** sfagen work starts from `main-pipeline`; robot-side work goes on this branch. Rules for syncing branches
-are in [docs/BRANCH_WORKFLOW.md](docs/BRANCH_WORKFLOW.md).
-
-![Real and sim data collection, training and evaluation pipeline](docs/pipeline.svg)
-
-Collect data on the real robot (Steps 0-5) or in Isaac Sim ([Sim Steps 1-6](#isaac-sim---robottypeopenarm_isaac)),
-train, then evaluate on the real arm or in sim.
-
-```
-Quest app (UDP :5006) -> openarm_quest teleop (mink IK) -> lerobot-record (30 Hz) -> openarm_umeow robot -> CAN
-```
-
-> ⚠️ Do **not** use the official `--robot.type=openarm_follower` / `lerobot-calibrate` on this robot: its
-> calibration writes a new zero into the motors and breaks `calibration.json`.
-
-### Step 0. One-time setup
+Install the environment (`.venv`) as described on the default branch, then run everything from the repository root:
 
 ```bash
-cd ~/Stanley_ws/lerobot_openarm
-git checkout official-lerobot-quest
-uv sync                      # installs lerobot, both plugins and the IK libraries
+# the robot model (public, still provisional)
+.venv/bin/hf download SFAgen/openarm-bimanual-calibrated --repo-type dataset --local-dir ~/openarm-bimanual-calibrated
+
+URDF=~/openarm-bimanual-calibrated/openarm_csl_description/openarm_bimanual_calibrated.urdf
+RUN="env -u PYTHONPATH -u LD_LIBRARY_PATH .venv/bin/python probes/model_gap_v1/live_urdf_sync.py --urdf $URDF --package-dir $HOME/openarm-bimanual-calibrated --web 8765 --side both"
 ```
 
-### Step 1. CAN-FD links up (once per boot)
+Start one of the three modes below and open http://127.0.0.1:8765. The page is in Traditional Chinese; the button names are given here.
+
+### 1. Replay a dataset (no robot)
 
 ```bash
-cd ~/Stanley_ws/openarm_can/setup && sudo ./my_arm
+$RUN --replay SFAgen/openarm_pringles_lerobot_real_10_v01
 ```
 
-### Step 2. Teleoperate the real arm (no recording)
+Choose an episode, pause (暫停), and drag the frame slider. `--replay` takes a LeRobot v3 dataset id, Hub link or local folder with a `body_cam` video, or an RGB-D episode folder. `--replay-frame 150` starts paused at that frame.
+
+### 2. Live view
 
 ```bash
-cd ~/Stanley_ws/lerobot_openarm
-source .venv/bin/activate
-unset PYTHONPATH
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-lerobot-teleoperate \
-  --robot.type=openarm_umeow \
-  --robot.right_port=can0 --robot.left_port=can1 \
-  --teleop.type=openarm_quest \
-  --fps=30
+$RUN
 ```
 
-Type `YES` (the arms go home), press **X** in the headset to start, **Ctrl-C** to stop.
+Both arms are limp (right on `can0`, left on `can1`). Move them by hand and the model follows.
 
-### Step 3. Record a dataset
+- **Raise** (抬起雙臂) asks you to type `YES`, then moves both arms to the pose every episode starts from and holds them there.
+- **Rest** (回到垂放) moves them down again and lets them go limp.
+
+### 3. Replay on the real arms
+
+> **This moves the robot.** Clear the table completely first, because the hands come down close to it. Keep a hand on the e-stop.
 
 ```bash
-cd ~/Stanley_ws/lerobot_openarm
-source .venv/bin/activate
-unset PYTHONPATH
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-lerobot-record \
-  --robot.type=openarm_umeow --robot.right_port=can0 --robot.left_port=can1 \
-  --robot.cameras="{body_cam: {type: opencv, index_or_path: /dev/rs_body, width: 640, height: 480, fps: 30}, wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_left, width: 640, height: 480, fps: 30}, right_wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_right, width: 640, height: 480, fps: 30}}" \
-  --teleop.type=openarm_quest \
-  --dataset.repo_id=ethanCSL/openarm_pringles_lerobot_real_v00 --dataset.no_stamp=true \
-  --dataset.single_task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.num_episodes=50 --dataset.fps=30 \
-  --dataset.episode_time_s=120 --dataset.reset_time_s=15 \
-  --dataset.streaming_encoding=true --dataset.encoder_threads=2 \
-  --display_data=true  --teleop.smoothing_beta=1.0
+$RUN --robot-replay SFAgen/openarm_pringles_lerobot_real_10_v01
 ```
 
-Run the same command again to continue the local dataset (only a local copy is continued, never the Hub's). `--dataset.num_episodes` is the total to reach: with 21 episodes recorded, `--dataset.num_episodes=40` records 19 more. `--dataset.push_to_hub=false` keeps it local.
+1. Press **Raise** and type `YES`.
+2. Choose an episode and a speed (0.1, 0.25 or 0.5 of the recorded one), press 真機重播 and type `YES`.
+3. **Stop** (停, or the space bar) holds the arms so you can compare the outline.
+4. **Back** (原路退回) returns the way the arms came.
 
-### Quest controls
+The replay stops by itself when an arm joint is more than 0.12 rad (7°) from its target or the driver reports a fault.
 
-| Quest | state | what happens |
-|---|---|---|
-| **1st X** | `HELD` | start recording (`LIVE`) |
-| **2nd X** | `LIVE` | return home slowly, then save the episode |
-| **Y** | `LIVE` / `PAUSED` / `HELD` (episode open) | discard the episode and return home |
-| **Triggers** | `LIVE` | close the grippers |
+**Ctrl-C while the arms are up:** the first one brings them down first; a second one cuts the motors and the arms drop. Ctrl-C while they are still being raised also lets them drop.
 
-Check the recorded data:
+Readings from the live modes are saved in `outputs/model_gap_probe/live_*.csv`.
+
+## Tune the URDF and save it
+
+1. In any mode, move the sliders until the outline sits on the real arm.
+2. Export the offsets (匯出偏移 JSON).
+3. Write a new URDF. The input file is never overwritten:
 
 ```bash
-cd ~/Stanley_ws/lerobot_openarm
-source .venv/bin/activate
-unset PYTHONPATH
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-lerobot-dataset-viz --repo-id ethanCSL/openarm_pringles_lerobot_real_v00 --episode-index 0
+env -u PYTHONPATH -u LD_LIBRARY_PATH .venv/bin/python probes/model_gap_v1/bake_urdf_offsets.py \
+  --urdf $URDF --offsets offsets.json --out ${URDF%.urdf}_tuned.urdf
 ```
 
-### Step 4. Train
+The body camera cannot tell J1 from its own up-down tilt, so do not trust a J1 correction made this way.
 
-Training runs on the training machine with the lerobot fork
-[`StanleyChueh/lerobot`](https://github.com/StanleyChueh/lerobot), branch `update_dev` (commit `1e5f2049e`)
-or `update_dev_v2`; this machine runs collection and evaluation with official lerobot `3f2c29ef` (`.venv`).
-The training branch decides the evaluation venv: see [Step 5](#which-venv).
-On a 16 GB GPU, SmolVLA needs `--batch_size=32 --steps=40000` (batch 64 runs out of memory).
-`--dataset.image_transforms.enable=true` turns on image augmentation.
+## Other tools
 
-**SmolVLA**:
+All in [`probes/model_gap_v1/`](probes/model_gap_v1):
 
-```bash
-lerobot-train \
-  --policy.path=lerobot/smolvla_base \
-  --dataset.repo_id=ethanCSL/openarm_pringles_lerobot_real_v00 \
-  --rename_map='{"observation.images.right_wrist_cam": "observation.images.camera1", "observation.images.wrist_cam": "observation.images.camera2", "observation.images.body_cam": "observation.images.camera3"}' \
-  --policy.repo_id=ethanCSL/openarm_pringles_lerobot_real_smolvla_v00 \
-  --batch_size=64 --steps=20000 --policy.device=cuda \
-  --output_dir=outputs/train/openarm_pringles_lerobot_real_smolvla_v00 \
-  --job_name=openarm_pringles_lerobot_real_smolvla_v00 \
-  --wandb.enable=true --dataset.image_transforms.enable=true --dataset.image_transforms.random_order=true --dataset.image_transforms.max_num_transforms=6
-```
-
-**GR00T N1.7** (does not fit a 16 GB GPU):
-
-```bash
-lerobot-train --policy.type=groot --policy.base_model_path=nvidia/GR00T-N1.7-3B \
-  --policy.chunk_size=16 --policy.n_action_steps=16 \
-  --policy.use_relative_actions=true --policy.relative_exclude_joints='["LJ8", "RJ8"]' \
-  --dataset.repo_id=ethanCSL/openarm_pringles_lerobot_real_v00 \
-  --policy.repo_id=ethanCSL/openarm_pringles_lerobot_real_gr00t_v00 \
-  --batch_size=64 --steps=20000 --policy.device=cuda \
-  --output_dir=outputs/train/openarm_pringles_lerobot_real_gr00t_v00 --job_name=openarm_pringles_lerobot_real_gr00t_v00 \
-  --wandb.enable=true --dataset.image_transforms.enable=true --dataset.image_transforms.random_order=true --dataset.image_transforms.max_num_transforms=6
-```
-
-**pi0.5**:
-
-```bash
-PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True lerobot-train \
-  --policy.path=lerobot/pi05_base \
-  --dataset.repo_id=ethanCSL/openarm_pringles_lerobot_real_v00 \
-  --rename_map='{"observation.images.body_cam": "observation.images.base_0_rgb", "observation.images.wrist_cam": "observation.images.left_wrist_0_rgb", "observation.images.right_wrist_cam": "observation.images.right_wrist_0_rgb"}' \
-  --policy.dtype=bfloat16 --policy.gradient_checkpointing=true \
-  --policy.repo_id=ethanCSL/openarm_pringles_lerobot_real_pi05_v00 \
-  --batch_size=32 --steps=30000 --policy.device=cuda \
-  --output_dir=outputs/train/openarm_pringles_lerobot_real_pi05_v00 --job_name=openarm_pringles_lerobot_real_pi05_v00 \
-  --wandb.enable=true --dataset.image_transforms.enable=true --dataset.image_transforms.random_order=true --dataset.image_transforms.max_num_transforms=6
-```
-
-### Step 5. Evaluate on the real robot: normal, RTC, async, async + RTC
-
-| mode | tool |
+| File | What it does |
 |---|---|
-| normal | `lerobot-rollout` |
-| RTC | `lerobot-rollout --inference.type=rtc` |
-| async | `policy_server` + `robot_client` |
-| async + RTC | `policy_server --rtc=true` + `robot_client` |
+| `live_urdf_sync.py --compare-urdf OTHER.urdf` | draws a second model in blue at the same joints |
+| `camera_vs_urdf.py` | compares the camera's lens values with the factory's, and its position with the one drawn in the URDF |
+| `make_gripper_mount.py` | makes the meshes for the gripper bracket, rail and sliders |
+| `replay_model_rerun.py` | the model next to the recorded video, as a Rerun file |
+| `replay_log.py` | `lerobot-replay` that also logs the measured joints |
+| `body_cam.json` | lens and position of the lab's body camera; replace it for another robot |
 
-Models: SmolVLA `ethanCSL/openarm_pringles_lerobot_real_smolvla_v00`, GR00T N1.7
-`ethanCSL/openarm_pringles_lerobot_real_gr00t_v00`, pi0.5 `ethanCSL/openarm_pringles_lerobot_real_pi05_v00`.
+This branch also fixes the episode counter when a recording is resumed: it now shows the full target instead of only the episodes still to add.
 
-During an episode: **Enter** ends it, **Left arrow** reruns it, **Esc** stops. `--display_data=false` turns
-off the rerun window.
-
-Every evaluation command below (real arm and Isaac) records the episodes as a LeRobot dataset and pushes it to the
-Hugging Face Hub (log in once with `hf auth login`):
-
-| mode | dataset flag | name | pushed |
-|---|---|---|---|
-| normal, RTC (`lerobot-rollout`, native) | `--dataset.repo_id=<user>/rollout_<name> --dataset.push_to_hub=true` | must start with `rollout_` (lerobot's rule); a date-time suffix is added, so every run is a new dataset | when the run ends, also after Esc |
-| async, async + RTC (`robot_client`, ours) | `--record_repo_id=<user>/eval_<name>` | must start with `eval_`; a rerun replaces it (`--resume=true` adds to it) | only once all `--num_episodes` episodes have run; stopped early, it stays local |
-
-Details of `--record_repo_id`: [Recording the evaluation](#recording-the-evaluation).
-
-<a id="which-venv"></a>
-#### Which venv: the lerobot branch the model was trained on
-
-All four modes use the same commands for both. Only the `source` line differs:
-
-| trained on | `source` line |
-|---|---|
-| `update_dev` | `source .venv/bin/activate` |
-| `update_dev_v2` | `source .venv-v2/bin/activate` |
-
-`.venv-v2` has the fork (`~/Stanley_ws/lerobot_experiment/lerobot`, branch `update_dev_v2`) installed editable,
-plus both plugins. Never run `uv sync` / `uv run` in it. Run the policy server and the robot client in the same venv.
-
-#### Normal
-
-`--dataset.repo_id` must start with `rollout_`; `--dataset.push_to_hub=true` pushes it when the run ends.
+## Checks without a robot
 
 ```bash
-# SmolVLA
-lerobot-rollout --strategy.type=episodic \
-  --policy.path=ethanCSL/openarm_pringles_lerobot_real_smolvla_v00 \
-  --robot.type=openarm_umeow --robot.right_port=can0 --robot.left_port=can1 \
-  --robot.cameras="{body_cam: {type: opencv, index_or_path: /dev/rs_body, width: 640, height: 480, fps: 30}, wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_left, width: 640, height: 480, fps: 30}, right_wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_right, width: 640, height: 480, fps: 30}}" \
-  --rename_map='{"observation.images.right_wrist_cam": "observation.images.camera1", "observation.images.wrist_cam": "observation.images.camera2", "observation.images.body_cam": "observation.images.camera3"}' \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.repo_id=ethanCSL/rollout_openarm_pringles_lerobot_real_smolvla_v00 --dataset.push_to_hub=true \
-  --dataset.single_task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.num_episodes=100 --dataset.episode_time_s=15 --dataset.reset_time_s=5 \
-  --display_data=true
-
-# GR00T N1.7
-lerobot-rollout --strategy.type=episodic \
-  --policy.path=ethanCSL/openarm_pringles_lerobot_real_gr00t_v00 \
-  --robot.type=openarm_umeow --robot.right_port=can0 --robot.left_port=can1 \
-  --robot.cameras="{body_cam: {type: opencv, index_or_path: /dev/rs_body, width: 640, height: 480, fps: 30}, wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_left, width: 640, height: 480, fps: 30}, right_wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_right, width: 640, height: 480, fps: 30}}" \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.repo_id=ethanCSL/rollout_openarm_pringles_lerobot_real_gr00t_v00 --dataset.push_to_hub=true \
-  --dataset.single_task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.num_episodes=100 --dataset.episode_time_s=15 --dataset.reset_time_s=5 \
-  --display_data=true
-
-# pi0.5
-lerobot-rollout --strategy.type=episodic \
-  --policy.path=ethanCSL/openarm_pringles_lerobot_real_pi05_v00 \
-  --robot.type=openarm_umeow --robot.right_port=can0 --robot.left_port=can1 \
-  --robot.cameras="{body_cam: {type: opencv, index_or_path: /dev/rs_body, width: 640, height: 480, fps: 30}, wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_left, width: 640, height: 480, fps: 30}, right_wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_right, width: 640, height: 480, fps: 30}}" \
-  --rename_map='{"observation.images.body_cam": "observation.images.base_0_rgb", "observation.images.wrist_cam": "observation.images.left_wrist_0_rgb", "observation.images.right_wrist_cam": "observation.images.right_wrist_0_rgb"}' \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.repo_id=ethanCSL/rollout_openarm_pringles_lerobot_real_pi05_v00 --dataset.push_to_hub=true \
-  --dataset.single_task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.num_episodes=100 --dataset.episode_time_s=15 --dataset.reset_time_s=5 \
-  --display_data=true
+PY="env -u PYTHONPATH -u LD_LIBRARY_PATH .venv/bin/python"
+$PY probes/model_gap_v1/test_live_sequence.py                  # also --mid-ramp, --robot-replay, --wrong-start
+$PY probes/model_gap_v1/robot_replay.py
+$PY probes/model_gap_v1/recording.py SFAgen/openarm_pringles_lerobot_real_10_v01
 ```
 
-#### RTC
+## More detail
 
-pi0.5 on the real arm: use async + RTC instead (here it gets no actions through).
-
-```bash
-# SmolVLA
-cd ~/Stanley_ws/lerobot_openarm
-source .venv/bin/activate
-unset PYTHONPATH
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-lerobot-rollout --strategy.type=episodic \
-  --inference.type=rtc --inference.rtc.mode=guided \
-  --inference.rtc.execution_horizon=10 --inference.rtc.max_guidance_weight=10.0 \
-  --policy.path=ethanCSL/openarm_pringles_lerobot_real_smolvla_v00 \
-  --robot.type=openarm_umeow --robot.right_port=can0 --robot.left_port=can1 \
-  --robot.cameras="{body_cam: {type: opencv, index_or_path: /dev/rs_body, width: 640, height: 480, fps: 30}, wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_left, width: 640, height: 480, fps: 30}, right_wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_right, width: 640, height: 480, fps: 30}}" \
-  --rename_map='{"observation.images.right_wrist_cam": "observation.images.camera1", "observation.images.wrist_cam": "observation.images.camera2", "observation.images.body_cam": "observation.images.camera3"}' \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.repo_id=ethanCSL/rollout_smolvla_rtc_pringles_v00 --dataset.push_to_hub=true \
-  --dataset.single_task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.num_episodes=10 --dataset.episode_time_s=60 --dataset.reset_time_s=60 \
-  --display_data=true
-
-# GR00T N1.7
-cd ~/Stanley_ws/lerobot_openarm
-source .venv/bin/activate
-unset PYTHONPATH
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-lerobot-rollout --strategy.type=episodic \
-  --inference.type=rtc --inference.rtc.mode=guided \
-  --inference.rtc.execution_horizon=8 --inference.rtc.max_guidance_weight=10.0 \
-  --inference.queue_threshold=8 \
-  --policy.path=ethanCSL/openarm_pringles_lerobot_real_gr00t_v00 \
-  --robot.type=openarm_umeow --robot.right_port=can0 --robot.left_port=can1 \
-  --robot.cameras="{body_cam: {type: opencv, index_or_path: /dev/rs_body, width: 640, height: 480, fps: 30}, wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_left, width: 640, height: 480, fps: 30}, right_wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_right, width: 640, height: 480, fps: 30}}" \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.repo_id=ethanCSL/rollout_groot_rtc_pringles_v00 --dataset.push_to_hub=true \
-  --dataset.single_task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.num_episodes=10 --dataset.episode_time_s=60 --dataset.reset_time_s=60 \
-  --display_data=true
-
-# pi0.5
-cd ~/Stanley_ws/lerobot_openarm
-source .venv/bin/activate
-unset PYTHONPATH
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-lerobot-rollout --strategy.type=episodic \
-  --inference.type=rtc --inference.rtc.mode=guided \
-  --inference.rtc.execution_horizon=20 --inference.rtc.max_guidance_weight=10.0 \
-  --policy.path=ethanCSL/openarm_pringles_lerobot_real_pi05_v00 \
-  --robot.type=openarm_umeow --robot.right_port=can0 --robot.left_port=can1 \
-  --robot.cameras="{body_cam: {type: opencv, index_or_path: /dev/rs_body, width: 640, height: 480, fps: 30}, wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_left, width: 640, height: 480, fps: 30}, right_wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_right, width: 640, height: 480, fps: 30}}" \
-  --rename_map='{"observation.images.body_cam": "observation.images.base_0_rgb", "observation.images.wrist_cam": "observation.images.left_wrist_0_rgb", "observation.images.right_wrist_cam": "observation.images.right_wrist_0_rgb"}' \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.repo_id=ethanCSL/rollout_pi05_rtc_pringles_v00 --dataset.push_to_hub=true \
-  --dataset.single_task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.num_episodes=10 --dataset.episode_time_s=60 --dataset.reset_time_s=60 \
-  --display_data=true
-```
-
-#### Async
-
-Terminal 1, the policy server (keep it running across episodes and evaluations):
-
-```bash
-cd ~/Stanley_ws/lerobot_openarm
-source .venv/bin/activate
-unset PYTHONPATH
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-python -m lerobot_robot_openarm_umeow.policy_server --host=127.0.0.1 --port=8080
-```
-
-Terminal 2, the robot client:
-
-```bash
-# SmolVLA
-cd ~/Stanley_ws/lerobot_openarm
-source .venv/bin/activate
-unset PYTHONPATH
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-python -m lerobot_robot_openarm_umeow.robot_client \
-  --server_address=127.0.0.1:8080 \
-  --robot.type=openarm_umeow --robot.right_port=can0 --robot.left_port=can1 \
-  --robot.cameras="{body_cam: {type: opencv, index_or_path: /dev/rs_body, width: 640, height: 480, fps: 30}, wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_left, width: 640, height: 480, fps: 30}, right_wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_right, width: 640, height: 480, fps: 30}}" \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --policy_type=smolvla --pretrained_name_or_path=ethanCSL/openarm_pringles_lerobot_real_smolvla_v00 \
-  --policy_device=cuda --actions_per_chunk=50 --chunk_size_threshold=0.5 \
-  --aggregate_fn_name=weighted_average --fps=30 \
-  --num_episodes=10 --episode_time_s=60 --reset_time_s=60 \
-  --record_repo_id=ethanCSL/eval_openarm_pringles_real_async_smolvla_v00
-
-# GR00T N1.7
-cd ~/Stanley_ws/lerobot_openarm
-source .venv/bin/activate
-unset PYTHONPATH
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-python -m lerobot_robot_openarm_umeow.robot_client \
-  --server_address=127.0.0.1:8080 \
-  --robot.type=openarm_umeow --robot.right_port=can0 --robot.left_port=can1 \
-  --robot.cameras="{body_cam: {type: opencv, index_or_path: /dev/rs_body, width: 640, height: 480, fps: 30}, wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_left, width: 640, height: 480, fps: 30}, right_wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_right, width: 640, height: 480, fps: 30}}" \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --policy_type=groot --pretrained_name_or_path=ethanCSL/openarm_pringles_lerobot_real_gr00t_v00 \
-  --policy_device=cuda --actions_per_chunk=16 --chunk_size_threshold=0.5 \
-  --aggregate_fn_name=weighted_average --fps=30 \
-  --num_episodes=10 --episode_time_s=60 --reset_time_s=60 \
-  --record_repo_id=ethanCSL/eval_openarm_pringles_real_async_groot_v00
-
-# pi0.5
-cd ~/Stanley_ws/lerobot_openarm
-source .venv/bin/activate
-unset PYTHONPATH
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-python -m lerobot_robot_openarm_umeow.robot_client \
-  --server_address=127.0.0.1:8080 \
-  --robot.type=openarm_umeow --robot.right_port=can0 --robot.left_port=can1 \
-  --robot.cameras="{body_cam: {type: opencv, index_or_path: /dev/rs_body, width: 640, height: 480, fps: 30}, wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_left, width: 640, height: 480, fps: 30}, right_wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_right, width: 640, height: 480, fps: 30}}" \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --policy_type=pi05 --pretrained_name_or_path=ethanCSL/openarm_pringles_lerobot_real_pi05_v00 \
-  --policy_device=cuda --actions_per_chunk=50 --chunk_size_threshold=0.5 \
-  --aggregate_fn_name=weighted_average --fps=30 \
-  --num_episodes=10 --episode_time_s=60 --reset_time_s=60 \
-  --record_repo_id=ethanCSL/eval_openarm_pringles_real_async_pi05_v00
-```
-
-Use our `lerobot_robot_openarm_umeow.policy_server` / `robot_client`, not lerobot's own.
-
-#### Async + RTC
-
-Terminal 1:
-
-```bash
-# SmolVLA
-cd ~/Stanley_ws/lerobot_openarm
-source .venv/bin/activate
-unset PYTHONPATH
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-python -m lerobot_robot_openarm_umeow.policy_server --host=127.0.0.1 --port=8080 \
-  --rtc=true --rtc_execution_horizon=10 --rtc_max_guidance_weight=10.0 --rtc_prefix_attention_schedule=EXP
-
-# GR00T N1.7
-cd ~/Stanley_ws/lerobot_openarm
-source .venv/bin/activate
-unset PYTHONPATH
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-python -m lerobot_robot_openarm_umeow.policy_server --host=127.0.0.1 --port=8080 \
-  --rtc=true --rtc_execution_horizon=8 --rtc_max_guidance_weight=10.0 --rtc_prefix_attention_schedule=EXP
-
-# pi0.5
-cd ~/Stanley_ws/lerobot_openarm
-source .venv/bin/activate
-unset PYTHONPATH
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-python -m lerobot_robot_openarm_umeow.policy_server --host=127.0.0.1 --port=8080 \
-  --rtc=true --rtc_execution_horizon=20 --rtc_max_guidance_weight=10.0 --rtc_prefix_attention_schedule=EXP
-```
-
-Terminal 2:
-
-```bash
-# SmolVLA
-cd ~/Stanley_ws/lerobot_openarm
-source .venv/bin/activate
-unset PYTHONPATH
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-python -m lerobot_robot_openarm_umeow.robot_client \
-  --server_address=127.0.0.1:8080 \
-  --robot.type=openarm_umeow --robot.right_port=can0 --robot.left_port=can1 \
-  --robot.cameras="{body_cam: {type: opencv, index_or_path: /dev/rs_body, width: 640, height: 480, fps: 30}, wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_left, width: 640, height: 480, fps: 30}, right_wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_right, width: 640, height: 480, fps: 30}}" \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --policy_type=smolvla --pretrained_name_or_path=ethanCSL/openarm_pringles_lerobot_real_smolvla_v00 \
-  --policy_device=cuda --actions_per_chunk=50 --chunk_size_threshold=0.5 \
-  --aggregate_fn_name=latest_only --fps=30 \
-  --num_episodes=10 --episode_time_s=60 --reset_time_s=60 \
-  --record_repo_id=ethanCSL/eval_openarm_pringles_real_async_rtc_smolvla_v00
-
-# GR00T N1.7
-cd ~/Stanley_ws/lerobot_openarm
-source .venv/bin/activate
-unset PYTHONPATH
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-python -m lerobot_robot_openarm_umeow.robot_client \
-  --server_address=127.0.0.1:8080 \
-  --robot.type=openarm_umeow --robot.right_port=can0 --robot.left_port=can1 \
-  --robot.cameras="{body_cam: {type: opencv, index_or_path: /dev/rs_body, width: 640, height: 480, fps: 30}, wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_left, width: 640, height: 480, fps: 30}, right_wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_right, width: 640, height: 480, fps: 30}}" \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --policy_type=groot --pretrained_name_or_path=ethanCSL/openarm_pringles_lerobot_real_gr00t_v00 \
-  --policy_device=cuda --actions_per_chunk=16 --chunk_size_threshold=0.5 \
-  --aggregate_fn_name=latest_only --fps=30 \
-  --num_episodes=10 --episode_time_s=60 --reset_time_s=60 \
-  --record_repo_id=ethanCSL/eval_openarm_pringles_real_async_rtc_groot_v00
-
-# pi0.5
-cd ~/Stanley_ws/lerobot_openarm
-source .venv/bin/activate
-unset PYTHONPATH
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-python -m lerobot_robot_openarm_umeow.robot_client \
-  --server_address=127.0.0.1:8080 \
-  --robot.type=openarm_umeow --robot.right_port=can0 --robot.left_port=can1 \
-  --robot.cameras="{body_cam: {type: opencv, index_or_path: /dev/rs_body, width: 640, height: 480, fps: 30}, wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_left, width: 640, height: 480, fps: 30}, right_wrist_cam: {type: opencv, index_or_path: /dev/rs_wrist_right, width: 640, height: 480, fps: 30}}" \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --policy_type=pi05 --pretrained_name_or_path=ethanCSL/openarm_pringles_lerobot_real_pi05_v00 \
-  --policy_device=cuda --actions_per_chunk=50 --chunk_size_threshold=0.5 \
-  --aggregate_fn_name=latest_only --fps=30 \
-  --num_episodes=10 --episode_time_s=60 --reset_time_s=60 \
-  --record_repo_id=ethanCSL/eval_openarm_pringles_real_async_rtc_pi05_v00
-```
-
-#### Timing report
-
-Every evaluation saves a timing report to `outputs/eval_logs/<date>_<mode>_<policy>/` (table + `report.png`).
-Compare runs:
-
-```bash
-python -m lerobot_robot_openarm_umeow.eval_report              # latest run of each mode and policy
-python -m lerobot_robot_openarm_umeow.eval_report outputs/eval_logs/RUN_A outputs/eval_logs/RUN_B
-```
-
-#### Recording the evaluation
-
-The async / async + RTC commands above carry `--record_repo_id=<user>/eval_<name>` (it needs `--num_episodes`):
-every evaluation episode is saved as a LeRobot dataset (same features as lerobot-record's), pushed to the Hub once
-all episodes have run. The name must start with `eval_`, so a training dataset is never written over. If that eval dataset already exists:
-
-- `--resume=true` adds `--num_episodes` more episodes to it (from the local copy, or downloaded from the Hub);
-  a local copy with fewer episodes than the Hub's is refused as stale, and so is a run whose cameras/joints/fps differ.
-- without it, a fresh evaluation replaces it: the local copy is deleted at start, the Hub copy only when the new one
-  is pushed (it is kept if the run stops early).
-
-A rerun episode (Left arrow) is discarded; a run stopped early stays local, not pushed (`--resume=true` continues
-it). `meta/openarm_eval.json` lists each episode's outcome (in Isaac, the task success condition).
-`--record_root=<dir>` (named `eval_...`) stores it outside `~/.cache/huggingface/lerobot`. On the real arm,
-recording reads the robot every tick (36-53 ms), which slows the control loop; in Isaac the read is free.
-`--push_to_hub=false` records locally only (the Hub is neither checked nor written).
-
-**Matched evaluation (Isaac only).** To compare policies on the same can poses for the same simulated time, replace
-`--episode_time_s` with `--episode_steps=330 --poses=<poses.json> --results_dir=<dir>`: trial i places the can at
-`poses[i]` (checked against the simulator's ground truth; a pose that cannot be applied stops the run), the policy
-runs exactly 330 simulation steps, and `<dir>/trials.jsonl` gets each trial's any-step success, stable hand-over and
-holding-at-the-end, measured before the return home (`matched_eval.py`). An existing `<dir>` needs `--resume=true`,
-which runs only the trials not yet complete. Needs `lerobot_sim_server.py` with its `handover` reply. Example:
-`research/generated_data_diagnosis/matched_evaluation/run_eval.sh`.
-
-## Isaac Sim (`--robot.type=openarm_isaac`)
-
-Same commands as the real arm, with `--robot.type=openarm_isaac` in place of
-`--robot.type=openarm_umeow --robot.right_port=can0 --robot.left_port=can1 --robot.cameras=...`.
-No CAN step, no `YES`.
-
-### Sim Step 1. Start the simulator (terminal 1, keep it running)
-
-```bash
-cd ~/Stanley_ws/IsaacLab
-conda activate env_isaaclab
-./isaaclab.sh -p scripts/tools/lerobot_sim_server.py --enable_cameras --headless \
-  --task Isaac-PickUp-RedCube-OpenArm-IK-Abs-v1 --task_mode handover \
-  --domain_randomization none \
-  --mimic_hdf5 logs/demos/pringles_sim_src_v00.hdf5
-```
-
-Wait for `[lerobot_sim_server] ready on 127.0.0.1:5710`. Leave out `--mimic_hdf5` for teleoperation and
-evaluation.
-
-### Sim Step 2. Teleoperate in sim (no recording)
-
-```bash
-cd ~/Stanley_ws/lerobot_openarm
-source .venv/bin/activate
-unset PYTHONPATH
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-lerobot-teleoperate \
-  --robot.type=openarm_isaac \
-  --teleop.type=openarm_quest \
-  --fps=30 --display_data=true
-```
-
-### Sim Step 3. Record sim demos (lerobot dataset + Mimic source demos)
-
-```bash
-cd ~/Stanley_ws/lerobot_openarm
-source .venv/bin/activate
-unset PYTHONPATH
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-lerobot-record \
-  --robot.type=openarm_isaac \
-  --teleop.type=openarm_quest \
-  --dataset.repo_id=ethanCSL/openarm_pringles_lerobot_sim_v00 --dataset.no_stamp=true \
-  --dataset.single_task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.num_episodes=20 --dataset.fps=30 \
-  --dataset.episode_time_s=120 --dataset.reset_time_s=1 \
-  --dataset.streaming_encoding=true --dataset.encoder_threads=2 \
-  --display_data=true
-```
-
-End each demo with the can in the LEFT hand, then press X.
-If the arm stops with `SAFETY HOLD` in sim, add `--robot.max_tracking_error=1.0`.
-
-### Sim Step 4. Generate a synthetic dataset with Isaac Lab Mimic
-
-Stop the sim server first (Ctrl-C), then:
-
-```bash
-cd ~/Stanley_ws/IsaacLab && conda activate env_isaaclab
-
-# 4a. Annotate
-./isaaclab.sh -p scripts/imitation_learning/isaaclab_mimic/annotate_demos.py \
-  --task Isaac-PickUp-RedCube-OpenArm-IK-Abs-Mimic-v1 \
-  --task_mode handover --auto --from_states \
-  --enable_cameras --headless \
-  --input_file logs/demos/pringles_sim_src_v00.hdf5 \
-  --output_file logs/demos/pringles_sim_src_v00_annotated.hdf5
-
-# 4b. Generate (with domain randomization)
-./isaaclab.sh -p scripts/imitation_learning/isaaclab_mimic/generate_dataset.py \
-  --task Isaac-PickUp-RedCube-OpenArm-IK-Abs-Mimic-v1 --task_mode handover \
-  --input_file logs/demos/pringles_sim_src_v00_annotated.hdf5 \
-  --output_file logs/demos/pringles_sim_mimic_v00.hdf5 \
-  --generation_num_trials 500 --num_envs 4 --enable_cameras --headless \
-  --enable_domain_randomization --domain_randomization_profile visual
-
-# 4c. Check for jolts no source demo has (~15% of episodes), then run the remove command it prints
-./isaaclab.sh -p scripts/tools/check_mimic_demos.py --dataset_file logs/demos/pringles_sim_mimic_v00.hdf5
-```
-
-Convert to a lerobot dataset (if 4c flagged nothing, use `pringles_sim_mimic_v00.hdf5`):
-
-```bash
-cd ~/Stanley_ws/lerobot_openarm
-source .venv/bin/activate
-unset PYTHONPATH
-export LD_LIBRARY_PATH=/usr/local/cuda/lib64
-python mimic_to_lerobot.py \
-  --hdf5 ~/Stanley_ws/IsaacLab/logs/demos/pringles_sim_mimic_v00_clean.hdf5 \
-  --repo_id ethanCSL/openarm_pringles_lerobot_mimic_v00 --push_to_hub
-```
-
-If the push fails or you stop it, push the converted dataset again without converting:
-
-```bash
-python mimic_to_lerobot.py --repo_id ethanCSL/openarm_pringles_lerobot_mimic_v00 --push_only
-```
-
-### Sim Step 5. Train: synthetic only, or co-train sim + real
-
-```bash
-# merge real + synthetic (+ sim teleop)
-lerobot-edit-dataset --operation.type=merge \
-  --operation.repo_ids='["ethanCSL/openarm_pringles_lerobot_real_v00", "ethanCSL/openarm_pringles_lerobot_mimic_v00", "ethanCSL/openarm_pringles_lerobot_sim_v00"]' \
-  --new_repo_id=ethanCSL/openarm_pringles_lerobot_real_mimic_v00 --push_to_hub=true
-
-# SmolVLA
-lerobot-train \
-  --policy.path=lerobot/smolvla_base \
-  --dataset.repo_id=ethanCSL/openarm_pringles_lerobot_real_mimic_v00 \
-  --rename_map='{"observation.images.right_wrist_cam": "observation.images.camera1", "observation.images.wrist_cam": "observation.images.camera2", "observation.images.body_cam": "observation.images.camera3"}' \
-  --policy.repo_id=ethanCSL/openarm_pringles_lerobot_real_mimic_smolvla_v00 \
-  --batch_size=64 --steps=20000 --policy.device=cuda \
-  --output_dir=outputs/train/openarm_pringles_lerobot_real_mimic_smolvla_v00 \
-  --job_name=openarm_pringles_lerobot_real_mimic_smolvla_v00 \
-  --wandb.enable=true
-
-# GR00T N1.7
-lerobot-train --policy.type=groot --policy.base_model_path=nvidia/GR00T-N1.7-3B \
-  --policy.chunk_size=16 --policy.n_action_steps=16 \
-  --policy.use_relative_actions=true --policy.relative_exclude_joints='["LJ8", "RJ8"]' \
-  --dataset.repo_id=ethanCSL/openarm_pringles_lerobot_real_mimic_v00 \
-  --policy.repo_id=ethanCSL/openarm_pringles_lerobot_real_mimic_gr00t_v00 \
-  --batch_size=64 --steps=20000 --policy.device=cuda \
-  --output_dir=outputs/train/openarm_pringles_lerobot_real_mimic_gr00t_v00 --job_name=openarm_pringles_lerobot_real_mimic_gr00t_v00 \
-  --wandb.enable=true
-
-# pi0.5
-PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True lerobot-train \
-  --policy.path=lerobot/pi05_base \
-  --dataset.repo_id=ethanCSL/openarm_pringles_lerobot_real_mimic_v00 \
-  --rename_map='{"observation.images.body_cam": "observation.images.base_0_rgb", "observation.images.wrist_cam": "observation.images.left_wrist_0_rgb", "observation.images.right_wrist_cam": "observation.images.right_wrist_0_rgb"}' \
-  --policy.dtype=bfloat16 --policy.gradient_checkpointing=true \
-  --policy.repo_id=ethanCSL/openarm_pringles_lerobot_real_mimic_pi05_v00 \
-  --batch_size=32 --steps=30000 --policy.device=cuda \
-  --output_dir=outputs/train/openarm_pringles_lerobot_real_mimic_pi05_v00 --job_name=openarm_pringles_lerobot_real_mimic_pi05_v00 \
-  --wandb.enable=true
-```
-
-### Sim Step 6. Evaluate in sim: normal, RTC, async, async + RTC
-
-The simulator from Sim Step 1 (without `--mimic_hdf5`) in terminal 1, then the commands below. Models trained on
-`update_dev_v2`: the same commands in `.venv-v2` ([which venv](#which-venv)).
-
-Every command records the evaluation and pushes it to the Hub, as on the real arm (see the table in Step 5). In
-Isaac, the `robot_client` dataset's `meta/openarm_eval.json` also stores each episode's task success.
-
-**Normal**:
-
-```bash
-# SmolVLA
-lerobot-rollout --strategy.type=episodic \
-  --policy.path=ethanCSL/openarm_pringles_lerobot_real_smolvla_v00 \
-  --robot.type=openarm_isaac \
-  --rename_map='{"observation.images.right_wrist_cam": "observation.images.camera1", "observation.images.wrist_cam": "observation.images.camera2", "observation.images.body_cam": "observation.images.camera3"}' \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.repo_id=ethanCSL/rollout_smolvla_pringles_sim_v00 --dataset.push_to_hub=true \
-  --dataset.single_task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.num_episodes=10 --dataset.episode_time_s=60 --dataset.reset_time_s=1 \
-  --display_data=true
-
-# GR00T N1.7
-lerobot-rollout --strategy.type=episodic \
-  --policy.path=ethanCSL/openarm_pringles_lerobot_real_gr00t_v00 \
-  --robot.type=openarm_isaac \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.repo_id=ethanCSL/rollout_groot_pringles_sim_v00 --dataset.push_to_hub=true \
-  --dataset.single_task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.num_episodes=10 --dataset.episode_time_s=60 --dataset.reset_time_s=1 \
-  --display_data=true
-
-# pi0.5
-lerobot-rollout --strategy.type=episodic \
-  --policy.path=ethanCSL/openarm_pringles_lerobot_real_pi05_v00 \
-  --robot.type=openarm_isaac \
-  --rename_map='{"observation.images.body_cam": "observation.images.base_0_rgb", "observation.images.wrist_cam": "observation.images.left_wrist_0_rgb", "observation.images.right_wrist_cam": "observation.images.right_wrist_0_rgb"}' \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.repo_id=ethanCSL/rollout_pi05_pringles_sim_v00 --dataset.push_to_hub=true \
-  --dataset.single_task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.num_episodes=10 --dataset.episode_time_s=60 --dataset.reset_time_s=1 \
-  --display_data=true
-```
-
-**RTC**:
-
-```bash
-# SmolVLA
-lerobot-rollout --strategy.type=episodic \
-  --inference.type=rtc --inference.rtc.mode=guided \
-  --inference.rtc.execution_horizon=10 --inference.rtc.max_guidance_weight=10.0 \
-  --policy.path=ethanCSL/openarm_pringles_lerobot_real_smolvla_v00 \
-  --robot.type=openarm_isaac \
-  --rename_map='{"observation.images.right_wrist_cam": "observation.images.camera1", "observation.images.wrist_cam": "observation.images.camera2", "observation.images.body_cam": "observation.images.camera3"}' \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.repo_id=ethanCSL/rollout_smolvla_rtc_pringles_sim_v00 --dataset.push_to_hub=true \
-  --dataset.single_task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.num_episodes=10 --dataset.episode_time_s=60 --dataset.reset_time_s=1 \
-  --display_data=true
-
-# GR00T N1.7
-lerobot-rollout --strategy.type=episodic \
-  --inference.type=rtc --inference.rtc.mode=guided \
-  --inference.rtc.execution_horizon=8 --inference.rtc.max_guidance_weight=10.0 \
-  --inference.queue_threshold=8 \
-  --policy.path=ethanCSL/openarm_pringles_lerobot_real_gr00t_v00 \
-  --robot.type=openarm_isaac \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.repo_id=ethanCSL/rollout_groot_rtc_pringles_sim_v00 --dataset.push_to_hub=true \
-  --dataset.single_task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.num_episodes=10 --dataset.episode_time_s=60 --dataset.reset_time_s=1 \
-  --display_data=true
-
-# pi0.5
-lerobot-rollout --strategy.type=episodic \
-  --inference.type=rtc --inference.rtc.mode=guided \
-  --inference.rtc.execution_horizon=20 --inference.rtc.max_guidance_weight=10.0 \
-  --policy.path=ethanCSL/openarm_pringles_lerobot_real_pi05_v00 \
-  --robot.type=openarm_isaac \
-  --rename_map='{"observation.images.body_cam": "observation.images.base_0_rgb", "observation.images.wrist_cam": "observation.images.left_wrist_0_rgb", "observation.images.right_wrist_cam": "observation.images.right_wrist_0_rgb"}' \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.repo_id=ethanCSL/rollout_pi05_rtc_pringles_sim_v00 --dataset.push_to_hub=true \
-  --dataset.single_task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --dataset.num_episodes=10 --dataset.episode_time_s=60 --dataset.reset_time_s=1 \
-  --display_data=true
-```
-
-**Async**: terminal 2, the policy server:
-
-```bash
-python -m lerobot_robot_openarm_umeow.policy_server --host=127.0.0.1 --port=8080
-```
-
-Terminal 3, the robot client:
-
-```bash
-# SmolVLA
-python -m lerobot_robot_openarm_umeow.robot_client \
-  --server_address=127.0.0.1:8080 \
-  --robot.type=openarm_isaac \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --policy_type=smolvla --pretrained_name_or_path=ethanCSL/openarm_pringles_lerobot_real_smolvla_v00 \
-  --policy_device=cuda --actions_per_chunk=50 --chunk_size_threshold=0.5 \
-  --aggregate_fn_name=weighted_average --fps=30 \
-  --num_episodes=10 --episode_time_s=60 --reset_time_s=1 \
-  --record_repo_id=ethanCSL/eval_openarm_pringles_sim_async_smolvla_v00
-
-# GR00T N1.7
-python -m lerobot_robot_openarm_umeow.robot_client \
-  --server_address=127.0.0.1:8080 \
-  --robot.type=openarm_isaac \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --policy_type=groot --pretrained_name_or_path=ethanCSL/openarm_pringles_lerobot_real_gr00t_v00 \
-  --policy_device=cuda --actions_per_chunk=16 --chunk_size_threshold=0.5 \
-  --aggregate_fn_name=weighted_average --fps=30 \
-  --num_episodes=10 --episode_time_s=60 --reset_time_s=1 \
-  --record_repo_id=ethanCSL/eval_openarm_pringles_sim_async_groot_v00
-
-# pi0.5
-python -m lerobot_robot_openarm_umeow.robot_client \
-  --server_address=127.0.0.1:8080 \
-  --robot.type=openarm_isaac \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --policy_type=pi05 --pretrained_name_or_path=ethanCSL/openarm_pringles_lerobot_real_pi05_v00 \
-  --policy_device=cuda --actions_per_chunk=50 --chunk_size_threshold=0.5 \
-  --aggregate_fn_name=weighted_average --fps=30 \
-  --num_episodes=10 --episode_time_s=60 --reset_time_s=1 \
-  --record_repo_id=ethanCSL/eval_openarm_pringles_sim_async_pi05_v00
-```
-
-**Async + RTC**: terminal 2, the policy server:
-
-```bash
-# SmolVLA
-python -m lerobot_robot_openarm_umeow.policy_server --host=127.0.0.1 --port=8080 \
-  --rtc=true --rtc_execution_horizon=10 --rtc_max_guidance_weight=10.0 --rtc_prefix_attention_schedule=EXP
-
-# GR00T N1.7
-python -m lerobot_robot_openarm_umeow.policy_server --host=127.0.0.1 --port=8080 \
-  --rtc=true --rtc_execution_horizon=8 --rtc_max_guidance_weight=10.0 --rtc_prefix_attention_schedule=EXP
-
-# pi0.5
-python -m lerobot_robot_openarm_umeow.policy_server --host=127.0.0.1 --port=8080 \
-  --rtc=true --rtc_execution_horizon=20 --rtc_max_guidance_weight=10.0 --rtc_prefix_attention_schedule=EXP
-```
-
-Terminal 3, the robot client:
-
-```bash
-# SmolVLA
-python -m lerobot_robot_openarm_umeow.robot_client \
-  --server_address=127.0.0.1:8080 \
-  --robot.type=openarm_isaac \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --policy_type=smolvla --pretrained_name_or_path=ethanCSL/openarm_pringles_lerobot_real_smolvla_v00 \
-  --policy_device=cuda --actions_per_chunk=50 --chunk_size_threshold=0.5 \
-  --aggregate_fn_name=latest_only --fps=30 \
-  --num_episodes=10 --episode_time_s=60 --reset_time_s=1 \
-  --record_repo_id=ethanCSL/eval_openarm_pringles_sim_async_rtc_smolvla_v00
-
-# GR00T N1.7
-python -m lerobot_robot_openarm_umeow.robot_client \
-  --server_address=127.0.0.1:8080 \
-  --robot.type=openarm_isaac \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --policy_type=groot --pretrained_name_or_path=ethanCSL/openarm_pringles_lerobot_real_gr00t_v00 \
-  --policy_device=cuda --actions_per_chunk=16 --chunk_size_threshold=0.5 \
-  --aggregate_fn_name=latest_only --fps=30 \
-  --num_episodes=10 --episode_time_s=60 --reset_time_s=1 \
-  --record_repo_id=ethanCSL/eval_openarm_pringles_sim_async_rtc_groot_v00
-
-# pi0.5
-python -m lerobot_robot_openarm_umeow.robot_client \
-  --server_address=127.0.0.1:8080 \
-  --robot.type=openarm_isaac \
-  --task="Pick up the Pringles can with the right arm, hand it to the left arm" \
-  --policy_type=pi05 --pretrained_name_or_path=ethanCSL/openarm_pringles_lerobot_real_pi05_v00 \
-  --policy_device=cuda --actions_per_chunk=50 --chunk_size_threshold=0.5 \
-  --aggregate_fn_name=latest_only --fps=30 \
-  --num_episodes=10 --episode_time_s=60 --reset_time_s=1 \
-  --record_repo_id=ethanCSL/eval_openarm_pringles_sim_async_rtc_pi05_v00
-```
+- [`probes/model_gap_v1/README.md`](probes/model_gap_v1/README.md): measured differences between model and robot, their evidence and limits, and the original 9-episode hold test
+- [`probes/model_gap_v1/results/`](probes/model_gap_v1/results): offsets, measurements and reports
