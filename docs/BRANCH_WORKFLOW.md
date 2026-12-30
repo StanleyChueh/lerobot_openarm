@@ -17,8 +17,7 @@ Target control rate is `--fps=30`; measure the achieved rate from evaluation log
 | `probe/model-gap-v1` | Live URDF demo: the 3D model against the real robot |
 | `research/residual-rl` | Residual RL on the frozen battery GR00T |
 | `research/sfagen-speed` | Faster sfagen, not merged: one registered check failed on 7 of 18 tasks (small picture differences) |
-| `real-openarm`, `docs/sfagen-visual-walkthrough` | Nothing that `main-pipeline` lacks after `real-openarm` is merged into it: proposed for archive |
-| `archive/*` | Finished or replaced work, kept for its history |
+| `archive/*` | Finished or replaced work, kept for its history (since 2026-12-30 also `real-openarm`, merged into `main-pipeline`, and `docs/sfagen-visual-walkthrough`) |
 
 **Syncing branches.**
 - Every active task branch must contain the current integration baseline.
