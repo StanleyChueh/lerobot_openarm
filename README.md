@@ -97,8 +97,6 @@ All in [`probes/model_gap_v1/`](probes/model_gap_v1):
 | `replay_log.py` | `lerobot-replay` that also logs the measured joints |
 | `body_cam.json` | lens and position of the lab's body camera; replace it for another robot |
 
-This branch also fixes the episode counter when a recording is resumed: it now shows the full target instead of only the episodes still to add.
-
 ## Checks without a robot
 
 ```bash
