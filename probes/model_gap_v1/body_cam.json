@@ -1,0 +1,39 @@
+{
+ "device": "/dev/rs_body",
+ "width": 640,
+ "height": 480,
+ "K": [
+  607.2399,
+  607.2063,
+  326.4345,
+  238.677
+ ],
+ "T_base_camera": [
+  [
+   -0.00642744,
+   -0.90634682,
+   0.42248567,
+   0.04537615
+  ],
+  [
+   -0.99997793,
+   0.00653621,
+   -0.0011911,
+   -0.00283394
+  ],
+  [
+   -0.00168191,
+   -0.422484,
+   -0.90636882,
+   0.86713331
+  ],
+  [
+   0,
+   0,
+   0,
+   1
+  ]
+ ],
+ "reference_image": "/home/csl/teleop2synthetic/data/raw_demo/openarm_pringles_lerobot_T2S_v00/episode_000/rgb/frame_000000.png",
+ "_comment": "K = fx fy cx cy (factory). Pose of the OPTICAL frame (x right, y down, z forward) in openarm_body_link0, fitted 2026-12-30 together with results/candidate_offsets_20261230.json on the 3 T2S_v00 RGB-D episodes, both J1 held at 0 (this camera cannot tell J1 from its own pitch). reference_image: a picture taken at that pose; the live picture is compared with it at start-up to follow a camera that was knocked. With another URDF part of the outline gap comes from this pose, not from that URDF."
+}

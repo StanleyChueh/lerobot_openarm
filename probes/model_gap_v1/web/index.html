@@ -18,6 +18,17 @@
   #offsets label { display: flex; align-items: center; gap: 6px; margin: 2px 0; } #offsets input[type=range] { flex: 1; }
   #offsets input[type=number] { width: 64px; } #offsets button { margin-top: 6px; }
   tr.near td { color: #b7791f; } tr.out td { color: var(--acc); font-weight: 600; }
+  #panel { max-height: calc(100vh - 48px); overflow-y: auto; }
+  tr.silent td { color: var(--acc); opacity: .75; }
+  #note { min-height: 1.4em; color: var(--mut); max-width: 380px; } #offsets summary { cursor: pointer; font-size: 13px; }
+  button { font: inherit; padding: 4px 10px; } #raise { font-weight: 600; }
+  #cambox { position: absolute; right: 12px; bottom: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px; width: 520px; max-width: calc(100vw - 24px); box-sizing: border-box; }
+  #cambox.big { width: min(calc(100vw - 440px), calc((100vh - 120px) * 4 / 3)); }
+  #cambox canvas { width: 100%; aspect-ratio: 4 / 3; background: #000; cursor: zoom-in; } #cambox.big canvas { cursor: zoom-out; }
+  #camrow { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: 13px; } #camnote { color: var(--mut); font-size: 12px; }
+  #robotplay { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; } #robotplay[hidden] { display: none; } #rstop { font-weight: 700; background: #c62828; color: #fff; border: 0; border-radius: 4px; }
+  #player { display: flex; gap: 6px; align-items: center; font-size: 13px; font-variant-numeric: tabular-nums; margin: 4px 0; } #player[hidden] { display: none; } #frame { flex: 1; min-width: 60px; } #moment { min-width: 150px; }
+  dialog { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); max-width: 440px; } dialog::backdrop { background: rgba(0,0,0,.5); }
   #hint { color: var(--mut); font-size: 12px; margin-top: 6px; max-width: 240px; }
 </style>
 <script type="importmap">
@@ -30,8 +41,15 @@
 </head>
 <body>
 <div id="panel">
-  <h1>OpenArm 即時同步 · 官方 v1.0 URDF</h1>
+  <h1>OpenArm 即時同步 · <span id="urdfname">URDF</span></h1>
   <div id="status">連線中…</div>
+  <div id="robotbuttons"><button id="raise" disabled>抬起雙臂 (Raise)</button> <button id="rest" disabled>回到垂放 (Rest)</button></div>
+  <div id="robotplay" hidden>
+    <select id="repisode" aria-label="第幾段"></select>
+    <select id="rspeed" aria-label="速度"><option value="0.1">0.1×</option><option value="0.25" selected>0.25×</option><option value="0.5">0.5×</option></select>
+    <button id="rplay">真機重播</button> <button id="rstop">停（空白鍵）</button> <button id="rback">原路退回</button> <span id="rmoment"></span>
+  </div>
+  <div id="note" role="status"></div>
   <div id="cmpbox" hidden>
     <label><input type="checkbox" id="showMain" checked> 校正後 URDF（實體）</label><br>
     <label><input type="checkbox" id="showGhost" checked> <span style="color:#3b82f6">■</span> 比較用 URDF（半透明藍）</label>
@@ -41,6 +59,29 @@
   <div id="offsets"></div>
   <div id="hint">右上方塊：點一面＝正視該面（正交投影）。拖曳旋轉、滾輪縮放、右鍵平移。</div>
 </div>
+<div id="cambox">
+  <canvas id="camview" width="640" height="480" title="點一下放大／縮小"></canvas>
+  <div id="player" hidden>
+    <select id="episode" aria-label="第幾段"></select> <button id="play">暫停</button>
+    <input type="range" id="frame" min="0" value="0" step="1" aria-label="第幾幀（左右鍵一次一幀）">
+    <select id="speed" aria-label="播放速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option></select>
+    <span id="moment"></span>
+  </div>
+  <div id="camrow">
+    <label><input type="checkbox" id="showOutline" checked> URDF 輪廓</label>
+    <span><span style="color:#ffe600">■</span> 手臂 <span style="color:#ff3cff">■</span> 手指 <span id="ghostkey" hidden><span style="color:#38b6ff">■</span> 比較用</span></span>
+  </div>
+  <div id="camnote">身體相機</div>
+</div>
+<dialog id="ask">
+  <form id="askform">
+    <b>這會讓兩支真手臂移動</b>
+    <p id="asktext" hidden></p>
+    <ul id="askraise"><li>桌面與手臂路徑已清空，沒有人在範圍內</li><li>手放在急停上</li><li>兩支手臂都自然垂放</li><li>上升途中按 Ctrl-C 會讓手臂直接掉下；要停請用急停</li></ul>
+    <label>輸入 YES：<input id="yes" autocomplete="off" size="6"></label>
+    <div style="margin-top:10px"><button type="submit" id="go" disabled>抬起</button> <button type="button" id="cancel">取消</button></div>
+  </form>
+</dialog>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -104,6 +145,7 @@ function nameOfLink(o) { while (o && !o.isURDFLink) o = o.parent; return o ? o.n
 const CUBE_PX = 150, cubeScene = new THREE.Scene(), cubeCam = new THREE.OrthographicCamera(-1.7, 1.7, 1.7, -1.7, 0.1, 10);
 cubeCam.position.set(0, 0, 4); cubeScene.add(new THREE.AmbientLight(0xffffff, 2.5));
 // BoxGeometry material order is +x, -x, +y, -y, +z, -z (three.js axes). three +z = robot -y (right side).
+const DEG = 180 / Math.PI;
 const FACES = [['前 Front', [1, 0, 0]], ['後 Back', [-1, 0, 0]], ['上 Top', [0, 1, 0]], ['下 Bottom', [0, -1, 0]], ['右 Right', [0, 0, 1]], ['左 Left', [0, 0, -1]]];
 function label(t) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
   g.fillStyle = '#f4f5f7'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#7a8594'; g.lineWidth = 10; g.strokeRect(5, 5, 246, 246);
@@ -144,43 +186,159 @@ let frames = 0, tLast = performance.now(), rate = 0;
 const es = new EventSource('/stream');
 es.onopen = () => { status.textContent = '已連線，等待資料…'; status.className = 'ok'; };
 es.onerror = () => { status.textContent = '連線中斷（程式停了嗎？）'; status.className = 'bad'; };
+let last = null;  // newest message
+function pose(m) {  // put both models at the joints of one message; returns the joints as drawn
+  const shown = { ...m.joints };
+  for (const k in OFF) if (k in shown) shown[k] += OFF[k] / DEG;  // trial zero offset, same as rotating the joint origin
+  for (const [k, v] of Object.entries(shown)) {
+    const finger = k.includes('_finger_joint');  // 0..44 mm from the server = closed..open; each URDF has its own travel
+    if (robot?.joints[k]) { if (finger) { shiftFinger(robot.joints[k]); shown[k] = v / 0.044 * FINGER.travel_mm / 1000; } robot.setJointValue(k, shown[k]); }
+    if (ghost?.joints[k]) ghost.setJointValue(k, finger ? v / 0.044 * ghost.joints[k].limit.upper : v - (OFF[k] || 0) / DEG);  // ghost gets the raw reading, no trial offset
+  }
+  return shown;
+}
 es.onmessage = ev => {
   const m = JSON.parse(ev.data);
-  if (!offsetsBuilt) buildOffsets(Object.keys(m.raw)[0][0] === 'R' ? 'right' : 'left');
-  for (const k in OFF) if (k in m.joints) m.joints[k] += OFF[k] / DEG;  // trial zero offset, same as rotating the joint origin
-  for (const [k, v] of Object.entries(m.joints)) {
-    if (robot?.joints[k]) robot.setJointValue(k, v);
-    if (ghost?.joints[k]) ghost.setJointValue(k, v - (OFF[k] || 0) / DEG);  // ghost gets the raw reading, no trial offset
-  }
+  if (!offsetsBuilt && robot) buildOffsets([...new Set(Object.keys(m.raw).map(k => k[0] === 'R' ? 'right' : 'left'))]);
+  last = m; const shown = pose(m); showMode(m); if (m.replay) showPlayer(m.replay); showRobot(m);
   const g = handGapMM(); if (g !== null) document.getElementById('handgap').textContent = `右手位置差（校正後 vs 原始）：${g.toFixed(1)} mm`;
   frames++; const now = performance.now(); if (now - tLast > 1000) { rate = frames * 1000 / (now - tLast); frames = 0; tLast = now; }
-  status.textContent = `即時 ${rate.toFixed(0)} Hz${m.fake ? '（模擬資料，未接機器人）' : ''}`; status.className = 'ok';
+  status.textContent = `即時 ${rate.toFixed(0)} Hz${m.replay ? '（重播錄影，未接機器人）' : m.fake ? '（模擬資料，未接機器人）' : ''}`; status.className = 'ok';
   table.innerHTML = '<tr class="h"><td>關節</td><td class="v">讀值</td><td class="v">rad</td><td class="v">URDF 下限</td><td class="v">上限</td><td class="v">距限位</td></tr>' +
-    Object.entries(m.raw).map(([k, v]) => limitRow(k, v, m.joints)).join('');
+    Object.entries(m.raw).map(([k, v]) => m.silent?.includes(k.slice(0, 3)) ? `<tr class="silent"><td>${k}</td><td class="v" colspan="5">沒有回應，不是讀值（檢查電源／CAN）</td></tr>` : limitRow(k, v, shown)).join('');
 };
 
 // ---- trial zero offsets: slide until the model matches the real arm, then export for bake_urdf_offsets.py ----
-const OFF = {}; let offsetsBuilt = false;
-function buildOffsets(side) {
+const OFF = {}, FINGER = { forward_mm: 0, travel_mm: 44 }; let offsetsBuilt = false;
+function shiftFinger(j) {  // "forward" = away from the palm, along the hand's z
+  j.userData.z0 ??= j.position.z; j.origPosition ??= j.position.clone(); j.position.z = j.origPosition.z = j.userData.z0 + FINGER.forward_mm / 1000;  // position too: setJointValue skips an unchanged value
+}
+function buildOffsets(sides) {
   offsetsBuilt = true; const box = document.getElementById('offsets');
-  box.innerHTML = '<div class="h">零點偏移試調（度）：模型角 = 讀值 + 偏移</div>' + [1, 2, 3, 4, 5, 6, 7].map(i => {
-    const k = `openarm_${side}_joint${i}`; OFF[k] = 0;
-    return `<label>J${i}<input type="range" min="-20" max="20" step="0.1" value="0" data-k="${k}"><input type="number" step="0.1" value="0" data-k="${k}"></label>`;
-  }).join('') + '<button id="exp">匯出偏移 JSON</button> <button id="zero">全部歸零</button>';
+  const row = (name, key, min, max, val) => `<label>${name}<input type="range" min="${min}" max="${max}" step="0.1" value="${val}" data-k="${key}" aria-label="${key}"><input type="number" step="0.1" value="${val}" data-k="${key}" aria-label="${key}"></label>`;
+  const travel0 = +((robot.joints[`openarm_${sides[0]}_finger_joint1`]?.limit.upper ?? 0.044) * 1000).toFixed(2); FINGER.travel_mm = travel0;
+  box.innerHTML = '<div class="h">零點偏移試調（度）：模型角 = 讀值 + 偏移</div>' + sides.map((side, n) =>
+    `<details ${n ? '' : 'open'}><summary>${side === 'right' ? '右臂' : '左臂'}</summary>` + [1, 2, 3, 4, 5, 6, 7].map(i => { const k = `openarm_${side}_joint${i}`; OFF[k] = 0; return row(`J${i}`, k, -20, 20, 0); }).join('') + '</details>').join('') +
+    '<details open><summary>手指（mm，兩手共用）</summary>' + row('往前', 'forward_mm', -10, 50, 0) + row('單指行程', 'travel_mm', 30, 75, travel0) + '</details>' +
+    '<button id="exp">匯出偏移 JSON</button> <button id="zero">全部歸零</button>';
+  const set = (k, v) => { (k in FINGER ? FINGER : OFF)[k] = v; };
   box.querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => {
-    const k = inp.dataset.k, v = parseFloat(inp.value) || 0; OFF[k] = v;
+    const k = inp.dataset.k, v = parseFloat(inp.value); if (Number.isNaN(v)) return; set(k, v);
     box.querySelectorAll(`input[data-k="${k}"]`).forEach(o => { if (o !== inp) o.value = v; });
   }));
-  box.querySelector('#zero').onclick = () => { for (const k in OFF) OFF[k] = 0; box.querySelectorAll('input').forEach(o => o.value = 0); };
+  box.querySelector('#zero').onclick = () => box.querySelectorAll('input').forEach(o => { const v = o.dataset.k === 'travel_mm' ? travel0 : 0; set(o.dataset.k, v); o.value = v; });
   box.querySelector('#exp').onclick = () => {
-    const blob = new Blob([JSON.stringify({ units: 'deg', meaning: 'urdf_angle = reading + offset', offsets: OFF }, null, 1)], { type: 'application/json' });
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `urdf_offsets_${side}.json` }); a.click();
+    const blob = new Blob([JSON.stringify({ units: 'deg', meaning: 'urdf_angle = reading + offset', urdf: urdfName, offsets: OFF, finger: FINGER }, null, 1)], { type: 'application/json' });
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'urdf_offsets.json' }); a.click();
   };
 }
 
+// ---- raise / rest: the page only asks; the program moves the arms with the lerobot driver ----
+const $ = id => document.getElementById(id); let postNote = '';
+function showMode(m) {
+  $('raise').disabled = m.mode !== 'limp'; $('rest').disabled = m.mode !== 'raised';
+  $('note').textContent = postNote || m.note || m.replay?.name || '';
+  for (const side of ['left', 'right']) {  // an arm that does not answer is drawn faint: its pose is unknown
+    const dead = !!m.silent?.some(c => c[0] === side[0].toUpperCase()), link = robot?.links[`openarm_${side}_link0`];
+    if (link && link.userData.dead !== dead) { link.userData.dead = dead; link.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = dead; o.material.opacity = dead ? 0.15 : 1; } }); }
+  }
+}
+async function post(path, body) {
+  try { const r = await fetch(path, { method: 'POST', body }); postNote = r.ok ? '' : `未執行：${await r.text()}`; } catch { postNote = '未執行：連線中斷'; }
+}
+// ---- recorded episodes: the program plays, the page only asks for another moment ----
+function showPlayer(p) {
+  if ($('player').hidden) { $('player').hidden = false; $('robotbuttons').hidden = true; $('episode').innerHTML = Array.from({ length: p.episodes }, (_, i) => `<option value="${i}">第 ${i} 段</option>`).join(''); }
+  if (document.activeElement !== $('episode')) $('episode').value = p.episode;
+  $('frame').max = p.frames - 1; if (!$('frame').matches(':active')) $('frame').value = p.frame;
+  $('play').textContent = p.playing ? '暫停' : '播放'; $('moment').textContent = `${p.frame}/${p.frames - 1} · ${p.deg_s < 3 ? '靜止' : `移動 ${p.deg_s.toFixed(0)}°/s`}`;
+}
+const seek = want => post('/replay', JSON.stringify(want));
+$('episode').onchange = () => { seek({ episode: +$('episode').value, frame: 0 }); $('episode').blur(); };
+$('play').onclick = () => seek({ playing: !last.replay.playing });
+$('frame').oninput = () => seek({ frame: +$('frame').value, playing: false });
+$('speed').onchange = () => seek({ speed: +$('speed').value });
+// ---- the real arms play a recorded episode: stop always works, everything else only when it is safe ----
+let asking = null;  // what a typed YES will start
+function showRobot(m) {
+  const p = m.robot; $('robotplay').hidden = !p; if (!p) return;
+  if ($('repisode').options.length !== p.episodes) $('repisode').innerHTML = Array.from({ length: p.episodes }, (_, i) => `<option value="${i}">第 ${i} 段</option>`).join('');
+  const still = m.mode === 'raised' && p.mode === 'hold'; $('repisode').disabled = !(still && p.home); $('rspeed').disabled = !still;
+  $('rplay').disabled = !still || p.end; $('rplay').textContent = p.home ? '真機重播' : '繼續'; $('rback').disabled = !still || p.home;
+  $('rmoment').textContent = p.home ? '在抬起姿勢' : `${p.frame}/${p.frames - 1} · ${{ play: '播放中', back: '退回中', hold: p.end ? '播完，停住' : '停住' }[p.mode]}`;
+}
+const robotCmd = want => post('/robot', JSON.stringify(want));
+const playWish = () => ({ cmd: 'play', episode: last.robot.home ? +$('repisode').value : last.robot.episode, speed: +$('rspeed').value });
+$('robotplay').addEventListener('click', e => e.target.closest('button')?.blur());  // or the space bar would press it again
+$('rplay').onclick = () => { if (!last.robot.home) return robotCmd(playWish()); ask(`真的手臂會照第 ${$('repisode').value} 段的動作走（${$('rspeed').value} 倍速），右手會很靠近桌面。先清空桌面，手放在斷電開關旁。`, () => robotCmd({ ...playWish(), yes: 'YES' })); };
+$('rstop').onclick = () => robotCmd({ cmd: 'stop' }); $('rback').onclick = () => robotCmd({ cmd: 'back' });
+for (const t of ['keydown', 'keyup']) addEventListener(t, e => {  // the space bar only ever stops, also when pressed twice
+  if (e.code !== 'Space' || $('robotplay').hidden || $('ask').open) return;
+  e.preventDefault(); e.stopPropagation(); if (t === 'keydown') robotCmd({ cmd: 'stop' });
+}, true);
+function ask(text, start) {  // text: what will move; none = the raise checklist
+  asking = start; $('asktext').textContent = text; $('asktext').hidden = !text; $('askraise').hidden = !!text; $('go').textContent = text ? '開始' : '抬起';
+  $('yes').value = ''; $('go').disabled = true; $('ask').showModal(); $('yes').focus();
+}
+$('raise').onclick = () => ask('', () => post('/raise', 'YES'));
+$('yes').oninput = () => { $('go').disabled = $('yes').value !== 'YES'; };
+$('cancel').onclick = () => $('ask').close();
+$('askform').onsubmit = e => { e.preventDefault(); if ($('yes').value === 'YES') { $('ask').close(); asking(); } };
+$('rest').onclick = () => post('/rest', '');
+
+// ---- body camera: the picture, and the outline of the model seen by the same lens from the same place ----
+let urdfName = '', camInfo = null; const W = 640, H = 480;
+const view2d = $('camview').getContext('2d'), lens = new THREE.PerspectiveCamera(); lens.matrixAutoUpdate = false;
+const target = new THREE.WebGLRenderTarget(W, H), pixels = new Uint8Array(W * H * 4);
+const flat = c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, toneMapped: false }), ARM = flat(0xff0000), FINGERS = flat(0x00ff00);
+$('camview').onclick = () => $('cambox').classList.toggle('big');
+async function readInfo() {
+  try {
+    const i = await (await fetch('/info.json')).json(); urdfName = i.urdf; camInfo = i.cam;
+    $('urdfname').textContent = i.urdf; $('ghostkey').hidden = !i.compare;
+    $('camnote').textContent = '身體相機' + (i.cam.error ? `：${i.cam.error}` : i.cam.note ? `：${i.cam.note}` : '') + '。' + (last?.replay ? '影像和關節是同一時刻。' : '手臂靜止時才比對（影像約慢 40 ms）。') + (i.compare ? '相機位置是和候選 URDF 一起求出的，藍色輪廓的誤差會被放大。' : '');
+    const [fx, fy, cx, cy] = i.cam.K, n = 0.05, f = 5, T = i.cam.T;
+    lens.projectionMatrix.set(2 * fx / W, 0, 1 - 2 * (cx + .5) / W, 0, 0, 2 * fy / H, 2 * (cy + .5) / H - 1, 0, 0, 0, -(f + n) / (f - n), -2 * f * n / (f - n), 0, 0, -1, 0);
+    lens.projectionMatrixInverse.copy(lens.projectionMatrix).invert();
+    lens.userData.T = new THREE.Matrix4().set(...T.flat()).multiply(new THREE.Matrix4().makeScale(1, -1, -1));  // optical axes -> three.js camera axes
+  } catch { /* the status line already says the program stopped */ }
+}
+readInfo(); setInterval(readInfo, 2000);
+function outline(model, armColor, fingerColor, img) {  // draw only `model` in two flat colours, then keep the pixels on a colour edge
+  const other = model === robot ? ghost : robot, wasModel = model.visible, wasOther = other?.visible, bg = scene.background, swapped = [];
+  model.updateMatrixWorld(true); lens.matrixWorld.multiplyMatrices(model.matrixWorld, lens.userData.T); lens.matrixWorldInverse.copy(lens.matrixWorld).invert();
+  model.traverse(o => { if (!o.isMesh) return; const l = nameOfLink(o); swapped.push([o, o.material, o.visible]);
+    o.visible = !/openarm_body/.test(l) && !(model === robot && robot.links[`openarm_${l.split('_')[1]}_link0`]?.userData.dead); o.material = /finger/.test(l) ? FINGERS : ARM; });
+  model.visible = true; if (other) other.visible = false; grid.visible = false; scene.background = null;
+  lens.matrixWorldAutoUpdate = false; renderer.setRenderTarget(target); renderer.setClearColor(0, 0); renderer.setScissorTest(false); renderer.clear(); renderer.render(scene, lens);
+  renderer.readRenderTargetPixels(target, 0, 0, W, H, pixels); renderer.setRenderTarget(null);
+  for (const [o, mat, vis] of swapped) { o.material = mat; o.visible = vis; }
+  model.visible = wasModel; if (other) other.visible = wasOther; grid.visible = true; scene.background = bg;
+  const kind = (x, y) => { const p = ((H - 1 - y) * W + x) * 4; return pixels[p + 1] > 127 ? 2 : pixels[p] > 127 ? 1 : 0; };  // GL rows run bottom-up
+  for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) {
+    const a = kind(x, y), b = kind(x + 1, y), c = kind(x, y + 1); if (a === b && a === c) continue;
+    const q = (y * W + x) * 4; img.data.set(Math.max(a, b, c) === 2 ? fingerColor : armColor, q); img.data[q + 3] = 255;
+  }
+}
+async function camLoop() {
+  try {
+    const m = last?.replay ? last : null;  // recorded: fetch the picture of exactly the joints that will be outlined
+    const r = await fetch('/cam.jpg' + (m ? `?ep=${m.replay.episode}&i=${m.replay.frame}` : '')); if (!r.ok) throw 0;
+    const bmp = await createImageBitmap(await r.blob()); view2d.drawImage(bmp, 0, 0); bmp.close();
+    if (m) pose(m);
+    if ($('showOutline').checked && robot && lens.userData.T) {
+      const img = view2d.getImageData(0, 0, W, H);
+      if (ghost?.visible) outline(ghost, [56, 182, 255], [56, 182, 255], img);
+      if (robot.visible) outline(robot, [255, 230, 0], [255, 60, 255], img);
+      view2d.putImageData(img, 0, 0);
+    }
+  } catch { view2d.clearRect(0, 0, W, H); }
+  setTimeout(camLoop, last?.replay ? 15 : 60);
+}
+camLoop();
+
 // One panel row: the reading, the URDF limits of the joint it drives, and the distance to the nearer limit
 // (negative = past it). Limits are compared in URDF units: arm joints in deg, the gripper as finger travel in mm.
-const DEG = 180 / Math.PI;
 function limitRow(key, raw, urdfJoints) {
   const side = key[0] === 'R' ? 'right' : 'left', n = key[2];
   const name = n === '8' ? `openarm_${side}_finger_joint1` : `openarm_${side}_joint${n}`;

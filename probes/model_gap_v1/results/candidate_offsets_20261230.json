@@ -1,0 +1,48 @@
+{
+ "units": "offsets in deg (urdf_angle = reading + offset, on top of openarm_bimanual_calibrated.urdf); limits in rad, reading space",
+ "source": "PROVISIONAL. Depth fit of links 1-7 on the 3 T2S_v00 RGB-D episodes (recorded 2026-12-29), right arm only, both J1 held at 0. Leave-one-episode-out: right camera bracket (not fitted) 11-12 mm -> 3 mm in all 3 folds, offsets within 0.3 deg across folds. Left arm: a free fit made the left bracket and hand worse and was dropped; LJ6 -4.6 is INFERRED from the bracket (8 mm sideways) and finger pair (13 mm) and brings both under 3 mm in both pose groups, confirmed later by the hand-swept stops (live_both_20261230_110713.csv), which give -4.1 (LJ7 +0.3). RJ4 and RJ7 contradict the 2026-12-04 stop calibration. travel_mm: set by the user to 106 mm between the fully open fingers on both arms (measured earlier: 98, then 100; file 87); gap = 2 x travel - 0.88 mm. forward_mm: images only (single fits 4 to 25), needs the plate-to-tip measurement (file 76 mm, this predicts 86). gripper_mount: bracket, rail, sliders and adapter plates from make_gripper_mount.py (sizes from the user's photos of 2026-12-30, about 2 mm). collision_is_visual: every collision shape is a copy of the visual (user, 2026-12-30). limits: right arm = the stops measured on 2026-12-04, unchanged; LJ6 and LJ7 = given by the user on 2026-12-30.",
+ "offsets": {
+  "openarm_left_joint6": -4.6,
+  "openarm_right_joint2": 0.93,
+  "openarm_right_joint3": -1.24,
+  "openarm_right_joint4": -1.87,
+  "openarm_right_joint6": 1.57,
+  "openarm_right_joint7": -4.35
+ },
+ "limits": {
+  "openarm_right_joint2": [
+   -0.208865044921,
+   3.1992
+  ],
+  "openarm_right_joint3": [
+   -1.6794,
+   1.4849
+  ],
+  "openarm_right_joint4": [
+   -0.0364,
+   2.4359
+  ],
+  "openarm_right_joint6": [
+   -0.7918,
+   0.7803
+  ],
+  "openarm_right_joint7": [
+   -1.6711,
+   1.4849
+  ],
+  "openarm_left_joint6": [
+   -0.726139,
+   0.8691914
+  ],
+  "openarm_left_joint7": [
+   -1.5744615,
+   1.5642409
+  ]
+ },
+ "gripper_mount": true,
+ "collision_is_visual": true,
+ "finger": {
+  "forward_mm": 10,
+  "travel_mm": 53.44
+ }
+}
