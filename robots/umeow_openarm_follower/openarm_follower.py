@@ -130,10 +130,22 @@ class OpenArmFollower(Robot):
             )
             self.calibrate()
 
-        for cam in self.cameras.values():
-            cam.connect()
+        self._check_can_links()
 
-        self.configure()
+        connected_cams = []
+        try:
+            for cam in self.cameras.values():
+                cam.connect()
+                connected_cams.append(cam)
+
+            self.configure()
+        except BaseException:
+            for cam in connected_cams:
+                try:
+                    cam.disconnect()
+                except Exception:
+                    logger.debug(f"Failed to disconnect {cam} after failed connect", exc_info=True)
+            raise
         self._is_connected = True
         logger.info(f"{self} connected.")
 
@@ -463,6 +475,7 @@ class OpenArmFollower(Robot):
         # Never leave a partially-enabled robot behind an exception: whatever DID come up is
         # armed right now, and the caller is about to stop running.
         self._report_disable_failures(self._disable_arms())
+        self._close_monitors()
 
         # Before blaming the robot, check the frames actually left the host. A wedged transmit
         # queue produces exactly this symptom and is fixed on this side, not on the arm.

@@ -209,6 +209,9 @@ class OpenArmUmeow(OpenArmFollower):
         ROBOT_STATE.connecting = True
         try:
             self._connect()
+        except BaseException:
+            BOARD.stop("STOPPING")
+            raise
         finally:
             ROBOT_STATE.connecting = False
 
